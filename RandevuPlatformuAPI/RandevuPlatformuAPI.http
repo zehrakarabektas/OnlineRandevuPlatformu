@@ -1,0 +1,6 @@
+@RandevuPlatformuAPI_HostAddress = http://localhost:5234
+
+GET {{RandevuPlatformuAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
