@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "/Users/zela/stajProjesi/RandevuPlatformuAPI/RandevuPlatformuAPI.csproj": {}
+    "/Users/zela/stajprojesi/RandevuPlatformuAPI/RandevuPlatformuAPI.csproj": {}
   },
   "projects": {
-    "/Users/zela/stajProjesi/RandevuPlatformuAPI/RandevuPlatformuAPI.csproj": {
+    "/Users/zela/stajprojesi/RandevuPlatformuAPI/RandevuPlatformuAPI.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/zela/stajProjesi/RandevuPlatformuAPI/RandevuPlatformuAPI.csproj",
+        "projectUniqueName": "/Users/zela/stajprojesi/RandevuPlatformuAPI/RandevuPlatformuAPI.csproj",
         "projectName": "RandevuPlatformuAPI",
-        "projectPath": "/Users/zela/stajProjesi/RandevuPlatformuAPI/RandevuPlatformuAPI.csproj",
+        "projectPath": "/Users/zela/stajprojesi/RandevuPlatformuAPI/RandevuPlatformuAPI.csproj",
         "packagesPath": "/Users/zela/.nuget/packages/",
-        "outputPath": "/Users/zela/stajProjesi/RandevuPlatformuAPI/obj/",
+        "outputPath": "/Users/zela/stajprojesi/RandevuPlatformuAPI/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "/Users/zela/.nuget/NuGet/NuGet.Config"
@@ -69,6 +69,10 @@
               "suppressParent": "All",
               "target": "Package",
               "version": "[10.0.14, )"
+            },
+            "System.Security.Cryptography.Pkcs": {
+              "target": "Package",
+              "version": "[10.0.13, )"
             }
           },
           "imports": [

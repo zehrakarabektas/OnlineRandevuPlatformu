@@ -16,24 +16,25 @@ namespace RandevuPlatformuAPI.Entities
         
         [MaxLength(100)]
         public required string Slug { get; set; }
-        [Phone]
+        [Phone][MaxLength(20)]
         public string? Phone { get; set; }
 
-        [EmailAddress]
+        [EmailAddress][MaxLength(100)]
         public string? Email { get; set; }
-
+        [MaxLength(300)]
         public string? Address { get; set; }
+        [MaxLength(50)]
         public required string TimeZone { get; set; }
         public int SlotMinutes { get; set; }
         public int CancelLimitHours { get; set; }
-        public bool IsActive { get; set; }
+        public bool IsActive { get; set; }=true;
         public DateTime CreatedAt { get; set; }
 
-        public ICollection<Appointments> Appointments { get; set; }=new List<Appointments>();
-        public ICollection<Users> Users{ get; set; }=new List<Users>();
-        public ICollection<Staff> Staff { get; set; }=new List<Staff>();
-         public ICollection<Services> Services { get; set; }=new List<Services>();
-        public ICollection<Customers> Customers { get; set; }=new List<Customers>();
+        public IList<Appointments> Appointments { get; set; }=new List<Appointments>();
+        public IList<Users> Users{ get; set; }=new List<Users>();
+        public IList<Staff> Staff { get; set; }=new List<Staff>();
+         public IList<Services> Services { get; set; }=new List<Services>();
+        public IList<Customers> Customers { get; set; }=new List<Customers>();
         
     }
 }

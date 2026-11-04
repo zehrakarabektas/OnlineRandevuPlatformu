@@ -9,27 +9,30 @@ namespace RandevuPlatformuAPI.Entities
 {
     public class Staff
     {
-        [Key]
         public int Id { get; set; }
 
-        [ForeignKey("Businesses")]
-        public int BusinessId { get; set; }
-        public Businesses Business { get; set; }=null!;
+        public int? BusinessId { get; set; }
+        public Businesses? Business { get; set; }
 
-        [ForeignKey("Users")]
-        public int UserId { get; set; }
-        public Users User { get; set; }=null!;
+        public int? UserId { get; set; }
+        public Users? User { get; set; }
+
+        [MaxLength(100)]
         public required string FullName { get; set; }
+        [MaxLength(100)]
         public string? Title { get; set; }
+        [MaxLength(20)]
         public string? Phone { get; set; }
+        [EmailAddress][MaxLength(150)]
         public string? Email { get; set; }
+        [MaxLength(7)]
         public char Color { get; set; }
-        public bool IsActive { get; set; }
+        public bool IsActive { get; set; }=true;
         public DateTime CreatedAt { get; set; }
 
-        public ICollection<StaffServices> StaffServices { get; set; }=new List<StaffServices>();
-        public ICollection<WorkingHours> WorkingHours { get; set; }=new List<WorkingHours>();
-        public ICollection<TimeOffs> TimeOffs { get; set; }=new List<TimeOffs>();
-        public ICollection<Appointments> Appointments { get; set; }=new List<Appointments>();
+        public IList<StaffServices> StaffServices { get; set; }=new List<StaffServices>();
+        public IList<WorkingHours> WorkingHours { get; set; }=new List<WorkingHours>();
+        public IList<TimeOffs> TimeOffs { get; set; }=new List<TimeOffs>();
+        public IList<Appointments> Appointments { get; set; }=new List<Appointments>();
     }
 }

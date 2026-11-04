@@ -9,12 +9,9 @@ namespace RandevuPlatformuAPI.Entities
 {
     public class StaffServices
     {
-        [Key][ForeignKey("Staff")]
         public int StaffId { get; set; }
         public Staff Staff { get; set; }=null!;
 
-
-        [Key][ForeignKey("Services")]
         public int ServiceId { get; set; }
         public Services Services { get; set; }=null!;
     }

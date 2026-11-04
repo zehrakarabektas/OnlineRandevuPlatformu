@@ -3,29 +3,27 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RandevuPlatformuAPI.Entities
 {
     public class Customers
     {
-        [Key]
         public int Id { get; set; }
         
-        [ForeignKey("Businesses")]
         public int BusinessId { get; set; }
         public Businesses Business { get; set; }=null!;
-
+        [MaxLength(100)]
         public required string FullName { get; set; }
 
-        [EmailAddress]
+        [EmailAddress][MaxLength(150)]
         public string? Email { get; set; }
 
-        [Phone]
+        [Phone][MaxLength(20)]
         public required string Phone { get; set; }
+        [MaxLength(500)]
         public string? Notes { get; set; }
         public DateTime CreatedAt { get; set; }
 
-        public ICollection<Appointments> Appointments { get; set; }=new List<Appointments>();
+        public IList<Appointments> Appointments { get; set; }=new List<Appointments>();
     }
 }
