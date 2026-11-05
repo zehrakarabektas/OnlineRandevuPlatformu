@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("RandevuPlatformuAPI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+10ed6c25f0f1f267d60e6f50da3242d3c063cafc")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+fbb0e460ff4a57f781f7ecd6d13dd8c99538d2d9")]
 [assembly: System.Reflection.AssemblyProductAttribute("RandevuPlatformuAPI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("RandevuPlatformuAPI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

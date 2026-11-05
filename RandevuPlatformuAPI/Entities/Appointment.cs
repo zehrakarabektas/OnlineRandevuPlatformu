@@ -8,23 +8,23 @@ using RandevuPlatformuAPI.Entities;
 
 namespace RandevuPlatformuAPI.Entities
 {
-    public class Appointments
+    public class Appointment
     {
         public int Id { get; set; }
         
         //ForeignKey("Businesses")]
         public int BusinessId { get; set; }
-        public Businesses Business { get; set; }=null!;
+        public Business Business { get; set; }=null!;
 
         public int StaffId { get; set; }
         public Staff Staff { get; set; }=null!;
 
         public int CustomerId { get; set; }
-        public Customers Customer { get; set; }
+        public Customer Customer{ get; set; }
 
         //[ForeignKey("Services")]
         public int ServiceId { get; set; }
-        public Services Service { get; set; }
+        public Service Service { get; set; }
 
         public DateTime StartAt { get; set; }
         public DateTime EndAt { get; set; } 
@@ -40,7 +40,7 @@ namespace RandevuPlatformuAPI.Entities
         [Timestamp]
         public required byte[] RowVersion { get; set; }
         
-        public IList<EmailLogs> mailLogs { get; set; }=new List<EmailLogs>();
+        public IList<EmailLog> mailLogs { get; set; }=new List<EmailLog>();
 
 
     }

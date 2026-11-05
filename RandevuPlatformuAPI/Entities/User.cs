@@ -6,13 +6,13 @@ using System.Threading.Tasks;
 
 namespace RandevuPlatformuAPI.Entities
 {
-    public class Users
+    public class User
     {
         [Key]
         public int Id { get; set; }
 
         public int BusinessId { get; set; }
-        public Businesses Business { get; set; }=null!;
+        public Business Business { get; set; }=null!;
 
         [MaxLength(100)]
         public required string FullName { get; set; }
@@ -27,7 +27,7 @@ namespace RandevuPlatformuAPI.Entities
         public DateTime? LastLogInAt { get; set; }
         public DateTime CreatedAt { get; set; }
 
-        public IList<RefreshTokens> RefreshTokens { get; set; }=new List<RefreshTokens>();
+        public IList<RefreshToken> RefreshTokens { get; set; }=new List<RefreshToken>();
         public IList<Staff> Staffs { get; set; }=new List<Staff>();
 
     }

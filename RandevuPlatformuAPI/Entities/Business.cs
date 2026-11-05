@@ -6,7 +6,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace RandevuPlatformuAPI.Entities  
 {
-    public class Businesses
+    public class Business
     {
         [Key]
         public int Id { get; set; }
@@ -30,11 +30,11 @@ namespace RandevuPlatformuAPI.Entities
         public bool IsActive { get; set; }=true;
         public DateTime CreatedAt { get; set; }
 
-        public IList<Appointments> Appointments { get; set; }=new List<Appointments>();
-        public IList<Users> Users{ get; set; }=new List<Users>();
+        public IList<Appointment> Appointments { get; set; }=new List<Appointment>();
+        public IList<User> Users{ get; set; }=new List<User>();
         public IList<Staff> Staff { get; set; }=new List<Staff>();
-         public IList<Services> Services { get; set; }=new List<Services>();
-        public IList<Customers> Customers { get; set; }=new List<Customers>();
+         public IList<Service> Services { get; set; }=new List<Service>();
+        public IList<Customer> Customers { get; set; }=new List<Customer>();
         
     }
 }

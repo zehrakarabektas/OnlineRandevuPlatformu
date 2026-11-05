@@ -6,12 +6,12 @@ using System.Threading.Tasks;
 
 namespace RandevuPlatformuAPI.Entities
 {
-    public class RefreshTokens
+    public class RefreshToken
     {
         public int Id{get; set;}
         
         public int UserId{get; set;}
-        public Users User {get; set;}=null!;
+        public User User {get; set;}=null!;
 
         [MaxLength(200)]
         public required string TokenHash{get; set;}

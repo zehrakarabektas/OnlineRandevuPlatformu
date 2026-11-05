@@ -12,10 +12,10 @@ namespace RandevuPlatformuAPI.Entities
         public int Id { get; set; }
 
         public int? BusinessId { get; set; }
-        public Businesses? Business { get; set; }
+        public Business? Business { get; set; }
 
         public int? UserId { get; set; }
-        public Users? User { get; set; }
+        public User? User { get; set; }
 
         [MaxLength(100)]
         public required string FullName { get; set; }
@@ -30,9 +30,9 @@ namespace RandevuPlatformuAPI.Entities
         public bool IsActive { get; set; }=true;
         public DateTime CreatedAt { get; set; }
 
-        public IList<StaffServices> StaffServices { get; set; }=new List<StaffServices>();
-        public IList<WorkingHours> WorkingHours { get; set; }=new List<WorkingHours>();
-        public IList<TimeOffs> TimeOffs { get; set; }=new List<TimeOffs>();
-        public IList<Appointments> Appointments { get; set; }=new List<Appointments>();
+        public IList<StaffService> StaffServices { get; set; }=new List<StaffService>();
+        public IList<WorkingHour> WorkingHours { get; set; }=new List<WorkingHour>();
+        public IList<TimeOff> TimeOffs { get; set; }=new List<TimeOff>();
+        public IList<Appointment> Appointments { get; set; }=new List<Appointment>();
     }
 }

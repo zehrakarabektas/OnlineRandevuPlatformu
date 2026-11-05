@@ -3,3 +3,4 @@
 appsetting.Development.json
 bin/
 obj/
+postman/

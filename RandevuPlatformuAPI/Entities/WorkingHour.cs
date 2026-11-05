@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 
 namespace RandevuPlatformuAPI.Entities
 {
-    public class WorkingHours
+    public class WorkingHour
     {
         public int Id { get; set; }
 

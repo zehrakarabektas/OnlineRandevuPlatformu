@@ -5,12 +5,12 @@ using System.Threading.Tasks;
 
 namespace RandevuPlatformuAPI.Entities
 {
-    public class EmailLogs
+    public class EmailLog
     {
         public int Id { get; set; }
 
         public required string AppointmentId { get; set; }
-        public Appointments Appointment { get; set; }=null!;
+        public Appointment Appointment { get; set; }=null!;
 
         public EmailLogType Type { get; set; }
         

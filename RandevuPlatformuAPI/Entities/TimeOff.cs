@@ -6,7 +6,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace RandevuPlatformuAPI.Entities
 {
-    public class TimeOffs
+    public class TimeOff
     {
         public int Id { get; set; }
         

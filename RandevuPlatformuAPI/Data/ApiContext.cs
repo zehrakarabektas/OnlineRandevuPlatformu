@@ -13,33 +13,33 @@ namespace RandevuPlatformuAPI.Data
         {
             
         }
-        public DbSet<Appointments> Appointments { get; set; }
-        public DbSet<Businesses> Businesses { get; set; }
-        public DbSet<Customers> Customers { get; set; }
-        public DbSet<EmailLogs> EmailLogs { get; set; }
-        public DbSet<Services> Services { get; set; }
+        public DbSet<Appointment> Appointments { get; set; }
+        public DbSet<Business> Businesses { get; set; }
+        public DbSet<Customer> Customers { get; set; }
+        public DbSet<EmailLog> EmailLogs { get; set; }
+        public DbSet<Service> Services { get; set; }
         public DbSet<Staff> Staff { get; set; }
-        //public DbSet<StaffServices> StaffServices { get; set; }
-        public DbSet<TimeOffs> TimeOffs { get; set; }
-        public DbSet<WorkingHours> Users { get; set; }
-        public DbSet<WorkingHours> WorkingHours { get; set; }
+        public DbSet<StaffService> StaffServices { get; set; }
+        public DbSet<TimeOff> TimeOffs { get; set; }
+        public DbSet<User> Users { get; set; }
+        public DbSet<WorkingHour> WorkingHours { get; set; }
    
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.Entity<StaffServices>()
-                .HasKey(ss => new { ss.StaffId, ss.ServiceId });
+            modelBuilder.Entity<StaffService>()
+                .HasKey(s => new { s.StaffId, s.ServiceId });
 
-            modelBuilder.Entity<StaffServices>()
-                .HasOne(ss => ss.Staff)
+            modelBuilder.Entity<StaffService>()
+                .HasOne(s => s.Staff)
                 .WithMany(s => s.StaffServices)
-                .HasForeignKey(ss => ss.StaffId);
+                .HasForeignKey(s => s.StaffId);
 
-            modelBuilder.Entity<StaffServices>()
-                .HasOne(ss => ss.Services)
+            modelBuilder.Entity<StaffService>()
+                .HasOne(s => s.Services)
                 .WithMany(s => s.StaffServices)
-                .HasForeignKey(ss => ss.ServiceId);
+                .HasForeignKey(s => s.ServiceId);
 
             modelBuilder.Entity<Staff>()
                 .HasOne(s => s.User)
@@ -48,23 +48,39 @@ namespace RandevuPlatformuAPI.Data
                 .OnDelete(DeleteBehavior.NoAction)
                 ;
             
-            modelBuilder.Entity<Appointments>()
+            modelBuilder.Entity<Appointment>()
                 .HasOne(a=>a.Customer)
                 .WithMany()
                 .HasForeignKey(a=>a.CustomerId)
                 .OnDelete(DeleteBehavior.NoAction);
 
-            modelBuilder.Entity<Appointments>()
+            modelBuilder.Entity<Appointment>()
                 .HasOne(a=>a.Service)
                 .WithMany()
                 .HasForeignKey(a=>a.ServiceId)
                 .OnDelete(DeleteBehavior.NoAction);
 
-            modelBuilder.Entity<Appointments>()
+            modelBuilder.Entity<Appointment>()
                 .HasOne(a=>a.Staff)
                 .WithMany()
                 .HasForeignKey(a=>a.StaffId)
                 .OnDelete(DeleteBehavior.NoAction);
+            
+            modelBuilder.Entity<Business>()
+                .HasIndex(b=>b.Slug)
+                .IsUnique();
+
+            modelBuilder.Entity<User>()
+                .HasIndex(u=>u.Email)
+                .IsUnique();
+
+            modelBuilder.Entity<RefreshToken>()
+                .HasIndex(r=>r.TokenHash)
+                .IsUnique();
+
+            modelBuilder.Entity<Appointment>()
+                .HasIndex(a=>a.CancelToken)
+                .IsUnique();
             
         }
     }

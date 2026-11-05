@@ -7,12 +7,12 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RandevuPlatformuAPI.Entities
 {
-    public class StaffServices
+    public class StaffService
     {
         public int StaffId { get; set; }
         public Staff Staff { get; set; }=null!;
 
         public int ServiceId { get; set; }
-        public Services Services { get; set; }=null!;
+        public Service Services { get; set; }=null!;
     }
 }

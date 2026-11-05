@@ -6,12 +6,12 @@ using System.ComponentModel.DataAnnotations;
 
 namespace RandevuPlatformuAPI.Entities
 {
-    public class Customers
+    public class Customer
     {
         public int Id { get; set; }
         
         public int BusinessId { get; set; }
-        public Businesses Business { get; set; }=null!;
+        public Business Business { get; set; }=null!;
         [MaxLength(100)]
         public required string FullName { get; set; }
 
@@ -24,6 +24,6 @@ namespace RandevuPlatformuAPI.Entities
         public string? Notes { get; set; }
         public DateTime CreatedAt { get; set; }
 
-        public IList<Appointments> Appointments { get; set; }=new List<Appointments>();
+        public IList<Appointment> Appointments { get; set; }=new List<Appointment>();
     }
 }
