@@ -22,7 +22,7 @@ namespace RandevuPlatformuAPI.Entities
         public required string Phone { get; set; }
         [MaxLength(500)]
         public string? Notes { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime CreatedAt { get; set; }=DateTime.UtcNow;
 
         public IList<Appointment> Appointments { get; set; }=new List<Appointment>();
     }

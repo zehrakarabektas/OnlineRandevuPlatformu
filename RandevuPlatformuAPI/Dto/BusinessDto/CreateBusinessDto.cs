@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using RandevuPlatformuAPI.Dto.Users;
+using RandevuPlatformuAPI.Entities;
 
 namespace RandevuPlatformuAPI.Dto.BusinessDto
 {
@@ -11,6 +13,8 @@ namespace RandevuPlatformuAPI.Dto.BusinessDto
         public required string Url {get; set;}
         public string? ePosta {get; set;}
         public string? Phone {get; set;}
+
+        public CreateUsersDto user{get;set;}
 
     }
 }

@@ -10,6 +10,6 @@ namespace RandevuPlatformuAPI.Controllers.BusinessPanel
     [Route("api/[controller]")]
     public class AppointmentsController : ControllerBase
     {
-        
+       
     }
 }

@@ -24,8 +24,8 @@ namespace RandevuPlatformuAPI.Entities
         public int BufferMinutes { get; set; }
         [Column(TypeName = "decimal(10, 2)")]
         public decimal Price { get; set; }
-        public bool IsActive { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public bool IsActive { get; set; }=true;
+        public DateTime CreatedAt { get; set; }=DateTime.UtcNow;
         public IList<StaffService> StaffServices { get; set; }=new List<StaffService>();
         public IList<Appointment> Appointments { get; set; }=new List<Appointment>();
     }

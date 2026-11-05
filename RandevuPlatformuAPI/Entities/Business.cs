@@ -28,7 +28,7 @@ namespace RandevuPlatformuAPI.Entities
         public int SlotMinutes { get; set; }
         public int CancelLimitHours { get; set; }
         public bool IsActive { get; set; }=true;
-        public DateTime CreatedAt { get; set; }
+        public DateTime CreatedAt { get; set; }=DateTime.UtcNow;
 
         public IList<Appointment> Appointments { get; set; }=new List<Appointment>();
         public IList<User> Users{ get; set; }=new List<User>();

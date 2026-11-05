@@ -28,7 +28,7 @@ namespace RandevuPlatformuAPI.Entities
         [MaxLength(7)]
         public char Color { get; set; }
         public bool IsActive { get; set; }=true;
-        public DateTime CreatedAt { get; set; }
+        public DateTime CreatedAt { get; set; }=DateTime.UtcNow;
 
         public IList<StaffService> StaffServices { get; set; }=new List<StaffService>();
         public IList<WorkingHour> WorkingHours { get; set; }=new List<WorkingHour>();

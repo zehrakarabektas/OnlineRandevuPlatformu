@@ -22,10 +22,10 @@ namespace RandevuPlatformuAPI.Entities
         
         [MaxLength(150)]
         public required string PasswordHash { get; set; }
-        public byte Role { get; set; }
-        public bool IsActive { get; set; }
+        public  UserRole Role{ get; set; }
+        public bool IsActive { get; set; }=true;
         public DateTime? LastLogInAt { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime CreatedAt { get; set; }=DateTime.UtcNow;
 
         public IList<RefreshToken> RefreshTokens { get; set; }=new List<RefreshToken>();
         public IList<Staff> Staffs { get; set; }=new List<Staff>();

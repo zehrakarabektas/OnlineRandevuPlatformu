@@ -104,7 +104,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("StaffId1");
 
-                    b.ToTable("Appointments");
+                    b.ToTable("Appointments", (string)null);
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.Business", b =>
@@ -159,7 +159,7 @@ namespace RandevuPlatformuAPI.Migrations
                     b.HasIndex("Slug")
                         .IsUnique();
 
-                    b.ToTable("Businesses");
+                    b.ToTable("Businesses", (string)null);
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.Customer", b =>
@@ -198,7 +198,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("BusinessId");
 
-                    b.ToTable("Customers");
+                    b.ToTable("Customers", (string)null);
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.EmailLog", b =>
@@ -242,7 +242,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("AppointmentId1");
 
-                    b.ToTable("EmailLogs");
+                    b.ToTable("EmailLogs", (string)null);
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.RefreshToken", b =>
@@ -277,7 +277,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshToken");
+                    b.ToTable("RefreshToken", (string)null);
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.Service", b =>
@@ -319,7 +319,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("BusinessId");
 
-                    b.ToTable("Services");
+                    b.ToTable("Services", (string)null);
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.Staff", b =>
@@ -375,7 +375,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("UserId1");
 
-                    b.ToTable("Staff");
+                    b.ToTable("Staff", (string)null);
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.StaffService", b =>
@@ -390,7 +390,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("ServiceId");
 
-                    b.ToTable("StaffServices");
+                    b.ToTable("StaffServices", (string)null);
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.TimeOff", b =>
@@ -421,7 +421,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("StaffId");
 
-                    b.ToTable("TimeOffs");
+                    b.ToTable("TimeOffs", (string)null);
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.User", b =>
@@ -469,7 +469,7 @@ namespace RandevuPlatformuAPI.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.WorkingHour", b =>
@@ -496,7 +496,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("StaffId");
 
-                    b.ToTable("WorkingHours");
+                    b.ToTable("WorkingHours", (string)null);
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.Appointment", b =>

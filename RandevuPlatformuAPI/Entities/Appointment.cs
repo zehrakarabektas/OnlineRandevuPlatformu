@@ -20,11 +20,11 @@ namespace RandevuPlatformuAPI.Entities
         public Staff Staff { get; set; }=null!;
 
         public int CustomerId { get; set; }
-        public Customer Customer{ get; set; }
+        public Customer Customer{ get; set; }=null!;
 
         //[ForeignKey("Services")]
         public int ServiceId { get; set; }
-        public Service Service { get; set; }
+        public Service Service { get; set; }=null!;
 
         public DateTime StartAt { get; set; }
         public DateTime EndAt { get; set; } 
@@ -36,7 +36,7 @@ namespace RandevuPlatformuAPI.Entities
         public string? CustomerNotes { get; set; }
         public Guid CancelToken { get; set; }
         public DateTime? CancelledAt { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime CreatedAt { get; set; }=DateTime.UtcNow;
         [Timestamp]
         public required byte[] RowVersion { get; set; }
         

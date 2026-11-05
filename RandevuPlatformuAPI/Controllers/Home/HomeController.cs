@@ -10,6 +10,6 @@ namespace RandevuPlatformuAPI.Controllers
     [Route("api/[controller]")]
     public class HomeController : ControllerBase
     {
-        
+        // giris ve 
     }
 }
