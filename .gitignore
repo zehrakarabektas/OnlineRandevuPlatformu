@@ -1,6 +1,8 @@
 .vscode/
-.vs
+.vs/
 appsetting.Development.json
 bin/
 obj/
-postman/
+appsettings.json
+*.user
+.DS_Store
