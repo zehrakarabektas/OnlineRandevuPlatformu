@@ -37,7 +37,7 @@ builder.Services.AddAuthentication(options =>
     };
 }
 );
-builder.Services.AddAuthorization();//kimlik için eklendi
+builder.Services.AddAuthorization();//kimlik için eklendim entegre etmedin daha
 builder.Services.AddControllers();
 
 
@@ -47,8 +47,40 @@ builder.Services.AddScoped<IBusinessService,BusinessService>();
 builder.Services.AddScoped<IHashService,HashService>();
 builder.Services.AddScoped<IPasswordHasher<User>,PasswordHasher<User>>();
 builder.Services.AddScoped<IUserService,UserService>();
+builder.Services.AddScoped<IAppointmentService,AppointmentService>();
+builder.Services.AddScoped<TimeService>();
+builder.Services.AddScoped<IServiceServices,ServiceServices>();
+builder.Services.AddScoped<IStaffServices,StaffServices>();
+builder.Services.AddScoped<IUserService,UserService>();
+builder.Services.AddScoped<IMailService,MailService>();
+builder.Services.AddScoped<ICustomerService,CustomerService>();
 
 var app = builder.Build();
+
+
+using(var scope=app.Services.CreateAsyncScope())
+{
+    
+    var services=scope.ServiceProvider;
+    try
+    {
+        var context=services.GetRequiredService<ApiContext>();
+        var hasher=services.GetRequiredService<IHashService>();
+        var pendingMigrations = await context.Database.GetPendingMigrationsAsync();
+        if (pendingMigrations.Any())
+        {
+            await context.Database.MigrateAsync(); 
+        }
+        Console.WriteLine("seede gonderilcek");
+        await SeedData.DatabaseAddSeed(context,hasher);
+        Console.WriteLine("Veri tabanı hazır.");
+    }
+    catch (Exception ex)
+    {
+        var logger=services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex,"Hata oluştu");
+    }
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -62,6 +94,7 @@ app.UseHttpsRedirection();
 app.MapControllers();
 app.UseAuthentication();
 app.UseAuthorization();
+
 
 app.Run();
 
