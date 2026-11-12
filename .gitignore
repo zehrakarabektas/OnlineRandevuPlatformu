@@ -3,6 +3,5 @@
 appsetting.Development.json
 bin/
 obj/
-appsettings.json
 *.user
 .DS_Store
