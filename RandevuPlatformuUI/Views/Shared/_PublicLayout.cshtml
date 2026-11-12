@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0e0e10" />
+    <title>@ViewData["Title"]</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="min-h-dvh bg-field font-panel text-ink antialiased">
+
+    @RenderBody()
+
+    <footer class="px-4 pb-[max(env(safe-area-inset-bottom),28px)] pt-10 text-center text-[13px] text-muted">
+        <a href="/" class="inline-flex items-center gap-1.5 hover:text-ink">
+            <span class="grid size-5 place-items-center rounded-md bg-ink text-[11px] font-bold text-accent">R</span>
+            Randevu ile oluşturuldu
+        </a>
+    </footer>
+
+    <script src="~/js/panel.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

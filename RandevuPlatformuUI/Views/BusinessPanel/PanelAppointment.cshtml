@@ -1,0 +1,211 @@
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Randevular";
+    ViewData["Nav"] = "randevular";
+}
+@*
+    Durum seçicideki her seçeneğin data-class'ı, seçilince kutunun rengini belirler.
+    Aşağıdaki satırlar örnek veridir.
+*@
+
+<div class="mx-auto max-w-[1280px] px-4 pt-6 lg:px-10 lg:pt-10">
+
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+            <h1 class="page-title">Randevular</h1>
+            <p class="mt-2 text-muted"><span class="num text-lg text-ink">134</span> randevu bulundu</p>
+        </div>
+    </div>
+
+    <!-- Arama ve filtreler -->
+    <form method="get" class="mt-6">
+        <div class="flex gap-2">
+            <div class="input-group flex-1 bg-surface">
+                <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
+                <input type="search" name="q" placeholder="Müşteri adı veya telefon" class="pr-3" />
+            </div>
+            <button type="button" class="btn btn-light lg:hidden" data-toggle="#filters" aria-expanded="false">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+                Filtreler
+            </button>
+        </div>
+
+        <div id="filters" class="mt-3 hidden grid-cols-2 gap-3 lg:grid lg:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto] lg:items-end [&:not(.hidden)]:grid">
+            <div>
+                <label class="field-label text-[13px]" for="fFrom">Başlangıç</label>
+                <input id="fFrom" name="from" type="date" class="input input-sm bg-surface" value="2026-11-01" />
+            </div>
+            <div>
+                <label class="field-label text-[13px]" for="fTo">Bitiş</label>
+                <input id="fTo" name="to" type="date" class="input input-sm bg-surface" value="2026-11-30" />
+            </div>
+            <div>
+                <label class="field-label text-[13px]" for="fStaff">Çalışan</label>
+                <select id="fStaff" name="staff" class="input input-sm bg-surface">
+                    <option value="">Tümü</option><option>Ayşe</option><option>Merve</option><option>Can</option>
+                </select>
+            </div>
+            <div>
+                <label class="field-label text-[13px]" for="fService">Hizmet</label>
+                <select id="fService" name="service" class="input input-sm bg-surface">
+                    <option value="">Tümü</option><option>Saç kesimi</option><option>Fön</option><option>Boya</option><option>Manikür</option>
+                </select>
+            </div>
+            <div class="col-span-2 lg:col-span-1">
+                <label class="field-label text-[13px]" for="fStatus">Durum</label>
+                <select id="fStatus" name="status" class="input input-sm bg-surface">
+                    <option value="">Tümü</option><option>Beklemede</option><option>Onaylandı</option><option>Tamamlandı</option><option>Gelmedi</option><option>İptal</option>
+                </select>
+            </div>
+            <div class="col-span-2 flex gap-2 lg:col-span-1">
+                <a href="?" class="btn btn-light btn-sm flex-1 lg:flex-none">Temizle</a>
+                <button type="submit" class="btn btn-dark btn-sm flex-1 lg:flex-none">Uygula</button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Liste -->
+    <section class="sheet mt-5 overflow-hidden">
+        <div class="list-head grid-cols-[120px_1.3fr_130px_1fr_100px_90px_150px]">
+            <span>Tarih, saat</span><span>Müşteri</span><span>Telefon</span><span>Hizmet</span><span>Çalışan</span><span class="text-right">Fiyat</span><span>Durum</span>
+        </div>
+
+        <div id="appointmentTable">
+            @* ↓ Örnek satırlar *@
+            <div class="list-row grid grid-cols-[1fr_auto] items-center gap-y-1 md:grid-cols-[120px_1.3fr_130px_1fr_100px_90px_150px]">
+                <p class="num text-lg md:order-1 md:text-base">10 Kas <span class="text-muted md:text-ink">13:00</span></p>
+                <div class="md:order-7">
+                    <select class="status-select" aria-label="Durum">
+                        <option data-class="status-pending">Beklemede</option>
+                        <option data-class="status-confirmed" selected>Onaylandı</option>
+                        <option data-class="status-completed">Tamamlandı</option>
+                        <option data-class="status-noshow">Gelmedi</option>
+                        <option data-class="status-cancelled">İptal</option>
+                    </select>
+                </div>
+                <p class="truncate font-semibold md:order-2">Selin Yıldız</p>
+                <p class="num text-right text-lg md:order-6 md:text-base">₺1.200</p>
+                <p class="col-span-2 text-sm text-muted md:hidden">Boya, Ayşe ile. <a href="tel:05321234567" class="underline decoration-line underline-offset-2">0532 123 45 67</a></p>
+                <a href="tel:05321234567" class="hidden tabular-nums text-muted hover:text-ink md:order-3 md:block">0532 123 45 67</a>
+                <p class="hidden truncate md:order-4 md:block">Boya</p>
+                <p class="hidden items-center gap-2 md:order-5 md:flex"><span class="dot" style="--c:#e0457b"></span>Ayşe</p>
+            </div>
+
+            <div class="list-row grid grid-cols-[1fr_auto] items-center gap-y-1 md:grid-cols-[120px_1.3fr_130px_1fr_100px_90px_150px]">
+                <p class="num text-lg md:order-1 md:text-base">10 Kas <span class="text-muted md:text-ink">14:30</span></p>
+                <div class="md:order-7">
+                    <select class="status-select" aria-label="Durum">
+                        <option data-class="status-pending">Beklemede</option>
+                        <option data-class="status-confirmed" selected>Onaylandı</option>
+                        <option data-class="status-completed">Tamamlandı</option>
+                        <option data-class="status-noshow">Gelmedi</option>
+                        <option data-class="status-cancelled">İptal</option>
+                    </select>
+                </div>
+                <p class="truncate font-semibold md:order-2">Mert Şahin</p>
+                <p class="num text-right text-lg md:order-6 md:text-base">₺350</p>
+                <p class="col-span-2 text-sm text-muted md:hidden">Saç kesimi, Can ile. <a href="tel:05339876543" class="underline decoration-line underline-offset-2">0533 987 65 43</a></p>
+                <a href="tel:05339876543" class="hidden tabular-nums text-muted hover:text-ink md:order-3 md:block">0533 987 65 43</a>
+                <p class="hidden truncate md:order-4 md:block">Saç kesimi</p>
+                <p class="hidden items-center gap-2 md:order-5 md:flex"><span class="dot" style="--c:#e8a13a"></span>Can</p>
+            </div>
+
+            <div class="list-row grid grid-cols-[1fr_auto] items-center gap-y-1 md:grid-cols-[120px_1.3fr_130px_1fr_100px_90px_150px]">
+                <p class="num text-lg md:order-1 md:text-base">10 Kas <span class="text-muted md:text-ink">15:45</span></p>
+                <div class="md:order-7">
+                    <select class="status-select" aria-label="Durum">
+                        <option data-class="status-pending" selected>Beklemede</option>
+                        <option data-class="status-confirmed">Onaylandı</option>
+                        <option data-class="status-completed">Tamamlandı</option>
+                        <option data-class="status-noshow">Gelmedi</option>
+                        <option data-class="status-cancelled">İptal</option>
+                    </select>
+                </div>
+                <p class="truncate font-semibold md:order-2">Deniz Aydın</p>
+                <p class="num text-right text-lg md:order-6 md:text-base">₺400</p>
+                <p class="col-span-2 text-sm text-muted md:hidden">Manikür, Merve ile. <a href="tel:05441112233" class="underline decoration-line underline-offset-2">0544 111 22 33</a></p>
+                <a href="tel:05441112233" class="hidden tabular-nums text-muted hover:text-ink md:order-3 md:block">0544 111 22 33</a>
+                <p class="hidden truncate md:order-4 md:block">Manikür</p>
+                <p class="hidden items-center gap-2 md:order-5 md:flex"><span class="dot" style="--c:#2b8fd6"></span>Merve</p>
+            </div>
+
+            <div class="list-row grid grid-cols-[1fr_auto] items-center gap-y-1 md:grid-cols-[120px_1.3fr_130px_1fr_100px_90px_150px]">
+                <p class="num text-lg md:order-1 md:text-base">10 Kas <span class="text-muted md:text-ink">11:15</span></p>
+                <div class="md:order-7">
+                    <select class="status-select" aria-label="Durum">
+                        <option data-class="status-pending">Beklemede</option>
+                        <option data-class="status-confirmed">Onaylandı</option>
+                        <option data-class="status-completed">Tamamlandı</option>
+                        <option data-class="status-noshow">Gelmedi</option>
+                        <option data-class="status-cancelled" selected>İptal</option>
+                    </select>
+                </div>
+                <p class="truncate font-semibold text-muted line-through md:order-2">Burak Demir</p>
+                <p class="num text-right text-lg text-muted md:order-6 md:text-base">₺200</p>
+                <p class="col-span-2 text-sm text-muted md:hidden">Sakal tıraşı, Can ile. <a href="tel:05557778899" class="underline decoration-line underline-offset-2">0555 777 88 99</a></p>
+                <a href="tel:05557778899" class="hidden tabular-nums text-muted hover:text-ink md:order-3 md:block">0555 777 88 99</a>
+                <p class="hidden truncate text-muted md:order-4 md:block">Sakal tıraşı</p>
+                <p class="hidden items-center gap-2 text-muted md:order-5 md:flex"><span class="dot" style="--c:#e8a13a"></span>Can</p>
+            </div>
+
+            <div class="list-row grid grid-cols-[1fr_auto] items-center gap-y-1 md:grid-cols-[120px_1.3fr_130px_1fr_100px_90px_150px]">
+                <p class="num text-lg md:order-1 md:text-base">10 Kas <span class="text-muted md:text-ink">10:30</span></p>
+                <div class="md:order-7">
+                    <select class="status-select" aria-label="Durum">
+                        <option data-class="status-pending">Beklemede</option>
+                        <option data-class="status-confirmed">Onaylandı</option>
+                        <option data-class="status-completed" selected>Tamamlandı</option>
+                        <option data-class="status-noshow">Gelmedi</option>
+                        <option data-class="status-cancelled">İptal</option>
+                    </select>
+                </div>
+                <p class="truncate font-semibold md:order-2">Zeynep Arslan</p>
+                <p class="num text-right text-lg md:order-6 md:text-base">₺250</p>
+                <p class="col-span-2 text-sm text-muted md:hidden">Fön, Merve ile. <a href="tel:05061234567" class="underline decoration-line underline-offset-2">0506 123 45 67</a></p>
+                <a href="tel:05061234567" class="hidden tabular-nums text-muted hover:text-ink md:order-3 md:block">0506 123 45 67</a>
+                <p class="hidden truncate md:order-4 md:block">Fön</p>
+                <p class="hidden items-center gap-2 md:order-5 md:flex"><span class="dot" style="--c:#2b8fd6"></span>Merve</p>
+            </div>
+
+            <div class="list-row grid grid-cols-[1fr_auto] items-center gap-y-1 md:grid-cols-[120px_1.3fr_130px_1fr_100px_90px_150px]">
+                <p class="num text-lg md:order-1 md:text-base">9 Kas <span class="text-muted md:text-ink">16:00</span></p>
+                <div class="md:order-7">
+                    <select class="status-select" aria-label="Durum">
+                        <option data-class="status-pending">Beklemede</option>
+                        <option data-class="status-confirmed">Onaylandı</option>
+                        <option data-class="status-completed">Tamamlandı</option>
+                        <option data-class="status-noshow" selected>Gelmedi</option>
+                        <option data-class="status-cancelled">İptal</option>
+                    </select>
+                </div>
+                <p class="truncate font-semibold md:order-2">Ceren Su</p>
+                <p class="num text-right text-lg md:order-6 md:text-base">₺350</p>
+                <p class="col-span-2 text-sm text-muted md:hidden">Saç kesimi, Ayşe ile. <a href="tel:05312223344" class="underline decoration-line underline-offset-2">0531 222 33 44</a></p>
+                <a href="tel:05312223344" class="hidden tabular-nums text-muted hover:text-ink md:order-3 md:block">0531 222 33 44</a>
+                <p class="hidden truncate md:order-4 md:block">Saç kesimi</p>
+                <p class="hidden items-center gap-2 md:order-5 md:flex"><span class="dot" style="--c:#e0457b"></span>Ayşe</p>
+            </div>
+            @* ↑ Örnek satırlar sonu *@
+        </div>
+
+        <!-- Sonuç yoksa: "hidden" kaldırılır -->
+        <div id="appointmentTableEmpty" class="hidden px-6 py-12">
+            <p class="text-lg font-semibold">Bu filtrelere uyan randevu yok.</p>
+            <p class="mt-1 text-muted">Tarih aralığını genişletin ya da filtreleri temizleyin.</p>
+        </div>
+    </section>
+
+    <!-- Sayfalama: sayfa başına 20 kayıt -->
+    <nav class="mt-4 flex flex-wrap items-center justify-between gap-3 px-1" aria-label="Sayfalar">
+        <p class="text-sm text-muted"><span class="tabular-nums">1–20</span> arası, toplam <span class="tabular-nums">134</span></p>
+        <div class="pager flex items-center gap-1">
+            <span class="pointer-events-none opacity-30" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg></span>
+            <a href="?page=1" class="is-current" aria-current="page">1</a>
+            <a href="?page=2">2</a>
+            <a href="?page=3">3</a>
+            <span class="pointer-events-none">…</span>
+            <a href="?page=7">7</a>
+            <a href="?page=2" aria-label="Sonraki sayfa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg></a>
+        </div>
+    </nav>
+</div>

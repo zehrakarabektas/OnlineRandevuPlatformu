@@ -1,0 +1,118 @@
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "İşletme Kaydı";
+    ViewData["Wide"] = true;
+}
+
+@section Brand {
+    <h2 class="text-[28px] font-extrabold leading-[1.1] tracking-tight lg:text-5xl">
+        İşletmenize özel<br />
+        <span class="text-accent">randevu sayfası</span>, dakikalar içinde.
+    </h2>
+    <p class="mt-4 hidden max-w-sm leading-relaxed text-white/60 lg:block">
+        Kaydolun, kendi bağlantınızı alın ve müşterileriniz 7/24 randevu oluştursun.
+    </p>
+
+    <div class="mt-6 inline-flex max-w-full items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] py-1.5 pl-1.5 pr-4 lg:mt-10" aria-hidden="true">
+        <span class="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-ink">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
+        </span>
+        <span class="truncate text-sm font-semibold text-white/90">
+            randevu.com/<span class="text-accent" id="brandSlug">isletmeniz</span>
+        </span>
+    </div>
+}
+
+<div class="mb-8 lg:mb-5">
+    <h1 class="text-[26px] font-extrabold tracking-tight lg:text-[30px]">İşletmenizi kaydedin</h1>
+    <p class="mt-1 text-muted">Ücretsiz hesap oluşturun, hemen randevu almaya başlayın.</p>
+</div>
+
+<form method="post" id="registerForm">
+    <div class="section-label lg:hidden">İşletme bilgileri</div>
+
+    <div class="grid gap-x-4 lg:grid-cols-2">
+    <div class="mb-5 lg:mb-4">
+        <label for="businessName" class="form-label">İşletme adı</label>
+        <input type="text" id="businessName" name="Name" class="form-input"
+               placeholder="Örn. Kuaför Ayşe" required />
+    </div>
+
+    <div class="mb-6 lg:mb-4">
+        <label for="slug" class="form-label">URL adı</label>
+        <div class="flex h-[52px] lg:h-11 overflow-hidden rounded-xl border-[1.5px] border-transparent bg-field transition
+                    hover:border-line focus-within:border-ink focus-within:bg-surface focus-within:ring-4 focus-within:ring-ink/5">
+            <span class="flex items-center whitespace-nowrap pl-4 text-base text-muted">randevu.com/</span>
+            <input type="text" id="slug" name="Url"
+                   class="w-full min-w-0 bg-transparent pr-4 text-base font-semibold text-ink placeholder:font-normal placeholder:text-[#a1a1aa] focus:outline-none"
+                   placeholder="kuafor-ayse" autocomplete="off" autocapitalize="off" spellcheck="false" required />
+        </div>
+        <p class="form-hint" id="slugHint">Öneridir, değiştirebilirsiniz.</p>
+    </div>
+    </div>
+
+    <div class="section-label lg:hidden">Yetkili bilgileri</div>
+
+    <div class="mb-5 lg:mb-4">
+        <label for="fullName" class="form-label">Ad soyad</label>
+        <input type="text" id="fullName" name="User.FullName" class="form-input"
+               placeholder="Ayşe Yılmaz" autocomplete="name" required />
+    </div>
+
+    <div class="grid gap-x-4 sm:grid-cols-2">
+        <div class="mb-5 lg:mb-4">
+            <label for="email" class="form-label">E-posta</label>
+            <input type="email" id="email" name="User.Email" class="form-input"
+                   placeholder="ornek@isletme.com" autocomplete="email" inputmode="email" required />
+        </div>
+        <div class="mb-5 lg:mb-4">
+            <label for="phone" class="form-label">Telefon</label>
+            <input type="tel" id="phone" name="User.Phone" class="form-input"
+                   placeholder="05xx xxx xx xx" autocomplete="tel" inputmode="tel" required />
+        </div>
+    </div>
+
+    <div class="grid gap-x-4 sm:grid-cols-2">
+        <div class="mb-5 lg:mb-4">
+            <label for="password" class="form-label">Şifre</label>
+            <div class="relative">
+                <input type="password" id="password" name="User.Password" class="form-input pr-14"
+                       placeholder="En az 8 karakter" autocomplete="new-password" required />
+                <button type="button" class="toggle-pass" data-target="password" aria-label="Şifreyi göster">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+                </button>
+            </div>
+            <div class="mt-2.5 flex gap-1" id="strength" aria-hidden="true">
+                <span class="h-1 flex-1 rounded-full bg-line"></span>
+                <span class="h-1 flex-1 rounded-full bg-line"></span>
+                <span class="h-1 flex-1 rounded-full bg-line"></span>
+                <span class="h-1 flex-1 rounded-full bg-line"></span>
+            </div>
+        </div>
+        <div class="mb-5 lg:mb-4">
+            <label for="password2" class="form-label">Şifre tekrarı</label>
+            <div class="relative">
+                <input type="password" id="password2" name="ConfirmPassword" class="form-input pr-14"
+                       placeholder="Şifreyi tekrar girin" autocomplete="new-password" required />
+                <button type="button" class="toggle-pass" data-target="password2" aria-label="Şifreyi göster">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+                </button>
+            </div>
+            <p class="form-hint" id="matchHint"></p>
+        </div>
+    </div>
+
+    <p class="mb-6 mt-1 text-[13px] leading-relaxed text-muted lg:mb-3">
+        Kaydolarak <a href="#" class="link">Kullanım Koşulları</a> ve
+        <a href="#" class="link">Gizlilik Politikası</a>'nı kabul etmiş olursunuz.
+    </p>
+
+    <button type="submit" class="btn-primary">
+        Hesap Oluştur
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+    </button>
+</form>
+
+<p class="mt-8 text-center text-sm text-muted lg:mt-4">
+    Zaten hesabınız var mı? <a href="/giris" class="link">Giriş yapın</a>
+</p>

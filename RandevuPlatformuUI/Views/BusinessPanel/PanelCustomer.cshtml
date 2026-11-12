@@ -1,0 +1,151 @@
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Müşteriler";
+    ViewData["Nav"] = "musteriler";
+}
+@* Aşağıdaki müşteriler ve detay penceresinin içeriği örnek veridir. *@
+
+<div class="mx-auto max-w-[1180px] px-4 pt-6 lg:px-10 lg:pt-10">
+
+    <div>
+        <h1 class="page-title">Müşteriler</h1>
+        <p class="mt-2 text-muted"><span class="num text-lg text-ink">212</span> müşteri</p>
+    </div>
+
+    <form method="get" class="mt-6">
+        <div class="input-group bg-surface lg:max-w-md">
+            <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
+            <input type="search" name="q" placeholder="Ad, telefon ya da e-posta" class="pr-3" />
+        </div>
+    </form>
+
+    <section class="sheet mt-5 overflow-hidden">
+        <div class="list-head grid-cols-[1.3fr_140px_1.3fr_110px_130px]">
+            <span>Müşteri</span><span>Telefon</span><span>E-posta</span><span class="text-right">Randevu</span><span class="text-right">Son randevu</span>
+        </div>
+
+        @* ↓ Örnek satırlar *@
+        <button type="button" class="list-row grid-cols-[1.3fr_140px_1.3fr_110px_130px]" data-open="customerDetail">
+            <div class="flex items-baseline justify-between gap-3 md:block">
+                <p class="truncate font-semibold">Selin Yıldız</p>
+                <p class="num shrink-0 text-muted md:hidden">12 randevu</p>
+            </div>
+            <p class="mt-0.5 truncate text-sm text-muted md:hidden">0532 123 45 67, son randevu 10 Kasım</p>
+            <p class="hidden tabular-nums md:block">0532 123 45 67</p>
+            <p class="hidden truncate text-muted md:block">selin.yildiz@ornek.com</p>
+            <p class="num hidden text-right text-lg md:block">12</p>
+            <p class="hidden text-right tabular-nums md:block">10.11.2026</p>
+        </button>
+        <button type="button" class="list-row grid-cols-[1.3fr_140px_1.3fr_110px_130px]" data-open="customerDetail">
+            <div class="flex items-baseline justify-between gap-3 md:block">
+                <p class="truncate font-semibold">Mert Şahin</p>
+                <p class="num shrink-0 text-muted md:hidden">5 randevu</p>
+            </div>
+            <p class="mt-0.5 truncate text-sm text-muted md:hidden">0533 987 65 43, son randevu 10 Kasım</p>
+            <p class="hidden tabular-nums md:block">0533 987 65 43</p>
+            <p class="hidden truncate text-muted md:block">mert.sahin@ornek.com</p>
+            <p class="num hidden text-right text-lg md:block">5</p>
+            <p class="hidden text-right tabular-nums md:block">10.11.2026</p>
+        </button>
+        <button type="button" class="list-row grid-cols-[1.3fr_140px_1.3fr_110px_130px]" data-open="customerDetail">
+            <div class="flex items-baseline justify-between gap-3 md:block">
+                <p class="truncate font-semibold">Ceren Su</p>
+                <p class="num shrink-0 text-muted md:hidden">3 randevu</p>
+            </div>
+            <p class="mt-0.5 truncate text-sm text-muted md:hidden">0531 222 33 44, son randevu 9 Kasım</p>
+            <p class="hidden tabular-nums md:block">0531 222 33 44</p>
+            <p class="hidden truncate text-muted md:block">E-posta yok</p>
+            <p class="num hidden text-right text-lg md:block">3</p>
+            <p class="hidden text-right tabular-nums md:block">09.11.2026</p>
+        </button>
+        <button type="button" class="list-row grid-cols-[1.3fr_140px_1.3fr_110px_130px]" data-open="customerDetail">
+            <div class="flex items-baseline justify-between gap-3 md:block">
+                <p class="truncate font-semibold">Elif Kaya</p>
+                <p class="num shrink-0 text-muted md:hidden">21 randevu</p>
+            </div>
+            <p class="mt-0.5 truncate text-sm text-muted md:hidden">0505 444 55 66, son randevu 10 Kasım</p>
+            <p class="hidden tabular-nums md:block">0505 444 55 66</p>
+            <p class="hidden truncate text-muted md:block">elifkaya@ornek.com</p>
+            <p class="num hidden text-right text-lg md:block">21</p>
+            <p class="hidden text-right tabular-nums md:block">10.11.2026</p>
+        </button>
+        <button type="button" class="list-row grid-cols-[1.3fr_140px_1.3fr_110px_130px]" data-open="customerDetail">
+            <div class="flex items-baseline justify-between gap-3 md:block">
+                <p class="truncate font-semibold">Kaan Polat</p>
+                <p class="num shrink-0 text-muted md:hidden">1 randevu</p>
+            </div>
+            <p class="mt-0.5 truncate text-sm text-muted md:hidden">0542 666 77 88, son randevu 11 Kasım</p>
+            <p class="hidden tabular-nums md:block">0542 666 77 88</p>
+            <p class="hidden truncate text-muted md:block">kaan.polat@ornek.com</p>
+            <p class="num hidden text-right text-lg md:block">1</p>
+            <p class="hidden text-right tabular-nums md:block">11.11.2026</p>
+        </button>
+        @* ↑ Örnek satırlar sonu *@
+    </section>
+
+    <!-- Sayfalama -->
+    <nav class="mt-4 flex flex-wrap items-center justify-between gap-3 px-1" aria-label="Sayfalar">
+        <p class="text-sm text-muted"><span class="tabular-nums">1–20</span> arası, toplam <span class="tabular-nums">212</span></p>
+        <div class="pager flex items-center gap-1">
+            <a href="?page=1" class="is-current" aria-current="page">1</a>
+            <a href="?page=2">2</a>
+            <a href="?page=3">3</a>
+            <span class="pointer-events-none">…</span>
+            <a href="?page=11">11</a>
+        </div>
+    </nav>
+</div>
+
+
+<!-- ================= MÜŞTERİ DETAYI (sağdan açılır) ================= -->
+<dialog id="customerDetail" class="drawer" aria-labelledby="customerName">
+    <div class="modal-head">
+        <div class="min-w-0">
+            <h2 id="customerName" class="truncate text-2xl font-bold tracking-tight">Selin Yıldız</h2>
+            <p class="mt-0.5 text-sm text-muted">Ocak 2025’ten beri müşteri</p>
+        </div>
+        <button type="button" class="btn btn-light btn-sm btn-icon" data-close aria-label="Kapat">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+    </div>
+
+    <div class="modal-body">
+        <!-- İletişim -->
+        <div class="flex flex-col gap-2">
+            <a href="tel:05321234567" class="flex items-center gap-3 rounded-xl bg-field px-4 py-3 hover:bg-line/60">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
+                <span class="font-semibold tabular-nums">0532 123 45 67</span>
+            </a>
+            <a href="mailto:selin.yildiz@ornek.com" class="flex items-center gap-3 rounded-xl bg-field px-4 py-3 hover:bg-line/60">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-10 6L2 7" /></svg>
+                <span class="truncate font-semibold">selin.yildiz@ornek.com</span>
+            </a>
+        </div>
+
+        <!-- Sayılar -->
+        <div class="mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-xl bg-line ring-1 ring-line">
+            <div class="bg-surface p-3"><p class="num text-3xl leading-none">12</p><p class="mt-1.5 text-[13px] text-muted">randevu</p></div>
+            <div class="bg-surface p-3"><p class="num text-3xl leading-none text-red-600">1</p><p class="mt-1.5 text-[13px] text-muted">gelmedi</p></div>
+            <div class="bg-surface p-3"><p class="num text-3xl leading-none">2</p><p class="mt-1.5 text-[13px] text-muted">iptal</p></div>
+        </div>
+
+        <!-- Not -->
+        <form method="post" class="mt-6">
+            <label class="field-label" for="customerNote">Not</label>
+            <textarea id="customerNote" name="Note" class="input" rows="3" placeholder="Sadece siz görürsünüz. Örn. alerjisi, tercih ettiği çalışan.">Amonyaksız boya tercih ediyor. Ayşe ile çalışmak istiyor.</textarea>
+            <div class="mt-2 flex justify-end">
+                <button type="submit" class="btn btn-dark btn-sm">Notu kaydet</button>
+            </div>
+        </form>
+
+        <!-- Geçmiş randevular -->
+        <h3 class="mb-2 mt-6 font-bold">Geçmiş randevular</h3>
+        <ul class="divide-y divide-line">
+            <li class="flex items-baseline gap-3 py-3"><span class="num w-20 shrink-0 text-lg">10 Kas</span><span class="min-w-0 flex-1 truncate">Boya, Ayşe</span><span class="status status-confirmed">Onaylandı</span></li>
+            <li class="flex items-baseline gap-3 py-3"><span class="num w-20 shrink-0 text-lg">18 Eki</span><span class="min-w-0 flex-1 truncate">Saç kesimi, Ayşe</span><span class="status status-completed">Tamamlandı</span></li>
+            <li class="flex items-baseline gap-3 py-3"><span class="num w-20 shrink-0 text-lg">2 Eki</span><span class="min-w-0 flex-1 truncate">Fön, Merve</span><span class="status status-noshow">Gelmedi</span></li>
+            <li class="flex items-baseline gap-3 py-3"><span class="num w-20 shrink-0 text-lg">14 Eyl</span><span class="min-w-0 flex-1 truncate">Boya, Ayşe</span><span class="status status-completed">Tamamlandı</span></li>
+            <li class="flex items-baseline gap-3 py-3"><span class="num w-20 shrink-0 text-lg">30 Ağu</span><span class="min-w-0 flex-1 truncate">Saç kesimi, Ayşe</span><span class="status status-cancelled">İptal</span></li>
+        </ul>
+    </div>
+</dialog>

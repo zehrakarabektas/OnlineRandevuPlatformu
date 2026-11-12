@@ -1,0 +1,201 @@
+@{
+    Layout = "_StaffLayout";
+    ViewData["Title"] = "Takvimim";
+}
+@*
+    Çalışanın kendi takvimi. Yalnızca giriş yapan çalışanın randevuları gösterilir.
+    Randevu kutuları: style="--start: 13; --end: 14.5; --c: #çalışanRengi"
+    Durum class'ları: tamamlanan "is-done", gelmeyen "is-noshow", iptal "is-cancelled".
+    Boş saat düğmesi yok (data-slots="off"): çalışan randevu ekleyemez.
+    Aşağıdaki randevular örnek veridir.
+*@
+
+<div class="mx-auto max-w-[1080px] px-4 pt-6 lg:px-10 lg:pt-10">
+
+    <h1 class="page-title">Takvimim</h1>
+
+    <div class="mt-5 flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-1">
+            <button type="button" class="btn btn-light btn-sm btn-icon" aria-label="Önceki">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+            </button>
+            <button type="button" class="btn btn-light btn-sm">Bugün</button>
+            <button type="button" class="btn btn-light btn-sm btn-icon" aria-label="Sonraki">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+            </button>
+        </div>
+        <p class="num text-2xl" id="calLabel">Salı, 10 Kasım</p>
+
+        <div class="seg ml-auto" role="group" aria-label="Görünüm">
+            <button type="button" class="is-active" data-target="#dayView" aria-pressed="true">Gün</button>
+            <button type="button" data-target="#weekView" aria-pressed="false">Hafta</button>
+        </div>
+    </div>
+
+    <!-- ================= GÜNLÜK GÖRÜNÜM ================= -->
+    <section id="dayView" class="sheet mt-4 overflow-hidden">
+        <div class="cal" style="--day-start: 9; --day-end: 20; --hour: 72px;" data-slots="off">
+            <div class="cal-body relative grid grid-cols-[52px_1fr] pt-3 lg:grid-cols-[64px_1fr]">
+                <div class="pr-2 text-right text-[13px] text-muted">
+                    <div class="cal-hour">09:00</div><div class="cal-hour">10:00</div><div class="cal-hour">11:00</div><div class="cal-hour">12:00</div><div class="cal-hour">13:00</div><div class="cal-hour">14:00</div><div class="cal-hour">15:00</div><div class="cal-hour">16:00</div><div class="cal-hour">17:00</div><div class="cal-hour">18:00</div><div class="cal-hour">19:00</div>
+                </div>
+                <div class="cal-col" data-date="2026-11-10">
+                    <div class="cal-block cal-off" style="--start: 9; --end: 10"></div>
+                    <div class="cal-block cal-off" style="--start: 19; --end: 20"></div>
+
+                    <button type="button" class="cal-block cal-event is-noshow" style="--start: 10; --end: 10.5; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="cal-event-title block truncate text-[13px] font-semibold"><span class="num font-bold">10:00</span> Aslı Koç <span class="font-normal">gelmedi</span></span>
+                    </button>
+                    <button type="button" class="cal-block cal-event is-done" style="--start: 10.5; --end: 11.25; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="cal-event-title block truncate text-sm font-semibold"><span class="num font-bold">10:30</span> Zeynep Arslan</span>
+                        <span class="block truncate text-xs">Fön, tamamlandı</span>
+                    </button>
+                    <button type="button" class="cal-block cal-event" style="--start: 13; --end: 14; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="num block text-[13px]">13:00–14:00</span>
+                        <span class="cal-event-title block truncate text-sm font-semibold">Gül Er</span>
+                        <span class="block truncate text-xs text-ink/65">Manikür</span>
+                    </button>
+                    <button type="button" class="cal-block cal-event" style="--start: 15.75; --end: 16.75; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="num block text-[13px]">15:45–16:45</span>
+                        <span class="cal-event-title block truncate text-sm font-semibold">Deniz Aydın</span>
+                        <span class="block truncate text-xs text-ink/65">Manikür</span>
+                    </button>
+                    <button type="button" class="cal-block cal-event" style="--start: 17.5; --end: 18.25; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="num block text-[13px]">17:30–18:15</span>
+                        <span class="cal-event-title block truncate text-sm font-semibold">Nil Ateş</span>
+                        <span class="block truncate text-xs text-ink/65">Fön</span>
+                    </button>
+                </div>
+                <div class="cal-now col-start-2" style="--start: 11.7"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= HAFTALIK GÖRÜNÜM ================= -->
+    <section id="weekView" class="sheet mt-4 overflow-x-auto" hidden>
+        <div class="cal min-w-[700px]" style="--day-start: 9; --day-end: 20; --hour: 52px;" data-slots="off">
+            <div class="sticky top-0 z-10 grid grid-cols-[52px_repeat(7,minmax(88px,1fr))] border-b border-line bg-surface lg:grid-cols-[64px_repeat(7,minmax(0,1fr))]">
+                <div></div>
+                <div class="border-l border-line px-3 py-2.5"><span class="block text-xs text-muted">Pzt</span><span class="num text-xl">9</span></div><div class="border-l border-line px-3 py-2.5 bg-accent"><span class="block text-xs text-ink/70">Sal</span><span class="num text-xl">10</span></div><div class="border-l border-line px-3 py-2.5"><span class="block text-xs text-muted">Çar</span><span class="num text-xl">11</span></div><div class="border-l border-line px-3 py-2.5"><span class="block text-xs text-muted">Per</span><span class="num text-xl">12</span></div><div class="border-l border-line px-3 py-2.5"><span class="block text-xs text-muted">Cum</span><span class="num text-xl text-muted">13</span><span class="ml-1.5 text-xs text-muted">izin</span></div><div class="border-l border-line px-3 py-2.5"><span class="block text-xs text-muted">Cmt</span><span class="num text-xl">14</span></div><div class="border-l border-line px-3 py-2.5"><span class="block text-xs text-muted">Paz</span><span class="num text-xl text-muted">15</span></div>
+            </div>
+            <div class="cal-body relative grid grid-cols-[52px_repeat(7,minmax(88px,1fr))] lg:grid-cols-[64px_repeat(7,minmax(0,1fr))]">
+                <div class="pr-2 text-right text-[13px] text-muted">
+                    <div class="cal-hour">09:00</div><div class="cal-hour">10:00</div><div class="cal-hour">11:00</div><div class="cal-hour">12:00</div><div class="cal-hour">13:00</div><div class="cal-hour">14:00</div><div class="cal-hour">15:00</div><div class="cal-hour">16:00</div><div class="cal-hour">17:00</div><div class="cal-hour">18:00</div><div class="cal-hour">19:00</div>
+                </div>
+                <div class="cal-col" data-date="2026-11-09">
+                    <div class="cal-block cal-off" style="--start: 19; --end: 20"></div>
+                    <div class="cal-block cal-off" style="--start: 9; --end: 10"></div>
+                    <button type="button" class="cal-block cal-event is-done" style="--start: 10; --end: 11; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="cal-event-title block truncate text-[13px] font-semibold"><span class="num font-bold">10:00</span> Aslı Koç</span>
+                    </button>
+                    <button type="button" class="cal-block cal-event is-done" style="--start: 14; --end: 15; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="cal-event-title block truncate text-[13px] font-semibold"><span class="num font-bold">14:00</span> Ece Çelik</span>
+                    </button>
+                </div>
+                <div class="cal-col" data-date="2026-11-10">
+                    <div class="cal-block cal-off" style="--start: 9; --end: 10"></div>
+                    <div class="cal-block cal-off" style="--start: 19; --end: 20"></div>
+                    <button type="button" class="cal-block cal-event is-noshow" style="--start: 10; --end: 10.5; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="cal-event-title block truncate text-[13px] font-semibold"><span class="num font-bold">10:00</span> Aslı Koç</span>
+                    </button>
+                    <button type="button" class="cal-block cal-event is-done" style="--start: 10.5; --end: 11.25; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="cal-event-title block truncate text-[13px] font-semibold"><span class="num font-bold">10:30</span> Zeynep A.</span>
+                    </button>
+                    <button type="button" class="cal-block cal-event" style="--start: 13; --end: 14; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="cal-event-title block truncate text-[13px] font-semibold"><span class="num font-bold">13:00</span> Gül Er</span>
+                    </button>
+                    <button type="button" class="cal-block cal-event" style="--start: 15.75; --end: 16.75; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="cal-event-title block truncate text-[13px] font-semibold"><span class="num font-bold">15:45</span> Deniz Aydın</span>
+                    </button>
+                    <button type="button" class="cal-block cal-event" style="--start: 17.5; --end: 18.25; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="cal-event-title block truncate text-[13px] font-semibold"><span class="num font-bold">17:30</span> Nil Ateş</span>
+                    </button>
+                    <div class="cal-now" style="--start: 11.7"></div>
+                </div>
+                <div class="cal-col" data-date="2026-11-11">
+                    <div class="cal-block cal-off" style="--start: 9; --end: 10"></div>
+                    <div class="cal-block cal-off" style="--start: 19; --end: 20"></div>
+                    <button type="button" class="cal-block cal-event" style="--start: 11; --end: 12; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="cal-event-title block truncate text-[13px] font-semibold"><span class="num font-bold">11:00</span> İrem Tan</span>
+                    </button>
+                    <button type="button" class="cal-block cal-event" style="--start: 16; --end: 17; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="cal-event-title block truncate text-[13px] font-semibold"><span class="num font-bold">16:00</span> Sena Uçar</span>
+                    </button>
+                </div>
+                <div class="cal-col" data-date="2026-11-12">
+                    <div class="cal-block cal-off" style="--start: 19; --end: 20"></div>
+                    <button type="button" class="cal-block cal-event" style="--start: 9.5; --end: 10.25; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="cal-event-title block truncate text-[13px] font-semibold"><span class="num font-bold">09:30</span> Melis Can</span>
+                    </button>
+                </div>
+                <div class="cal-col" data-date="2026-11-13">
+                    <div class="cal-block cal-off" style="--start: 9; --end: 20"></div>
+                </div>
+                <div class="cal-col" data-date="2026-11-14">
+                    <div class="cal-block cal-off" style="--start: 9; --end: 11"></div>
+                    <div class="cal-block cal-off" style="--start: 15; --end: 20"></div>
+                    <button type="button" class="cal-block cal-event" style="--start: 12; --end: 13; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="cal-event-title block truncate text-[13px] font-semibold"><span class="num font-bold">12:00</span> Nil Ateş</span>
+                    </button>
+                    <button type="button" class="cal-block cal-event" style="--start: 13.5; --end: 14.25; --c: #2b8fd6" data-open="apptDetail">
+                        <span class="cal-event-title block truncate text-[13px] font-semibold"><span class="num font-bold">13:30</span> Buse Er</span>
+                    </button>
+                </div>
+                <div class="cal-col" data-date="2026-11-15">
+                    <div class="cal-block cal-off" style="--start: 9; --end: 20"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <p class="mt-3 flex items-center gap-2 px-1 text-[13px] text-muted">
+        <span class="inline-block size-3.5 rounded-sm bg-[#ececea] bg-[repeating-linear-gradient(135deg,transparent_0_3px,rgb(0_0_0/0.08)_3px_4px)]"></span>
+        Çalışma saatleriniz dışı ya da izinli olduğunuz zaman.
+    </p>
+</div>
+
+
+<!-- ================= RANDEVU DETAYI ================= -->
+<dialog id="apptDetail" class="modal" aria-labelledby="apptDetailTitle">
+    <div class="modal-head">
+        <div class="min-w-0">
+            <p class="status status-confirmed">Onaylandı</p>
+            <h2 id="apptDetailTitle" class="mt-1 truncate text-2xl font-bold tracking-tight">Gül Er</h2>
+        </div>
+        <button type="button" class="btn btn-light btn-sm btn-icon" data-close aria-label="Kapat">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+    </div>
+
+    <div class="modal-body">
+        <dl class="grid grid-cols-[88px_1fr] gap-x-4 gap-y-3 text-[15px]">
+            <dt class="text-muted">Zaman</dt>
+            <dd class="font-semibold">Salı, 10 Kasım <span class="num ml-1 text-lg">13:00–14:00</span></dd>
+            <dt class="text-muted">Hizmet</dt>
+            <dd>Manikür, 1 saat</dd>
+            <dt class="text-muted">Telefon</dt>
+            <dd><a href="tel:05301112233" class="font-semibold underline decoration-line underline-offset-4">0530 111 22 33</a></dd>
+        </dl>
+
+        <div class="note-info mt-5">
+            <p class="text-[13px] font-semibold text-muted">Müşterinin notu</p>
+            <p class="mt-1">Kısa ve oval olsun lütfen.</p>
+        </div>
+    </div>
+
+    <!-- Çalışan yalnızca bu iki durumu verebilir -->
+    <form method="post" class="modal-foot grid grid-cols-2">
+        <button type="submit" name="Status" value="5" class="btn btn-light">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            Gelmedi
+        </button>
+        <button type="submit" name="Status" value="3" class="btn btn-lime">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+            Tamamlandı
+        </button>
+    </form>
+</dialog>
+
+@section Scripts {
+    <script src="~/js/calendar.js" asp-append-version="true"></script>
+}

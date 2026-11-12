@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0e0e10" />
+    <title>@ViewData["Title"] · Randevu</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="min-h-dvh bg-field font-panel text-ink antialiased">
+
+    <!-- Çalışan üst çubuğu: menü yok, sadece işletme adı ve hesap -->
+    <header class="sticky top-0 z-30 bg-night text-white">
+        <div class="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-4 pb-3 pt-[max(env(safe-area-inset-top),14px)] lg:px-10 lg:py-4">
+            <a href="/takvimim" class="inline-flex min-w-0 items-center gap-2.5 text-[17px] font-bold">
+                <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-ink">R</span>
+                <span class="truncate">Kuaför Ayşe</span>
+            </a>
+
+            <div class="flex items-center gap-3">
+                <span class="hidden text-sm text-white/60 sm:inline">Merve Kara</span>
+                <button type="button" class="grid size-9 cursor-pointer place-items-center rounded-full text-sm font-bold text-ink" style="background:#2b8fd6" data-open="staffMenu" aria-label="Hesabım">MK</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="pb-[max(env(safe-area-inset-bottom),32px)]">
+        @RenderBody()
+    </main>
+
+    <!-- Hesap menüsü -->
+    <dialog id="staffMenu" class="modal">
+        <div class="modal-body pb-[max(env(safe-area-inset-bottom),20px)]">
+            <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-line sm:hidden"></div>
+            <div class="flex items-center gap-3 px-1">
+                <span class="avatar" style="--c:#2b8fd6">MK</span>
+                <div class="min-w-0">
+                    <p class="truncate font-semibold">Merve Kara</p>
+                    <p class="truncate text-sm text-muted">merve@kuaforayse.com</p>
+                </div>
+            </div>
+            <nav class="mt-4 flex flex-col">
+                <a href="#" class="rounded-xl px-3 py-3.5 text-lg font-semibold hover:bg-field">Şifremi değiştir</a>
+                <form method="post" action="/cikis">
+                    <button type="submit" class="w-full cursor-pointer rounded-xl px-3 py-3.5 text-left text-lg font-semibold text-red-600 hover:bg-red-50">Çıkış yap</button>
+                </form>
+            </nav>
+            <button type="button" class="btn btn-light mt-3 w-full" data-close>Kapat</button>
+        </div>
+    </dialog>
+
+    <script src="~/js/panel.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

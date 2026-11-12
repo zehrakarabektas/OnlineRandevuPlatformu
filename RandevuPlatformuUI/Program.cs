@@ -2,6 +2,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpClient();
+builder.Services.AddHttpClient("RandevuApi", client =>
+{
+    client.BaseAddress=new Uri(builder.Configuration.GetConnectionString("ApiUrl"));
+});
+
 
 var app = builder.Build();
 

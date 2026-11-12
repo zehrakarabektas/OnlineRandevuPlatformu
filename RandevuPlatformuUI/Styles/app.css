@@ -1,0 +1,523 @@
+/* Tailwind v4 giriş dosyası
+   Derleme: tailwindcss -i ./Styles/app.css -o ./wwwroot/css/site.css --watch  */
+
+@import "tailwindcss" source(none);
+
+/* Tailwind'in class arayacağı klasörler (bin/obj taranmasın diye elle belirtildi) */
+@source "../Views";
+@source "../wwwroot/js";
+
+/* ---- Tema: Siyah + lime ---- */
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --color-night: #0e0e10;        /* koyu arka plan */
+  --color-field: #f4f4f2;        /* input dolgu rengi */
+  --color-surface: #ffffff;      /* form kartı */
+  --color-ink: #18181b;          /* ana metin + buton */
+  --color-muted: #71717a;
+  --color-line: #e4e4e0;
+
+  --color-accent: #d9f99d;       /* lime */
+  --color-accent-strong: #bef264;
+
+  --color-danger: #dc2626;
+  --color-success: #16a34a;
+
+
+  /* ---- Panel ---- */
+  --font-panel: "Archivo", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ---- Tekrar eden parçalar ---- */
+@layer components {
+  .form-label {
+    @apply mb-2 block text-sm font-semibold text-ink;
+  }
+
+  /* 16px yazı: iPhone'da input'a dokununca sayfanın yakınlaşmasını engeller */
+  .form-input {
+    @apply h-[52px] w-full rounded-xl border-[1.5px] border-transparent bg-field px-4 text-base text-ink
+           transition placeholder:text-[#a1a1aa]
+           hover:border-line
+           focus:border-ink focus:bg-surface focus:outline-none focus:ring-4 focus:ring-ink/5;
+  }
+  .form-input.is-error { @apply border-danger bg-surface; }
+  .form-input.is-ok    { @apply border-success bg-surface; }
+
+  .form-hint {
+    @apply mt-2 text-[13px] text-muted;
+  }
+
+  .btn-primary {
+    @apply inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-ink
+           text-base font-bold text-white transition
+           hover:bg-black active:scale-[0.99]
+           focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent;
+  }
+
+  .link {
+    @apply font-semibold text-ink underline decoration-accent-strong decoration-2 underline-offset-4
+           hover:decoration-ink;
+  }
+
+  .toggle-pass {
+    @apply absolute right-2 top-1/2 grid size-10 -translate-y-1/2 cursor-pointer place-items-center
+           rounded-lg text-muted hover:text-ink;
+  }
+
+  .section-label {
+    @apply mb-4 mt-2 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.08em] text-muted
+           after:h-px after:flex-1 after:bg-line after:content-[''];
+  }
+
+  .chip {
+    @apply shrink-0 rounded-full border border-white/10 bg-white/[0.06] px-3.5 py-1.5 text-[13px] font-semibold text-white/90;
+  }
+  .chip-active { @apply border-accent bg-accent text-ink; }
+  .chip-off    { @apply text-white/35 line-through; }
+
+  /* ===== Panel ===== */
+
+  /* Dar, kalın rakamlar (saat ve sayılar) */
+  .num { font-stretch: 72%; @apply font-bold tabular-nums tracking-[-0.01em]; }
+
+  .side-link {
+    @apply relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium text-white/55 hover:text-white;
+  }
+  .side-link.is-active {
+    @apply font-semibold text-white
+           before:absolute before:-left-4 before:top-2 before:bottom-2 before:w-[3px] before:rounded-r before:bg-accent before:content-[''];
+  }
+
+  .tab-link {
+    @apply flex flex-1 flex-col items-center gap-0.5 pb-1 pt-2 text-[11px] font-medium text-white/50;
+  }
+  .tab-link.is-active { @apply font-semibold text-accent; }
+
+  /* Özet bloğu hücresi */
+  .tally { @apply p-4 lg:px-6 lg:py-5; }
+  .tally-num { @apply text-[34px] leading-none text-ink lg:text-[48px]; }
+  .tally-label { @apply mt-2 text-sm text-muted; }
+
+  /* Randevu satırı */
+  .appt-row {
+    @apply grid grid-cols-[60px_1fr_auto] items-baseline gap-x-3 border-b border-line px-4 py-3.5
+           md:grid-cols-[84px_1.3fr_1.2fr_1fr_120px] md:gap-x-6 md:px-6 md:py-4;
+  }
+  .appt-time { @apply row-span-2 text-[22px] leading-none md:row-span-1; }
+  .appt-row.is-past .appt-time,
+  .appt-row.is-past .appt-customer { @apply text-muted; }
+  .appt-row.is-cancelled .appt-customer { @apply text-muted line-through decoration-[1.5px]; }
+
+  /* Sıradaki randevu: lime şerit */
+  .appt-row.is-next { @apply border-b-transparent bg-accent; }
+  .appt-row.is-next .text-muted { @apply text-ink/70; }
+  .appt-row.is-next .status { @apply text-ink; }
+
+  .appt-row.is-new { animation: row-flash 2.4s ease-out; }
+
+  /* Durum: küçük kare + yazı */
+  .status {
+    @apply inline-flex items-center gap-2 whitespace-nowrap text-sm font-semibold
+           before:size-2 before:rounded-[2px] before:bg-current before:content-[''];
+  }
+  .status-pending   { @apply text-amber-700; }
+  .status-confirmed { @apply text-sky-700; }
+  .status-completed { @apply text-emerald-700; }
+  .status-cancelled { @apply text-red-600; }
+
+  /* "Şu an" çizgisi */
+  .now-line { @apply relative flex items-center; }
+  .now-line::after { @apply h-[2px] flex-1 bg-ink content-['']; }
+
+  /* Bildirim */
+  .toast {
+    @apply pointer-events-auto w-full max-w-sm rounded-xl bg-night p-4 pl-5 text-white
+           shadow-[0_16px_40px_-16px_rgb(0_0_0/0.5)];
+    animation: toast-in .3s ease-out;
+  }
+  .toast.is-leaving { animation: toast-out .2s ease-in forwards; }
+
+  .bump { animation: bump .5s ease-out; }
+
+  .status-noshow { @apply text-zinc-500; }
+
+  /* ===== Panel: ortak parçalar ===== */
+
+  /* Sayfa başlığı */
+  .page-title { font-stretch: 72%; @apply text-[34px] font-bold leading-none tracking-[-0.01em] lg:text-[48px]; }
+
+  /* Beyaz yüzey */
+  .sheet { @apply rounded-2xl bg-surface; }
+
+  /* Butonlar */
+  .btn {
+    @apply inline-flex h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4
+           text-[15px] font-semibold transition select-none
+           focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/70
+           disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-dark   { @apply bg-ink text-white hover:bg-black; }
+  .btn-lime   { @apply bg-accent text-ink hover:bg-accent-strong; }
+  .btn-light  { @apply bg-surface text-ink ring-1 ring-line hover:ring-ink/30; }
+  .btn-danger { @apply bg-red-50 text-red-700 hover:bg-red-100; }
+  .btn-sm     { @apply h-9 rounded-lg px-3 text-sm; }
+  .btn-icon   { @apply size-11 px-0; }
+  .btn-sm.btn-icon { @apply size-9; }
+
+  /* Panel formları: input'lar beyaz zeminde dolgu rengiyle */
+  .field { @apply mb-4; }
+  .field-label { @apply mb-1.5 block text-sm font-semibold; }
+  .field-hint  { @apply mt-1.5 text-[13px] text-muted; }
+  .field-error { @apply mt-1.5 text-[13px] font-medium text-red-600; }
+
+  .input {
+    @apply h-11 w-full rounded-xl border-[1.5px] border-transparent bg-field px-3.5 text-base text-ink
+           transition placeholder:text-[#a1a1aa]
+           hover:border-line focus:border-ink focus:bg-surface focus:outline-none
+           disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  textarea.input { @apply h-auto min-h-24 py-2.5 leading-relaxed; }
+  .input.is-error { @apply border-red-500 bg-surface; }
+  select.input {
+    @apply cursor-pointer appearance-none bg-[length:16px] bg-[right_12px_center] bg-no-repeat pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2318181b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  .input-sm { @apply h-9 rounded-lg px-3 text-[15px]; }
+
+  /* Ön ekli input (₺, dk, randevu.com/) */
+  .input-group {
+    @apply flex h-11 items-center overflow-hidden rounded-xl border-[1.5px] border-transparent bg-field transition
+           hover:border-line focus-within:border-ink focus-within:bg-surface;
+  }
+  .input-group > span { @apply shrink-0 px-3.5 text-muted; }
+  .input-group > input { @apply h-full w-full min-w-0 bg-transparent text-base outline-none; }
+  .input-group > span + input { @apply pl-0; }
+  .input-group > input:has(+ span) { @apply pl-3.5; }
+
+  /* Aktif/pasif anahtarı */
+  .switch { @apply relative inline-flex shrink-0 cursor-pointer items-center gap-2.5 text-sm font-medium; }
+  .switch input { @apply sr-only; }
+  .switch-track {
+    @apply relative h-6 w-10 shrink-0 rounded-full bg-zinc-300 transition
+           after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition after:content-[''];
+  }
+  .switch input:checked + .switch-track { @apply bg-ink after:translate-x-4 after:bg-accent; }
+  .switch input:focus-visible + .switch-track { @apply ring-4 ring-accent/70; }
+
+  /* Seçmeli düğme grubu (Gün/Hafta, 15/30 dk) */
+  .seg { @apply inline-flex rounded-xl bg-field p-1; }
+  .seg > button, .seg > label {
+    @apply h-9 cursor-pointer rounded-lg px-4 text-sm font-semibold text-muted transition hover:text-ink;
+  }
+  .seg > .is-active, .seg > label:has(input:checked) { @apply bg-surface text-ink shadow-sm; }
+  .seg > label { @apply inline-flex items-center; }
+  .seg input { @apply sr-only; }
+
+  /* Seçilebilir çip (çalışan filtresi, çoklu seçim) */
+  .pick {
+    @apply inline-flex h-9 cursor-pointer select-none items-center gap-2 rounded-full bg-surface px-3.5 text-sm font-semibold
+           text-muted ring-1 ring-line transition hover:text-ink;
+  }
+  .pick input { @apply sr-only; }
+  .pick:has(input:checked), .pick.is-active { @apply bg-ink text-white ring-ink; }
+  .pick:has(input:focus-visible) { @apply ring-4 ring-accent/70; }
+
+  /* Çalışan rengi: style="--c: #hex" ile verilir */
+  .dot { @apply inline-block size-2.5 shrink-0 rounded-full bg-[var(--c,#a1a1aa)]; }
+  .avatar {
+    @apply grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold text-ink;
+    background: color-mix(in srgb, var(--c, #a1a1aa) 30%, white);
+    box-shadow: inset 0 0 0 2px var(--c, #a1a1aa);
+  }
+
+  /* Tablo benzeri liste */
+  .list-head { @apply hidden gap-x-5 border-b border-line px-5 pb-3 pt-4 text-[13px] font-medium text-muted md:grid; }
+  .list-row  { @apply border-b border-line px-4 py-3.5 last:border-b-0 md:grid md:items-center md:gap-x-5 md:px-5; }
+  a.list-row, button.list-row, .list-row.is-clickable { @apply block w-full cursor-pointer text-left transition hover:bg-field/60 md:grid; }
+  .list-row.is-inactive > * { @apply opacity-50; }
+  .list-row.is-inactive > .keep { @apply opacity-100; }
+
+  /* Durum seçici (satırdan güncelleme) */
+  select.status-select {
+    @apply h-9 cursor-pointer appearance-none rounded-lg bg-field bg-[length:14px] bg-[right_8px_center] bg-no-repeat
+           pl-3 pr-8 text-sm font-semibold outline-none ring-ink/20 focus:ring-2;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  /* Sayfalama */
+  .pager a, .pager span {
+    @apply grid size-9 place-items-center rounded-lg text-sm font-semibold tabular-nums text-muted hover:bg-surface hover:text-ink;
+  }
+  .pager .is-current { @apply bg-ink text-white hover:bg-ink hover:text-white; }
+
+  /* Uyarı kutuları */
+  .note-warn { @apply rounded-xl bg-amber-50 p-4 text-[15px] text-amber-900 ring-1 ring-amber-200; }
+  .note-info { @apply rounded-xl bg-field p-4 text-[15px] text-ink; }
+
+  /* ===== Açılır pencere (<dialog>) =====
+     Telefonda alttan açılan sayfa, masaüstünde ortada pencere */
+  dialog.modal {
+    @apply m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[24px] bg-surface p-0 text-ink
+           sm:m-auto sm:max-w-lg sm:rounded-2xl;
+  }
+  dialog.modal.modal-wide { @apply sm:max-w-2xl; }
+  dialog.modal::backdrop { background: rgb(14 14 16 / 0.55); }
+  dialog.modal[open] { animation: sheet-in .25s ease-out; }
+  /* Sağdan açılan çekmece (müşteri detayı) */
+  dialog.drawer {
+    @apply m-0 ml-auto h-dvh max-h-dvh w-full max-w-none overflow-y-auto bg-surface p-0 text-ink sm:max-w-md;
+  }
+  dialog.drawer::backdrop { background: rgb(14 14 16 / 0.55); }
+  dialog.drawer[open] { animation: drawer-in .25s ease-out; }
+
+  .modal-head { @apply sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-surface px-5 pb-4 pt-5; }
+  .modal-body { @apply px-5 py-5; }
+  .modal-foot { @apply sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-line bg-surface px-5 py-4 pb-[max(env(safe-area-inset-bottom),16px)]; }
+
+  /* ===== Müşteri randevu sayfası ===== */
+
+  /* Seçim kartı (hizmet, çalışan): <label class="choice"><input type="radio">…</label> */
+  .choice {
+    @apply flex cursor-pointer items-center gap-4 rounded-2xl bg-surface p-4 ring-1 ring-line transition
+           hover:ring-ink/30;
+  }
+  .choice input { @apply sr-only; }
+  .choice:has(input:checked) { @apply bg-accent/35 ring-2 ring-ink; }
+  .choice:has(input:focus-visible) { @apply ring-4 ring-accent; }
+  /* Sağdaki işaret dairesi */
+  .choice-mark {
+    @apply grid size-6 shrink-0 place-items-center rounded-full ring-2 ring-line transition;
+  }
+  .choice:has(input:checked) .choice-mark { @apply bg-ink ring-ink; }
+  .choice:has(input:checked) .choice-mark::after {
+    @apply size-2.5 rounded-full bg-accent content-[''];
+  }
+
+  /* Takvim günü */
+  .day {
+    @apply relative grid aspect-square cursor-pointer place-items-center rounded-xl text-[17px] font-semibold tabular-nums transition
+           hover:bg-field;
+  }
+  .day input { @apply sr-only; }
+  .day:has(input:checked) { @apply bg-ink text-accent hover:bg-ink; }
+  .day:has(input:focus-visible) { @apply ring-4 ring-accent; }
+  .day:has(input:disabled) { @apply cursor-not-allowed text-zinc-300 line-through decoration-1 hover:bg-transparent; }
+  .day.is-today::after { @apply absolute bottom-1.5 size-1 rounded-full bg-current content-['']; }
+
+  /* Saat kutusu */
+  .slot-pick {
+    @apply grid h-12 cursor-pointer place-items-center rounded-xl bg-surface text-[17px] font-semibold tabular-nums ring-1 ring-line transition
+           hover:ring-ink/40;
+  }
+  .slot-pick input { @apply sr-only; }
+  .slot-pick:has(input:checked) { @apply bg-ink text-accent ring-ink; }
+  .slot-pick:has(input:focus-visible) { @apply ring-4 ring-accent; }
+
+  /* Adım çubuğu */
+  .steps { @apply flex gap-1.5; }
+  .steps > span { @apply h-1.5 flex-1 rounded-full bg-white/15 transition-colors; }
+  .steps > span.is-done { @apply bg-accent; }
+
+  /* Masaüstü adım listesi (sol sütun) */
+  .step-item {
+    @apply flex w-full items-center gap-3.5 rounded-xl px-3 py-2.5 text-left text-white/40 transition disabled:cursor-default;
+  }
+  .step-item.is-done { @apply cursor-pointer text-white/90 hover:bg-white/[0.05]; }
+  .step-item.is-current { @apply bg-white/[0.07] text-white; }
+  .step-dot {
+    font-stretch: 72%;
+    @apply grid size-8 shrink-0 place-items-center rounded-full text-[15px] font-bold tabular-nums ring-1 ring-white/20;
+  }
+  .step-item.is-done .step-dot { @apply bg-accent text-ink ring-accent; }
+  .step-item.is-current .step-dot { @apply text-accent ring-2 ring-accent; }
+}
+
+/* ===== Takvim =====
+   .cal üzerinde: --day-start (ilk saat, örn. 9), --day-end (son saat, örn. 20), --hour (1 saatin yüksekliği)
+   Randevu / mesai dışı blokları: --start ve --end (ondalık saat, 13:30 = 13.5) */
+.cal {
+  --hour: 64px;
+  --rows: calc(var(--day-end) - var(--day-start));
+}
+.cal-body { height: calc(var(--rows) * var(--hour)); }
+.cal-col {
+  position: relative;
+  height: 100%;
+  border-left: 1px solid var(--color-line);
+  background-image:
+    linear-gradient(to bottom, var(--color-line) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-line) 55%, transparent) 1px, transparent 1px);
+  background-size: 100% var(--hour), 100% calc(var(--hour) / 2);
+  background-position: 0 0, 0 0;
+}
+.cal-hour {
+  height: var(--hour);
+  font-stretch: 72%;
+  font-variant-numeric: tabular-nums;
+  transform: translateY(-0.6em);
+}
+.cal-hour:first-child { transform: none; }
+
+.cal-block {
+  position: absolute;
+  top: calc((var(--start) - var(--day-start)) * var(--hour));
+  height: calc((var(--end) - var(--start)) * var(--hour));
+}
+/* Çalışma saatleri dışı: gri taralı */
+.cal-off {
+  left: 0; right: 0;
+  background-color: #ececea;
+  background-image: repeating-linear-gradient(135deg, transparent 0 7px, rgb(0 0 0 / 0.045) 7px 8px);
+  pointer-events: none;
+}
+/* Randevu kutusu: çalışan rengiyle */
+.cal-event {
+  display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch;
+  left: 3px; right: 3px;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: 8px;
+  padding: 5px 8px;
+  text-align: left;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--c) 22%, white);
+  box-shadow: inset 3px 0 0 var(--c);
+  transition: box-shadow .15s, transform .15s;
+}
+.cal-event:hover { box-shadow: inset 3px 0 0 var(--c), 0 0 0 1.5px var(--c); }
+.cal-event:focus-visible { outline: none; box-shadow: inset 3px 0 0 var(--c), 0 0 0 3px var(--color-ink); }
+.cal-event.is-cancelled {
+  background: repeating-linear-gradient(135deg, #f4f4f2 0 6px, #ffffff 6px 12px);
+  box-shadow: inset 3px 0 0 #d4d4d8;
+  color: var(--color-muted);
+}
+.cal-event.is-cancelled .cal-event-title { text-decoration: line-through; }
+/* Tamamlanan / gelmeyen randevu */
+.cal-event.is-done { background: color-mix(in srgb, var(--c) 10%, white); color: var(--color-muted); }
+.cal-event.is-noshow { background: #f4f4f2; box-shadow: inset 3px 0 0 #a1a1aa; color: var(--color-muted); }
+
+/* Boş saat: tıklanınca randevu eklenir */
+.cal-slot {
+  position: absolute; left: 0; right: 0;
+  height: calc(var(--hour) / 2);
+  top: calc((var(--start) - var(--day-start)) * var(--hour));
+  z-index: 1;
+  cursor: pointer;
+  border-radius: 6px;
+  color: transparent;
+  font-size: 12px; font-weight: 600;
+  padding: 4px 8px;
+  text-align: left;
+}
+.cal-slot:hover, .cal-slot:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  color: var(--color-ink);
+}
+/* Takvimdeki "şu an" çizgisi */
+.cal-now {
+  position: absolute; left: 0; right: 0; z-index: 3;
+  top: calc((var(--start) - var(--day-start)) * var(--hour));
+  height: 2px; background: var(--color-ink); pointer-events: none;
+}
+.cal-now::before {
+  content: ""; position: absolute; left: -5px; top: -4px;
+  width: 10px; height: 10px; border-radius: 9999px; background: var(--color-accent); box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes drawer-in {
+  from { opacity: 0; transform: translateX(32px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes row-flash {
+  0%, 30% { background-color: color-mix(in srgb, var(--color-accent) 60%, transparent); }
+  100%    { background-color: transparent; }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-12px) scale(.97); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes toast-out {
+  to { opacity: 0; transform: translateY(-8px) scale(.97); }
+}
+@keyframes bump {
+  0% { transform: scale(1); } 40% { transform: scale(1.08); } 100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appt-row.is-new, .toast, .toast.is-leaving, .bump { animation: none; }
+}
+
+/* ===== Randevu sayfası: süzülen randevu kartları ===== */
+.float-stage {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 78%, transparent);
+          mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 78%, transparent);
+}
+.float-chip {
+  position: absolute; top: 0;
+  display: flex; align-items: center; gap: 12px;
+  width: 250px; padding: 12px 14px 12px 12px;
+  border-radius: 18px; background: #fff;
+  box-shadow: 0 18px 40px -22px rgb(14 14 16 / .4), 0 0 0 1px rgb(14 14 16 / .05);
+  animation: float-up 26s linear infinite;
+  opacity: 0;
+}
+.float-chip.is-back { --s: .82; filter: blur(.6px) saturate(.7); z-index: 0; }
+.float-chip:not(.is-back) { --s: 1; z-index: 1; }
+.float-chip-icon {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 40px; height: 40px; border-radius: 12px;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, white);
+}
+.float-chip-check {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 26px; height: 26px; border-radius: 9999px;
+  background: var(--color-accent); color: var(--color-ink);
+  animation: check-pop 26s linear infinite;
+}
+@keyframes float-up {
+  0%   { transform: translateY(470px) scale(var(--s)) rotate(-2deg); opacity: 0; }
+  10%  { opacity: .9; }
+  50%  { transform: translateY(215px) scale(var(--s)) rotate(1deg); }
+  85%  { opacity: .9; }
+  100% { transform: translateY(-60px) scale(var(--s)) rotate(-1deg); opacity: 0; }
+}
+.float-chip.is-back { animation-name: float-up-back; }
+@keyframes float-up-back {
+  0%   { transform: translateY(470px) scale(var(--s)); opacity: 0; }
+  10%  { opacity: .45; }
+  85%  { opacity: .45; }
+  100% { transform: translateY(-60px) scale(var(--s)); opacity: 0; }
+}
+/* Onay işareti: kart yolun üçte birine gelince "tık" diye belirir */
+@keyframes check-pop {
+  0%, 28%  { transform: scale(0); }
+  31%      { transform: scale(1.25); }
+  34%, 100%{ transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .float-chip, .float-chip-check { animation: none; }
+  .float-chip { opacity: .7; transform: translateY(calc(var(--i, 0) * 44px)); }
+}
+/* ===== Yükleniyor iskeleti (gri, parlayan kutular) ===== */
+.skeleton {
+  position: relative; overflow: hidden;
+  border-radius: 10px;
+  background: #e7e7e4;
+}
+.skeleton::after {
+  content: ""; position: absolute; inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .65), transparent);
+  animation: skeleton-shine 1.3s ease-in-out infinite;
+}
+@keyframes skeleton-shine { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .skeleton::after { animation: none; } }

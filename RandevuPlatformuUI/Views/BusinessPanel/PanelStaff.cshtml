@@ -1,0 +1,135 @@
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Çalışanlar";
+    ViewData["Nav"] = "calisanlar";
+}
+@* Aşağıdaki çalışanlar örnek veridir. Çalışan rengi style="--c: #hex" ile verilir. *@
+
+<div class="mx-auto max-w-[1080px] px-4 pt-6 lg:px-10 lg:pt-10">
+
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <h1 class="page-title">Çalışanlar</h1>
+        <button type="button" class="btn btn-lime" data-open="staffForm">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            Çalışan ekle
+        </button>
+    </div>
+
+    <section class="sheet mt-6 overflow-hidden">
+        <div class="list-head grid-cols-[1.3fr_2fr_150px]">
+            <span>Çalışan</span><span>Verdiği hizmetler</span><span>Durum</span>
+        </div>
+
+        @* ↓ Örnek satırlar *@
+        <div class="list-row grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.3fr_2fr_150px]">
+            <a href="/panel/calisanlar/1" class="group flex min-w-0 items-center gap-3">
+                <span class="avatar" style="--c:#e0457b">AY</span>
+                <span class="min-w-0">
+                    <span class="block truncate font-semibold group-hover:underline">Ayşe Yılmaz</span>
+                    <span class="block truncate text-sm text-muted">Kuaför, işletme sahibi</span>
+                </span>
+            </a>
+            <label class="switch keep md:order-last"><input type="checkbox" checked /><span class="switch-track"></span><span class="hidden md:inline">Aktif</span></label>
+            <p class="col-span-2 mt-2 truncate pl-[52px] text-sm text-muted md:col-span-1 md:mt-0 md:pl-0 md:text-[15px] md:text-ink">Saç kesimi, Fön, Boya, Keratin bakım</p>
+        </div>
+
+        <div class="list-row grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.3fr_2fr_150px]">
+            <a href="/panel/calisanlar/2" class="group flex min-w-0 items-center gap-3">
+                <span class="avatar" style="--c:#2b8fd6">MK</span>
+                <span class="min-w-0">
+                    <span class="block truncate font-semibold group-hover:underline">Merve Kara</span>
+                    <span class="block truncate text-sm text-muted">Manikür uzmanı</span>
+                </span>
+            </a>
+            <label class="switch keep md:order-last"><input type="checkbox" checked /><span class="switch-track"></span><span class="hidden md:inline">Aktif</span></label>
+            <p class="col-span-2 mt-2 truncate pl-[52px] text-sm text-muted md:col-span-1 md:mt-0 md:pl-0 md:text-[15px] md:text-ink">Fön, Manikür</p>
+        </div>
+
+        <div class="list-row grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.3fr_2fr_150px]">
+            <a href="/panel/calisanlar/3" class="group flex min-w-0 items-center gap-3">
+                <span class="avatar" style="--c:#e8a13a">CÖ</span>
+                <span class="min-w-0">
+                    <span class="block truncate font-semibold group-hover:underline">Can Öztürk</span>
+                    <span class="block truncate text-sm text-muted">Berber</span>
+                </span>
+            </a>
+            <label class="switch keep md:order-last"><input type="checkbox" checked /><span class="switch-track"></span><span class="hidden md:inline">Aktif</span></label>
+            <p class="col-span-2 mt-2 truncate pl-[52px] text-sm text-muted md:col-span-1 md:mt-0 md:pl-0 md:text-[15px] md:text-ink">Saç kesimi, Sakal tıraşı</p>
+        </div>
+
+        <div class="list-row is-inactive grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.3fr_2fr_150px]">
+            <a href="/panel/calisanlar/4" class="group flex min-w-0 items-center gap-3">
+                <span class="avatar" style="--c:#7c6fd6">ED</span>
+                <span class="min-w-0">
+                    <span class="block truncate font-semibold group-hover:underline">Eda Demir</span>
+                    <span class="block truncate text-sm text-muted">Kuaför</span>
+                </span>
+            </a>
+            <label class="switch keep md:order-last"><input type="checkbox" /><span class="switch-track"></span><span class="hidden text-muted md:inline">Pasif</span></label>
+            <p class="col-span-2 mt-2 truncate pl-[52px] text-sm text-muted md:col-span-1 md:mt-0 md:pl-0 md:text-[15px]">Henüz hizmet atanmadı</p>
+        </div>
+        @* ↑ Örnek satırlar sonu *@
+    </section>
+</div>
+
+
+<!-- ================= ÇALIŞAN EKLE / DÜZENLE ================= -->
+<dialog id="staffForm" class="modal" aria-labelledby="staffFormTitle">
+    <form method="post">
+        <div class="modal-head">
+            <h2 id="staffFormTitle" class="text-2xl font-bold tracking-tight">Çalışan ekle</h2>
+            <button type="button" class="btn btn-light btn-sm btn-icon" data-close aria-label="Kapat">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+        </div>
+
+        <div class="modal-body">
+            <div class="grid gap-x-3 sm:grid-cols-2">
+                <div class="field">
+                    <label class="field-label" for="stName">Ad soyad</label>
+                    <input id="stName" name="FullName" class="input" autocomplete="off" required />
+                </div>
+                <div class="field">
+                    <label class="field-label" for="stTitle">Unvan</label>
+                    <input id="stTitle" name="Title" class="input" placeholder="Örn. Kuaför" />
+                </div>
+                <div class="field">
+                    <label class="field-label" for="stPhone">Telefon</label>
+                    <input id="stPhone" name="Phone" type="tel" inputmode="tel" class="input" placeholder="05xx xxx xx xx" />
+                </div>
+                <div class="field">
+                    <label class="field-label" for="stEmail">E-posta</label>
+                    <input id="stEmail" name="Email" type="email" inputmode="email" class="input" placeholder="ornek@isletme.com" />
+                </div>
+            </div>
+
+            <fieldset class="field">
+                <legend class="field-label">Takvim rengi</legend>
+                <div class="flex flex-wrap gap-2">
+                    <label class="grid size-8 cursor-pointer place-items-center rounded-full ring-ink ring-offset-2 has-[:checked]:ring-2 has-[:focus-visible]:ring-2" style="background:#e0457b"><input type="radio" name="Color" value="#e0457b" class="sr-only" checked /><span class="sr-only">Pembe</span></label>
+                    <label class="grid size-8 cursor-pointer place-items-center rounded-full ring-ink ring-offset-2 has-[:checked]:ring-2 has-[:focus-visible]:ring-2" style="background:#2b8fd6"><input type="radio" name="Color" value="#2b8fd6" class="sr-only" /><span class="sr-only">Mavi</span></label>
+                    <label class="grid size-8 cursor-pointer place-items-center rounded-full ring-ink ring-offset-2 has-[:checked]:ring-2 has-[:focus-visible]:ring-2" style="background:#e8a13a"><input type="radio" name="Color" value="#e8a13a" class="sr-only" /><span class="sr-only">Turuncu</span></label>
+                    <label class="grid size-8 cursor-pointer place-items-center rounded-full ring-ink ring-offset-2 has-[:checked]:ring-2 has-[:focus-visible]:ring-2" style="background:#3aa776"><input type="radio" name="Color" value="#3aa776" class="sr-only" /><span class="sr-only">Yeşil</span></label>
+                    <label class="grid size-8 cursor-pointer place-items-center rounded-full ring-ink ring-offset-2 has-[:checked]:ring-2 has-[:focus-visible]:ring-2" style="background:#7c6fd6"><input type="radio" name="Color" value="#7c6fd6" class="sr-only" /><span class="sr-only">Mor</span></label>
+                    <label class="grid size-8 cursor-pointer place-items-center rounded-full ring-ink ring-offset-2 has-[:checked]:ring-2 has-[:focus-visible]:ring-2" style="background:#d9573b"><input type="radio" name="Color" value="#d9573b" class="sr-only" /><span class="sr-only">Kiremit</span></label>
+                    <label class="grid size-8 cursor-pointer place-items-center rounded-full ring-ink ring-offset-2 has-[:checked]:ring-2 has-[:focus-visible]:ring-2" style="background:#2fa7a3"><input type="radio" name="Color" value="#2fa7a3" class="sr-only" /><span class="sr-only">Turkuaz</span></label>
+                    <label class="grid size-8 cursor-pointer place-items-center rounded-full ring-ink ring-offset-2 has-[:checked]:ring-2 has-[:focus-visible]:ring-2" style="background:#8a8f98"><input type="radio" name="Color" value="#8a8f98" class="sr-only" /><span class="sr-only">Gri</span></label>
+                </div>
+                <p class="field-hint">Bu çalışanın randevuları takvimde bu renkte görünür.</p>
+            </fieldset>
+
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl bg-field p-4">
+                <input type="checkbox" name="CreateLogin" value="true" class="mt-0.5 size-5 shrink-0 cursor-pointer accent-ink" />
+                <span>
+                    <span class="block font-semibold">Giriş hesabı oluştur</span>
+                    <span class="mt-0.5 block text-sm text-muted">Çalışan kendi takvimini görebilir. Geçici şifre yukarıdaki e-posta adresine gönderilir.</span>
+                </span>
+            </label>
+        </div>
+
+        <div class="modal-foot">
+            <button type="button" class="btn btn-light" data-close>Vazgeç</button>
+            <button type="submit" class="btn btn-dark ml-auto">Çalışanı kaydet</button>
+        </div>
+    </form>
+</dialog>
