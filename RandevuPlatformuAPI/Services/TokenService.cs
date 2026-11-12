@@ -24,8 +24,8 @@ namespace RandevuPlatformuAPI.Services
             var issuer=_configuration["TokenSettings:Issuer"];
             var audience=_configuration["TokenSettings:Audience"];
             var key=_configuration["TokenSettings:Key"];
-            var tokenMin=_configuration.GetValue<int>("TokenSettings:TokenExpireMinute");
-            var tokenExpireTimeStamp=DateTime.UtcNow.AddMinutes(tokenMin);
+            var tokenTime=_configuration.GetValue<int>("TokenSettings:TokenExpireMin");
+            var tokenExpireTimeStamp=DateTime.UtcNow.AddMinutes(tokenTime);
 
             var tokenDescriptor=new SecurityTokenDescriptor
             {
@@ -50,7 +50,7 @@ namespace RandevuPlatformuAPI.Services
             var accessToken=tokenHandler.WriteToken(securityToken);
             return (
                 token:accessToken,
-                minute:(int)tokenExpireTimeStamp.Subtract(DateTime.UtcNow).TotalSeconds
+                minute:(int)tokenExpireTimeStamp.Subtract(DateTime.UtcNow).TotalMinutes
             );
         }
 

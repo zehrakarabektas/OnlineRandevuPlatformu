@@ -34,16 +34,12 @@ namespace RandevuPlatformuAPI.Services
         //ard arda 5 hatalı tıklama kontrolu sonucu 15 dk bekleme suresi
         public async Task<LoginResponseDto> Login(LoginRequestDto login)
         {
-            var user = await _context.Users.FirstOrDefaultAsync(x => x.Email == login.ePosta);
+            var user = await _context.Users.FirstOrDefaultAsync(x => x.Email == login.Email);
 
             if (user != null)
             {
-                // hashleme metodu eklencek
-                //var passwordHash=login.Password;
                 if (_hasher.PasswordVerify(user, login.Password, user.PasswordHash) == true && user.IsActive)
                 {
-                    //token alıncak ve donulcek
-                    //return new LoginRequestDto
                     var accessToken=_tokenService.AccessToken(user);
                     
                     return new LoginResponseDto
@@ -66,10 +62,8 @@ namespace RandevuPlatformuAPI.Services
             {
                 throw new Exception("İşletme veya kullanıcı önceden oluşturulmuş!");
             }
-
             try
             {
-
                 var newBusiness = new Business()
                 {
                     Name = business.Name,
@@ -104,9 +98,8 @@ namespace RandevuPlatformuAPI.Services
                     TokenTimeMinute=accessToken.minute
                 };
 
-
             }
-            catch (System.Exception)
+            catch (Exception)
             {
                 throw new Exception("İşletme oluşturulamadı!");
             }

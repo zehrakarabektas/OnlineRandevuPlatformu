@@ -24,7 +24,7 @@ namespace RandevuPlatformuAPI.Services
 
         public bool PasswordVerify(User user, string password, string passwordhash)
         {
-            var result= _passwordHasher.VerifyHashedPassword(user,password,passwordhash);
+            var result= _passwordHasher.VerifyHashedPassword(user,passwordhash,password);
             if (result == PasswordVerificationResult.Failed)
             {
                 return false;
