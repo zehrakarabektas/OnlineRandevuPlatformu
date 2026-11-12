@@ -9,7 +9,7 @@ namespace RandevuPlatformuAPI.Dto.AppointmentDto
     public class AppointmentsBaseDto
     {
         public int Id{get;set;}
-        public string StartAt{get;set;}
+        public DateTime StartAt{get;set;}
         public DateTime EndAt{get;set;}
         public string? Customer{get;set;}
         public string? Service{get;set;}

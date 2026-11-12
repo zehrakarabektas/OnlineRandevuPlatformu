@@ -1,10 +1,11 @@
+@using RandevuPlatformuUI.Models.ServiceViewModel
 @{
     Layout = "_PanelLayout";
     ViewData["Title"] = "Hizmetler";
     ViewData["Nav"] = "hizmetler";
 }
 @* Aşağıdaki hizmetler örnek veridir. Pasif hizmet satırına "is-inactive" eklenir. *@
-
+@model List<ListServicesViewModel>
 <div class="mx-auto max-w-[1080px] px-4 pt-6 lg:px-10 lg:pt-10">
 
     <div class="flex flex-wrap items-end justify-between gap-3">
@@ -24,66 +25,26 @@
         </div>
 
         @* ↓ Örnek satırlar *@
-        <div class="list-row grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.8fr_110px_100px_120px_150px]">
-            <div class="min-w-0">
-                <button type="button" class="truncate text-left font-semibold hover:underline" data-open="serviceForm">Saç kesimi</button>
-                <p class="truncate text-sm text-muted">Yıkama ve fön dahil.</p>
-                <p class="mt-1 text-sm md:hidden"><span class="num text-base">45 dk</span>, <span class="num text-base">₺350</span>, 2 çalışan</p>
+        @foreach(var service in Model)
+        {
+            <div class="list-row grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.8fr_110px_100px_120px_150px]">
+                <div class="min-w-0">
+                    <button type="button" class="truncate text-left font-semibold hover:underline" data-open="serviceForm">@service.Name</button>
+                    <p class="truncate text-sm text-muted">Yıkama ve fön dahil.</p>
+                    <p class="mt-1 text-sm md:hidden"><span class="num text-base">45 dk</span>, <span class="num text-base">₺@service.Price</span>, @service.totalStaff çalışan</p>
+                </div>
+                <p class="hidden md:block"><span class="num text-lg">@service.DurationMinutes dk</span>
+                <p class="num hidden text-right text-lg md:block">₺@service.Price</p>
+                <p class="hidden md:flex md:items-center md:gap-1"><span class="dot" style="--c:#e0457b"></span><span class="dot -ml-1" style="--c:#e8a13a"></span><span class="ml-1">@service.totalStaff çalışan</span></p>
+                <label class="switch keep">
+                    <input type="checkbox" checked="@service.IsActive" data-id="="@service.Id"/>
+                    <span class="switch-track"></span>
+                    <span class="hidden md:inline @(service.IsActive ? "" : "text-muted")">@(service.IsActive ? "Aktif" : "Pasif")</span>
+                </label>
             </div>
-            <p class="hidden md:block"><span class="num text-lg">45 dk</span><span class="block text-[13px] text-muted">+10 dk hazırlık</span></p>
-            <p class="num hidden text-right text-lg md:block">₺350</p>
-            <p class="hidden md:flex md:items-center md:gap-1"><span class="dot" style="--c:#e0457b"></span><span class="dot -ml-1" style="--c:#e8a13a"></span><span class="ml-1">2 çalışan</span></p>
-            <label class="switch keep"><input type="checkbox" checked /><span class="switch-track"></span><span class="hidden md:inline">Aktif</span></label>
-        </div>
+        
+        }
 
-        <div class="list-row grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.8fr_110px_100px_120px_150px]">
-            <div class="min-w-0">
-                <button type="button" class="truncate text-left font-semibold hover:underline" data-open="serviceForm">Fön</button>
-                <p class="truncate text-sm text-muted">Düz ya da dalgalı.</p>
-                <p class="mt-1 text-sm md:hidden"><span class="num text-base">30 dk</span>, <span class="num text-base">₺250</span>, 2 çalışan</p>
-            </div>
-            <p class="hidden md:block"><span class="num text-lg">30 dk</span></p>
-            <p class="num hidden text-right text-lg md:block">₺250</p>
-            <p class="hidden md:flex md:items-center md:gap-1"><span class="dot" style="--c:#e0457b"></span><span class="dot -ml-1" style="--c:#2b8fd6"></span><span class="ml-1">2 çalışan</span></p>
-            <label class="switch keep"><input type="checkbox" checked /><span class="switch-track"></span><span class="hidden md:inline">Aktif</span></label>
-        </div>
-
-        <div class="list-row grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.8fr_110px_100px_120px_150px]">
-            <div class="min-w-0">
-                <button type="button" class="truncate text-left font-semibold hover:underline" data-open="serviceForm">Boya</button>
-                <p class="truncate text-sm text-muted">Tek renk, kök boya dahil.</p>
-                <p class="mt-1 text-sm md:hidden"><span class="num text-base">2 saat</span>, <span class="num text-base">₺1.200</span>, 1 çalışan</p>
-            </div>
-            <p class="hidden md:block"><span class="num text-lg">2 saat</span><span class="block text-[13px] text-muted">+15 dk hazırlık</span></p>
-            <p class="num hidden text-right text-lg md:block">₺1.200</p>
-            <p class="hidden md:flex md:items-center md:gap-1"><span class="dot" style="--c:#e0457b"></span><span class="ml-1">1 çalışan</span></p>
-            <label class="switch keep"><input type="checkbox" checked /><span class="switch-track"></span><span class="hidden md:inline">Aktif</span></label>
-        </div>
-
-        <div class="list-row grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.8fr_110px_100px_120px_150px]">
-            <div class="min-w-0">
-                <button type="button" class="truncate text-left font-semibold hover:underline" data-open="serviceForm">Manikür</button>
-                <p class="truncate text-sm text-muted">Kalıcı oje hariç.</p>
-                <p class="mt-1 text-sm md:hidden"><span class="num text-base">1 saat</span>, <span class="num text-base">₺400</span>, 1 çalışan</p>
-            </div>
-            <p class="hidden md:block"><span class="num text-lg">1 saat</span></p>
-            <p class="num hidden text-right text-lg md:block">₺400</p>
-            <p class="hidden md:flex md:items-center md:gap-1"><span class="dot" style="--c:#2b8fd6"></span><span class="ml-1">1 çalışan</span></p>
-            <label class="switch keep"><input type="checkbox" checked /><span class="switch-track"></span><span class="hidden md:inline">Aktif</span></label>
-        </div>
-
-        <div class="list-row is-inactive grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.8fr_110px_100px_120px_150px]">
-            <div class="min-w-0">
-                <button type="button" class="truncate text-left font-semibold hover:underline" data-open="serviceForm">Perma</button>
-                <p class="truncate text-sm text-muted">Şu an verilmiyor.</p>
-                <p class="mt-1 text-sm md:hidden"><span class="num text-base">2,5 saat</span>, <span class="num text-base">₺1.500</span>, 0 çalışan</p>
-            </div>
-            <p class="hidden md:block"><span class="num text-lg">2,5 saat</span></p>
-            <p class="num hidden text-right text-lg md:block">₺1.500</p>
-            <p class="hidden text-muted md:block">Çalışan yok</p>
-            <label class="switch keep"><input type="checkbox" /><span class="switch-track"></span><span class="hidden text-muted md:inline">Pasif</span></label>
-        </div>
-        @* ↑ Örnek satırlar sonu *@
     </section>
 </div>
 

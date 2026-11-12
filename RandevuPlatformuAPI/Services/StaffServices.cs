@@ -72,6 +72,7 @@ namespace RandevuPlatformuAPI.Services
                     .Include(x=>x.StaffServices)
                     .Select(x=> new ListStaffDto
                     {
+                        Id=x.Id,
                         FullName=x.FullName,
                         Title=x.Title,
                         Service =x.StaffServices.Select(s=> new ServiceDto
@@ -80,7 +81,8 @@ namespace RandevuPlatformuAPI.Services
                             Name=s.Services.Name,
                             IsActive=s.Services.IsActive
                         }).ToList(),
-                        IsActive=x.IsActive
+                        IsActive=x.IsActive,
+                        Color=x.Color
                     }).ToListAsync();
             }
             throw new NotImplementedException("İşletmeye ait çalışan bulunamadı.");

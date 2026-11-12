@@ -5,12 +5,13 @@ using System.Threading.Tasks;
 
 namespace RandevuPlatformuUI.Models
 {
-    public class BusinessSummaryViewModel
+    public class AppointmentSummaryViewModel
     {
-        public int TodayAppointment{get;set;}
-        public int WeekAppointment{get;set;}
+        public string? TimeZoneInfo{get;set;}
+        public int TodayAppointmentTotal{get;set;}
+        public int WeekAppointmentTotal{get;set;}
         public int WeekCanceledAppointmentTotal{get;set;}
         public decimal EstimatedRenevue{get;set;}
-    
+        
     }
 }

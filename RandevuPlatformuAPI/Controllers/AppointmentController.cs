@@ -19,7 +19,18 @@ namespace RandevuPlatformuAPI.Controllers
         {
             _appointmentService = appointmentService;
         }
-
+        [HttpGet("/panel")]
+        public async Task<ActionResult<AppointmentSummaryDto>> BusinessSummaryAsync(int id)
+        {
+            var summary=await _appointmentService.BusinessSummary(id);
+            return Ok(summary);
+        }
+        [HttpGet("/panel/bugun")]
+        public async Task<ActionResult<TodayAppointmentDto>> TodayBusinessAppointmentAsync(int id)
+        {
+            var summary=await _appointmentService.TodayBusinessAppoinment(id);
+            return Ok(summary);
+        }
 
         [HttpGet("/randevu-detail")]
         public async Task<ActionResult<AppointmentDetailDto>> GetAppointmentDetail(int id)
@@ -36,7 +47,7 @@ namespace RandevuPlatformuAPI.Controllers
             
         }
         [HttpGet("/takvimim")]
-        public async Task<ActionResult<List<BriefAppointmentsDto>>> StaffAppointmentList(int id,DateTime? date,int? filter)
+        public async Task<ActionResult<List<BusinessAppointmentDto>>> StaffAppointmentList(int id,DateTime? date,int? filter)
         {
             var result= await _appointmentService.ListStaffAppointment(id,date,filter);
             return Ok(result);
@@ -44,7 +55,7 @@ namespace RandevuPlatformuAPI.Controllers
         }
 
         [HttpGet("/panel/randevular")]
-        public async Task<ActionResult<List<BriefAppointmentsDto>>> BusinessAppointment(int businessId, DateTime? datestart, DateTime? dateend, int? staffId, int? serviceId, appointmentStatus? status)
+        public async Task<ActionResult<List<BusinessAppointmentDto>>> BusinessAppointment(int businessId, DateTime? datestart, DateTime? dateend, int? staffId, int? serviceId, appointmentStatus? status)
         {
             var result=await _appointmentService.BusinessAppoinment(businessId,datestart,dateend,staffId,serviceId,status);
             return Ok(result);

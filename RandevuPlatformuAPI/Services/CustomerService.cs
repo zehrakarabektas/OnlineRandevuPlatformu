@@ -47,6 +47,7 @@ namespace RandevuPlatformuAPI.Services
                         Id=x.BusinessId,
                         FullName=x.FullName,
                         Email=x.Email,
+                        Phone=x.Phone,
                         TotalAppointments=x.Appointments.Count(),
                         LastAppointmentDate=x.Appointments.Max(a=>a.EndAt.Date)
 

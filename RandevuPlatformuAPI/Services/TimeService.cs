@@ -30,7 +30,7 @@ namespace RandevuPlatformuAPI.Services
             }
 
             DateTime weekStart= date.AddDays(-x);
-            DateTime weekEnd = weekStart.AddDays(6);
+            DateTime weekEnd = weekStart.AddDays(7);
             
             return (weekStart, weekEnd);
         }

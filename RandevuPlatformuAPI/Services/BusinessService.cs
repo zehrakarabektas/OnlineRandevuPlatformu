@@ -74,7 +74,7 @@ namespace RandevuPlatformuAPI.Services
                     Services= business.Services.Select(x=> new ListServicesDto
                     {
                         Id=x.Id,
-                        ServicesName=x.Name,
+                        Name=x.Name,
                         DurationMinutes=x.DurationMinutes,
                         Price=x.Price
                     }).ToList()

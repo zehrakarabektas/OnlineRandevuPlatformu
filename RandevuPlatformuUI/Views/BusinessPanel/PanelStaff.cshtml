@@ -1,10 +1,11 @@
+@using RandevuPlatformuUI.Models.StaffViewModel
 @{
     Layout = "_PanelLayout";
     ViewData["Title"] = "Çalışanlar";
     ViewData["Nav"] = "calisanlar";
 }
-@* Aşağıdaki çalışanlar örnek veridir. Çalışan rengi style="--c: #hex" ile verilir. *@
-
+@* Çalışan rengi style="--c: #hex" ile verilir. *@
+@model List<ListStaffViewModel>
 <div class="mx-auto max-w-[1080px] px-4 pt-6 lg:px-10 lg:pt-10">
 
     <div class="flex flex-wrap items-end justify-between gap-3">
@@ -20,55 +21,43 @@
             <span>Çalışan</span><span>Verdiği hizmetler</span><span>Durum</span>
         </div>
 
-        @* ↓ Örnek satırlar *@
-        <div class="list-row grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.3fr_2fr_150px]">
-            <a href="/panel/calisanlar/1" class="group flex min-w-0 items-center gap-3">
-                <span class="avatar" style="--c:#e0457b">AY</span>
-                <span class="min-w-0">
-                    <span class="block truncate font-semibold group-hover:underline">Ayşe Yılmaz</span>
-                    <span class="block truncate text-sm text-muted">Kuaför, işletme sahibi</span>
-                </span>
-            </a>
-            <label class="switch keep md:order-last"><input type="checkbox" checked /><span class="switch-track"></span><span class="hidden md:inline">Aktif</span></label>
-            <p class="col-span-2 mt-2 truncate pl-[52px] text-sm text-muted md:col-span-1 md:mt-0 md:pl-0 md:text-[15px] md:text-ink">Saç kesimi, Fön, Boya, Keratin bakım</p>
-        </div>
+        @foreach (var staff in Model)
+        {
+            // Baş harfler: "Ayşe Yılmaz" -> "AY"
+            var harfler = string.Concat((staff.FullName ?? "")
+                            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                            .Take(2)
+                            .Select(x => char.ToUpper(x[0])));
+            // Hizmetler ister virgüllü metin ister liste olarak gelsin, tek metne çevrilir
+            object? ham = staff.Service;
+            string? hizmetler = staff.Service == null ? null : string.Join(", ", staff.Service.Select(x => x.Name));
+            if (string.IsNullOrWhiteSpace(hizmetler)) { hizmetler = null; }
 
-        <div class="list-row grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.3fr_2fr_150px]">
-            <a href="/panel/calisanlar/2" class="group flex min-w-0 items-center gap-3">
-                <span class="avatar" style="--c:#2b8fd6">MK</span>
-                <span class="min-w-0">
-                    <span class="block truncate font-semibold group-hover:underline">Merve Kara</span>
-                    <span class="block truncate text-sm text-muted">Manikür uzmanı</span>
-                </span>
-            </a>
-            <label class="switch keep md:order-last"><input type="checkbox" checked /><span class="switch-track"></span><span class="hidden md:inline">Aktif</span></label>
-            <p class="col-span-2 mt-2 truncate pl-[52px] text-sm text-muted md:col-span-1 md:mt-0 md:pl-0 md:text-[15px] md:text-ink">Fön, Manikür</p>
-        </div>
+            <div class="list-row @(staff.IsActive ? "" : "is-inactive") grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.3fr_2fr_150px]">
+                <a href="/panel/calisanlar/@staff.Id" class="group flex min-w-0 items-center gap-3">
+                    <span class="avatar" style="--c:@staff.Color">@harfler</span>
+                    <span class="min-w-0">
+                        <span class="block truncate font-semibold group-hover:underline">@staff.FullName</span>
+                        <span class="block truncate text-sm text-muted">@staff.Title</span>
+                    </span>
+                </a>
+                <label class="switch keep md:order-last">
+                    <input type="checkbox" checked="@staff.IsActive" data-id="@staff.Id" />
+                    <span class="switch-track"></span>
+                    <span class="hidden md:inline @(staff.IsActive ? "" : "text-muted")">@(staff.IsActive ? "Aktif" : "Pasif")</span>
+                </label>
+                <p class="col-span-2 mt-2 truncate pl-[52px] text-sm text-muted md:col-span-1 md:mt-0 md:pl-0 md:text-[15px] @(hizmetler == null ? "" : "md:text-ink")">@(hizmetler ?? "Henüz hizmet atanmadı")</p>
+            </div>
+        }
 
-        <div class="list-row grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.3fr_2fr_150px]">
-            <a href="/panel/calisanlar/3" class="group flex min-w-0 items-center gap-3">
-                <span class="avatar" style="--c:#e8a13a">CÖ</span>
-                <span class="min-w-0">
-                    <span class="block truncate font-semibold group-hover:underline">Can Öztürk</span>
-                    <span class="block truncate text-sm text-muted">Berber</span>
-                </span>
-            </a>
-            <label class="switch keep md:order-last"><input type="checkbox" checked /><span class="switch-track"></span><span class="hidden md:inline">Aktif</span></label>
-            <p class="col-span-2 mt-2 truncate pl-[52px] text-sm text-muted md:col-span-1 md:mt-0 md:pl-0 md:text-[15px] md:text-ink">Saç kesimi, Sakal tıraşı</p>
-        </div>
-
-        <div class="list-row is-inactive grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.3fr_2fr_150px]">
-            <a href="/panel/calisanlar/4" class="group flex min-w-0 items-center gap-3">
-                <span class="avatar" style="--c:#7c6fd6">ED</span>
-                <span class="min-w-0">
-                    <span class="block truncate font-semibold group-hover:underline">Eda Demir</span>
-                    <span class="block truncate text-sm text-muted">Kuaför</span>
-                </span>
-            </a>
-            <label class="switch keep md:order-last"><input type="checkbox" /><span class="switch-track"></span><span class="hidden text-muted md:inline">Pasif</span></label>
-            <p class="col-span-2 mt-2 truncate pl-[52px] text-sm text-muted md:col-span-1 md:mt-0 md:pl-0 md:text-[15px]">Henüz hizmet atanmadı</p>
-        </div>
-        @* ↑ Örnek satırlar sonu *@
+        @if (Model.Count == 0)
+        {
+            <div class="px-6 py-12">
+                <p class="text-lg font-semibold">Henüz çalışan eklenmedi.</p>
+                <p class="mt-1 max-w-md text-muted">Randevu alınabilmesi için en az bir çalışan ekleyin. Kendinizi de çalışan olarak ekleyebilirsiniz.</p>
+                <button type="button" class="btn btn-dark mt-4" data-open="staffForm">Çalışan ekle</button>
+            </div>
+        }
     </section>
 </div>
 

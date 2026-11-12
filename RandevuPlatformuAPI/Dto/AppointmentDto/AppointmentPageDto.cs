@@ -11,6 +11,6 @@ namespace RandevuPlatformuAPI.Dto.AppointmentDto
         public string? BusinessName{get;set;}
         public string? Adress{get;set;}
         public string? Phone{get;set;}
-        public List<ListServicesDto> Services{get;set;}
+        public List<ListServicesDto> Services{get;set;}=new List<ListServicesDto>();
     }
 }
