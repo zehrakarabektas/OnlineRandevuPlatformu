@@ -21,7 +21,7 @@ namespace RandevuPlatformuAPI.Entities
         [MaxLength(500)]
         public string? Description { get; set; }
         public int DurationMinutes { get; set; }
-        public int BufferMinutes { get; set; }
+        public int BufferMinutes { get; set; }=0;
         [Column(TypeName = "decimal(10, 2)")]
         public decimal Price { get; set; }
         public bool IsActive { get; set; }=true;

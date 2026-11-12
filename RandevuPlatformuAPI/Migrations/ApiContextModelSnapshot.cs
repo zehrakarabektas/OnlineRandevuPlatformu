@@ -45,9 +45,6 @@ namespace RandevuPlatformuAPI.Migrations
                     b.Property<int>("CustomerId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("CustomerId1")
-                        .HasColumnType("int");
-
                     b.Property<string>("CustomerNotes")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -67,16 +64,10 @@ namespace RandevuPlatformuAPI.Migrations
                     b.Property<int>("ServiceId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("ServiceId1")
-                        .HasColumnType("int");
-
                     b.Property<byte>("Source")
                         .HasColumnType("tinyint");
 
                     b.Property<int>("StaffId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("StaffId1")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("StartAt")
@@ -94,17 +85,11 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("CustomerId");
 
-                    b.HasIndex("CustomerId1");
-
                     b.HasIndex("ServiceId");
-
-                    b.HasIndex("ServiceId1");
 
                     b.HasIndex("StaffId");
 
-                    b.HasIndex("StaffId1");
-
-                    b.ToTable("Appointments", (string)null);
+                    b.ToTable("Appointments");
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.Business", b =>
@@ -159,7 +144,7 @@ namespace RandevuPlatformuAPI.Migrations
                     b.HasIndex("Slug")
                         .IsUnique();
 
-                    b.ToTable("Businesses", (string)null);
+                    b.ToTable("Businesses");
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.Customer", b =>
@@ -196,9 +181,10 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BusinessId");
+                    b.HasIndex("BusinessId", "Phone")
+                        .IsUnique();
 
-                    b.ToTable("Customers", (string)null);
+                    b.ToTable("Customers");
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.EmailLog", b =>
@@ -242,7 +228,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("AppointmentId1");
 
-                    b.ToTable("EmailLogs", (string)null);
+                    b.ToTable("EmailLogs");
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.RefreshToken", b =>
@@ -277,7 +263,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshToken", (string)null);
+                    b.ToTable("RefreshToken");
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.Service", b =>
@@ -319,7 +305,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("BusinessId");
 
-                    b.ToTable("Services", (string)null);
+                    b.ToTable("Services");
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.Staff", b =>
@@ -335,8 +321,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.Property<string>("Color")
                         .IsRequired()
-                        .HasMaxLength(7)
-                        .HasColumnType("nvarchar(7)");
+                        .HasColumnType("char(7)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -364,18 +349,13 @@ namespace RandevuPlatformuAPI.Migrations
                     b.Property<int?>("UserId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("UserId1")
-                        .HasColumnType("int");
-
                     b.HasKey("Id");
 
                     b.HasIndex("BusinessId");
 
                     b.HasIndex("UserId");
 
-                    b.HasIndex("UserId1");
-
-                    b.ToTable("Staff", (string)null);
+                    b.ToTable("Staff");
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.StaffService", b =>
@@ -390,7 +370,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("ServiceId");
 
-                    b.ToTable("StaffServices", (string)null);
+                    b.ToTable("StaffServices");
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.TimeOff", b =>
@@ -421,7 +401,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("StaffId");
 
-                    b.ToTable("TimeOffs", (string)null);
+                    b.ToTable("TimeOffs");
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.User", b =>
@@ -456,8 +436,8 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<byte>("Role")
                         .HasColumnType("tinyint");
@@ -469,7 +449,7 @@ namespace RandevuPlatformuAPI.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.WorkingHour", b =>
@@ -496,7 +476,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("StaffId");
 
-                    b.ToTable("WorkingHours", (string)null);
+                    b.ToTable("WorkingHours");
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.Appointment", b =>
@@ -508,34 +488,22 @@ namespace RandevuPlatformuAPI.Migrations
                         .IsRequired();
 
                     b.HasOne("RandevuPlatformuAPI.Entities.Customer", "Customer")
-                        .WithMany()
+                        .WithMany("Appointments")
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("RandevuPlatformuAPI.Entities.Customer", null)
-                        .WithMany("Appointments")
-                        .HasForeignKey("CustomerId1");
-
                     b.HasOne("RandevuPlatformuAPI.Entities.Service", "Service")
-                        .WithMany()
+                        .WithMany("Appointments")
                         .HasForeignKey("ServiceId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("RandevuPlatformuAPI.Entities.Service", null)
-                        .WithMany("Appointments")
-                        .HasForeignKey("ServiceId1");
-
                     b.HasOne("RandevuPlatformuAPI.Entities.Staff", "Staff")
-                        .WithMany()
+                        .WithMany("Appointments")
                         .HasForeignKey("StaffId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
-
-                    b.HasOne("RandevuPlatformuAPI.Entities.Staff", null)
-                        .WithMany("Appointments")
-                        .HasForeignKey("StaffId1");
 
                     b.Navigation("Business");
 
@@ -597,13 +565,9 @@ namespace RandevuPlatformuAPI.Migrations
                         .HasForeignKey("BusinessId");
 
                     b.HasOne("RandevuPlatformuAPI.Entities.User", "User")
-                        .WithMany()
+                        .WithMany("Staffs")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.NoAction);
-
-                    b.HasOne("RandevuPlatformuAPI.Entities.User", null)
-                        .WithMany("Staffs")
-                        .HasForeignKey("UserId1");
 
                     b.Navigation("Business");
 

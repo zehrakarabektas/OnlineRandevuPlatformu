@@ -24,9 +24,9 @@ namespace RandevuPlatformuAPI.Entities
         [MaxLength(300)]
         public string? Address { get; set; }
         [MaxLength(50)]
-        public required string TimeZone { get; set; }
-        public int SlotMinutes { get; set; }
-        public int CancelLimitHours { get; set; }
+        public required string TimeZone { get; set; }="Europe/Istanbul";
+        public int SlotMinutes { get; set; }=15;
+        public int CancelLimitHours { get; set; }=2;
         public bool IsActive { get; set; }=true;
         public DateTime CreatedAt { get; set; }=DateTime.UtcNow;
 

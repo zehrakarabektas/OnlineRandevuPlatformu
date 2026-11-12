@@ -25,8 +25,8 @@ namespace RandevuPlatformuAPI.Entities
         public string? Phone { get; set; }
         [EmailAddress][MaxLength(150)]
         public string? Email { get; set; }
-        [MaxLength(7)]
-        public char Color { get; set; }
+        [Column(TypeName="char(7)")]
+        public string Color { get; set; }
         public bool IsActive { get; set; }=true;
         public DateTime CreatedAt { get; set; }=DateTime.UtcNow;
 

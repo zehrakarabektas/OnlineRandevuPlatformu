@@ -43,26 +43,26 @@ namespace RandevuPlatformuAPI.Data
 
             modelBuilder.Entity<Staff>()
                 .HasOne(s => s.User)
-                .WithMany()
+                .WithMany(s=>s.Staffs)
                 .HasForeignKey(s=> s.UserId)
                 .OnDelete(DeleteBehavior.NoAction)
                 ;
             
             modelBuilder.Entity<Appointment>()
                 .HasOne(a=>a.Customer)
-                .WithMany()
+                .WithMany(a=>a.Appointments)
                 .HasForeignKey(a=>a.CustomerId)
                 .OnDelete(DeleteBehavior.NoAction);
 
             modelBuilder.Entity<Appointment>()
                 .HasOne(a=>a.Service)
-                .WithMany()
+                .WithMany(a=>a.Appointments)
                 .HasForeignKey(a=>a.ServiceId)
                 .OnDelete(DeleteBehavior.NoAction);
 
             modelBuilder.Entity<Appointment>()
                 .HasOne(a=>a.Staff)
-                .WithMany()
+                .WithMany(a=>a.Appointments)
                 .HasForeignKey(a=>a.StaffId)
                 .OnDelete(DeleteBehavior.NoAction);
             
@@ -81,7 +81,12 @@ namespace RandevuPlatformuAPI.Data
             modelBuilder.Entity<Appointment>()
                 .HasIndex(a=>a.CancelToken)
                 .IsUnique();
+
+            modelBuilder.Entity<Customer>()
+                .HasIndex(c=>new {c.BusinessId,c.Phone})
+                .IsUnique();
             
+           
         }
     }
         

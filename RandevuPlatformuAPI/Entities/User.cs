@@ -20,7 +20,7 @@ namespace RandevuPlatformuAPI.Entities
         [EmailAddress][MaxLength(150)]
         public required string Email { get; set; }
         
-        [MaxLength(150)]
+        [MaxLength(500)]
         public required string PasswordHash { get; set; }
         public  UserRole Role{ get; set; }
         public bool IsActive { get; set; }=true;
