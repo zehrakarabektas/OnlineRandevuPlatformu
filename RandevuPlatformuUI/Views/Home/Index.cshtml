@@ -207,98 +207,247 @@
     </div>
 </section>
 
-<!-- ================= ÖZELLİKLER ================= -->
-<section id="ozellikler" class="mx-auto max-w-6xl scroll-mt-6 space-y-16 px-5 py-14 lg:space-y-24 lg:px-8 lg:py-24">
-
-    <!-- Müşteri tarafı -->
-    <div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
-        <div>
-            <h2 class="page-title text-[30px] lg:text-[40px]">Müşterileriniz gece yarısı bile randevu alır</h2>
-            <p class="mt-4 text-lg leading-relaxed text-muted">Hizmeti, çalışanı, günü ve saati seçmek telefondan bir dakika sürer. Yalnızca gerçekten boş olan saatler görünür, çakışma olmaz.</p>
-            <ul class="mt-6 space-y-2.5 text-[17px]">
-                <li class="flex gap-3"><span class="mt-1 grid size-5 shrink-0 place-items-center rounded-full bg-accent"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Onay ve hatırlatma e-postası kendiliğinden gider</li>
-                <li class="flex gap-3"><span class="mt-1 grid size-5 shrink-0 place-items-center rounded-full bg-accent"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Müşteri gerekirse randevusunu kendisi iptal eder</li>
-            </ul>
-        </div>
-        <div class="flex justify-center rounded-[28px] bg-night px-6 py-10" aria-hidden="true">
-            <div class="w-full max-w-[300px] overflow-hidden rounded-[30px] bg-field ring-8 ring-black/60">
-                <div class="bg-night px-4 pb-3 pt-4 text-white">
-                    <p class="text-sm font-semibold">Saat seçin <span class="float-right text-white/50">4 / 6</span></p>
-                    <div class="steps mt-2.5"><span class="is-done"></span><span class="is-done"></span><span class="is-done"></span><span class="is-done"></span><span></span><span></span></div>
+<!-- ================= ÖZELLİKLER =================
+     Üstteki düğmeyle iki anlatım arasında geçilir: "İşletmeniz için" (bilgisayar + telefon) ve "Müşterileriniz için" (telefon).
+     Masaüstü: bölüm ekrana sabitlenir, kaydırdıkça adımlar ve ekranlar değişir. Telefon: adımlar alt alta.
+     Görseller: wwwroot/img/landing/ (platformun gerçek ekran görüntüleri). -->
+<section id="ozellikler" class="ft scroll-mt-6" data-tab="isletme">
+    <div class="ft-pin">
+        <div class="ft-wrap mx-auto max-w-6xl px-5 lg:px-8">
+            <div class="ft-left">
+                <div class="ft-tabs" role="tablist" aria-label="Anlatım">
+                    <button type="button" role="tab" class="ft-tab is-active" data-tab="isletme" aria-selected="true">İşletmeniz için</button>
+                    <button type="button" role="tab" class="ft-tab" data-tab="musteri" aria-selected="false">Müşterileriniz için</button>
                 </div>
-                <div class="px-4 pb-5 pt-4">
-                    <p class="text-lg font-bold">Perşembe, 12 Kasım</p>
-                    <div class="mt-3 grid grid-cols-3 gap-1.5">
-                        <span class="slot-pick h-10 text-base">09:30</span><span class="slot-pick h-10 text-base">10:00</span><span class="slot-pick h-10 text-base">11:30</span>
-                        <span class="slot-pick h-10 bg-ink text-base text-accent ring-ink">13:00</span><span class="slot-pick h-10 text-base">14:30</span><span class="slot-pick h-10 text-base">16:00</span>
-                    </div>
-                    <span class="btn btn-dark mt-4 h-11 w-full">Devam</span>
-                </div>
-            </div>
-        </div>
-    </div>
 
-    <!-- Takvim -->
-    <div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
-        <div class="lg:order-last">
-            <h2 class="page-title text-[30px] lg:text-[40px]">Her çalışan kendi renginde, tek takvimde</h2>
+                <!-- İşletmeniz için -->
+                <div class="ft-set" data-set="isletme">
+                <!-- 1. Takvim -->
+                <div class="ft-step" data-i="0">
+                    <div class="ft-text">
+                        <p class="num text-lg text-muted">1 / 3</p>
+                        <h2 class="page-title text-[32px] leading-[1] lg:text-[50px]">Her çalışan kendi renginde, tek takvimde</h2>
             <p class="mt-4 text-lg leading-relaxed text-muted">Günlük ve haftalık görünüm, çalışan filtresi, mola ve izinler. Telefonla arayan müşterinin randevusunu boş saate dokunup ekleyin.</p>
-        </div>
-        <div class="sheet p-4 sm:p-5" aria-hidden="true">
-            <div class="grid grid-cols-3"><div><div class="flex items-center gap-1.5 border-b border-line px-2 pb-2 text-sm font-semibold"><span class="dot" style="--c:#e0457b"></span>Ayşe</div><div class="relative border-l border-line" style="height:312px;background-image:linear-gradient(to bottom,var(--color-line) 1px,transparent 1px);background-size:100% 52px"><div class="absolute inset-x-0 bg-[#ececea] bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgb(0_0_0/0.05)_6px_7px)]" style="top:182.0px;height:26.0px"></div><div class="absolute inset-x-1 overflow-hidden rounded-lg px-2 py-1.5" style="top:1px;height:50px;background:color-mix(in srgb,#e0457b 22%,white);box-shadow:inset 3px 0 0 #e0457b"><p class="num text-xs leading-none">09:00</p><p class="mt-0.5 truncate text-xs font-semibold">Saç kesimi</p></div><div class="absolute inset-x-1 overflow-hidden rounded-lg px-2 py-1.5" style="top:105px;height:102px;background:color-mix(in srgb,#e0457b 22%,white);box-shadow:inset 3px 0 0 #e0457b"><p class="num text-xs leading-none">11:00</p><p class="mt-0.5 truncate text-xs font-semibold">Boya</p></div><div class="absolute inset-x-1 overflow-hidden rounded-lg px-2 py-1.5" style="top:261px;height:50px;background:color-mix(in srgb,#e0457b 22%,white);box-shadow:inset 3px 0 0 #e0457b"><p class="num text-xs leading-none">14:00</p><p class="mt-0.5 truncate text-xs font-semibold">Fön</p></div></div></div><div><div class="flex items-center gap-1.5 border-b border-line px-2 pb-2 text-sm font-semibold"><span class="dot" style="--c:#2b8fd6"></span>Merve</div><div class="relative border-l border-line" style="height:312px;background-image:linear-gradient(to bottom,var(--color-line) 1px,transparent 1px);background-size:100% 52px"><div class="absolute inset-x-0 bg-[#ececea] bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgb(0_0_0/0.05)_6px_7px)]" style="top:0px;height:52px"></div><div class="absolute inset-x-1 overflow-hidden rounded-lg px-2 py-1.5" style="top:53px;height:50px;background:color-mix(in srgb,#2b8fd6 22%,white);box-shadow:inset 3px 0 0 #2b8fd6"><p class="num text-xs leading-none">10:00</p><p class="mt-0.5 truncate text-xs font-semibold">Manikür</p></div><div class="absolute inset-x-1 overflow-hidden rounded-lg px-2 py-1.5" style="top:209px;height:50px;background:color-mix(in srgb,#2b8fd6 22%,white);box-shadow:inset 3px 0 0 #2b8fd6"><p class="num text-xs leading-none">13:00</p><p class="mt-0.5 truncate text-xs font-semibold">Pedikür</p></div></div></div><div><div class="flex items-center gap-1.5 border-b border-line px-2 pb-2 text-sm font-semibold"><span class="dot" style="--c:#e8a13a"></span>Can</div><div class="relative border-l border-line" style="height:312px;background-image:linear-gradient(to bottom,var(--color-line) 1px,transparent 1px);background-size:100% 52px"><div class="absolute inset-x-1 overflow-hidden rounded-lg px-2 py-1.5" style="top:27.0px;height:24.0px;background:color-mix(in srgb,#e8a13a 22%,white);box-shadow:inset 3px 0 0 #e8a13a"><p class="num text-xs leading-none">09:30</p><p class="mt-0.5 truncate text-xs font-semibold">Sakal</p></div><div class="absolute inset-x-1 overflow-hidden rounded-lg px-2 py-1.5" style="top:131.0px;height:50.0px;background:color-mix(in srgb,#e8a13a 22%,white);box-shadow:inset 3px 0 0 #e8a13a"><p class="num text-xs leading-none">11:30</p><p class="mt-0.5 truncate text-xs font-semibold">Saç kesimi</p></div><div class="absolute inset-x-1 overflow-hidden rounded-lg px-2 py-1.5" style="top:261px;height:24.0px;background:color-mix(in srgb,#e8a13a 22%,white);box-shadow:inset 3px 0 0 #e8a13a"><p class="num text-xs leading-none">14:00</p><p class="mt-0.5 truncate text-xs font-semibold">Sakal</p></div></div></div></div>
-        </div>
-    </div>
+                    </div>
+                    <div class="ft-mobile-phone" aria-hidden="true">
+                    <div class="ph">
+                        <div class="ph-status"><span class="num">11:42</span><span class="ph-notch"></span><span class="ph-icons"><i></i><i></i><i></i></span></div>
+                        <div class="ph-view">
+                        <div class="ph-screen" data-s="0">
+                            <img src="~/img/landing/takvim.webp" alt="" class="ph-img ph-scroll" style="--shift:-32.5%" loading="lazy" />
+                            <img src="~/img/landing/panel-ust.webp" alt="" class="ph-bar ph-bar-top" loading="lazy" />
+                            <img src="~/img/landing/takvim-alt.webp" alt="" class="ph-bar ph-bar-bottom" loading="lazy" />
+                        </div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
 
-    <!-- Çalışma saatleri ve izinler -->
-    <div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
-        <div class="lg:order-last">
-            <h2 class="page-title text-[30px] lg:text-[40px]">Çalışma saatleri ve izinler sizin kontrolünüzde</h2>
+                <!-- 2. Çalışma saatleri ve izinler -->
+                <div class="ft-step" data-i="1">
+                    <div class="ft-text">
+                        <p class="num text-lg text-muted">2 / 3</p>
+                        <h2 class="page-title text-[32px] leading-[1] lg:text-[50px]">Çalışma saatleri ve izinler sizin kontrolünüzde</h2>
             <p class="mt-4 text-lg leading-relaxed text-muted">Her çalışan için gün gün çalışma saatlerini ve izinleri girin. Müşteriler yalnızca bu saatlerin içindeki boş zamanları görür.</p>
             <ul class="mt-6 space-y-2.5 text-[17px]">
                 <li class="flex gap-3"><span class="mt-1 grid size-5 shrink-0 place-items-center rounded-full bg-accent"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Aynı güne birden fazla aralık: öğle arası da tanımlanır</li>
                 <li class="flex gap-3"><span class="mt-1 grid size-5 shrink-0 place-items-center rounded-full bg-accent"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Kapalı günler müşteri takviminde seçilemez</li>
                 <li class="flex gap-3"><span class="mt-1 grid size-5 shrink-0 place-items-center rounded-full bg-accent"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>İzin eklediğiniz tarihte randevu varsa uyarılırsınız, randevular kendiliğinden iptal olmaz</li>
             </ul>
-        </div>
-        <div class="space-y-3" aria-hidden="true">
-            <div class="sheet overflow-hidden">
-                <div class="flex items-center gap-3 border-b border-line px-4 py-3">
-                    <span class="avatar size-9 text-xs" style="--c:#e0457b">AY</span>
-                    <span class="min-w-0"><span class="block font-bold">Ayşe Yılmaz</span><span class="block text-sm text-muted">Haftalık çalışma saatleri</span></span>
+                    </div>
+                    <div class="ft-mobile-phone" aria-hidden="true">
+                    <div class="ph">
+                        <div class="ph-status"><span class="num">11:42</span><span class="ph-notch"></span><span class="ph-icons"><i></i><i></i><i></i></span></div>
+                        <div class="ph-view">
+                        <div class="ph-screen" data-s="1">
+                            <img src="~/img/landing/calisan.webp" alt="" class="ph-img ph-scroll" style="--shift:-52.8%" loading="lazy" />
+                            <img src="~/img/landing/panel-ust.webp" alt="" class="ph-bar ph-bar-top" loading="lazy" />
+                            <img src="~/img/landing/calisan-alt.webp" alt="" class="ph-bar ph-bar-bottom" loading="lazy" />
+                        </div>
+                        </div>
+                    </div>
+                    </div>
                 </div>
-                <div class="divide-y divide-line"><div class="flex items-center gap-3 px-4 py-2.5"><span class="w-24 shrink-0 font-semibold ">Pazartesi</span><span class="switch"><input type="checkbox" checked disabled /><span class="switch-track"></span></span><span class="flex flex-wrap gap-1.5"><span class="num rounded-md bg-field px-2 py-1 text-base leading-none">09:00–18:00</span></span></div><div class="flex items-center gap-3 px-4 py-2.5"><span class="w-24 shrink-0 font-semibold ">Salı</span><span class="switch"><input type="checkbox" checked disabled /><span class="switch-track"></span></span><span class="flex flex-wrap gap-1.5"><span class="num rounded-md bg-field px-2 py-1 text-base leading-none">09:00–12:00</span><span class="num rounded-md bg-field px-2 py-1 text-base leading-none">13:00–19:00</span></span></div><div class="flex items-center gap-3 px-4 py-2.5"><span class="w-24 shrink-0 font-semibold ">Cumartesi</span><span class="switch"><input type="checkbox" checked disabled /><span class="switch-track"></span></span><span class="flex flex-wrap gap-1.5"><span class="num rounded-md bg-field px-2 py-1 text-base leading-none">10:00–15:00</span></span></div><div class="flex items-center gap-3 px-4 py-2.5"><span class="w-24 shrink-0 font-semibold text-muted">Pazar</span><span class="switch"><input type="checkbox"  disabled /><span class="switch-track"></span></span><span class="flex flex-wrap gap-1.5"><span class="text-sm text-muted">Kapalı</span></span></div></div>
-            </div>
-            <div class="sheet p-4">
-                <div class="flex items-baseline justify-between gap-3">
-                    <p class="font-bold">İzin ekle</p>
-                    <p class="num text-lg">24–28 Kasım</p>
-                </div>
-                <div class="note-warn mt-3 text-[15px]">
-                    <p class="font-semibold">Bu tarihlerde 3 randevu var.</p>
-                    <p class="mt-0.5 text-sm text-amber-900/80">Randevular otomatik iptal edilmez. Müşterilerle görüşüp takvimden düzenleyebilirsiniz.</p>
-                </div>
-            </div>
-        </div>
-    </div>
 
-    <!-- Panel -->
-    <div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
-        <div class="lg:order-last">
-            <h2 class="page-title text-[30px] lg:text-[40px]">Gününüz tek ekranda</h2>
+                <!-- 3. Panel özeti -->
+                <div class="ft-step" data-i="2">
+                    <div class="ft-text">
+                        <p class="num text-lg text-muted">3 / 3</p>
+                        <h2 class="page-title text-[32px] leading-[1] lg:text-[50px]">Gününüz tek ekranda</h2>
             <p class="mt-4 text-lg leading-relaxed text-muted">Bugünkü randevular, haftalık iptaller ve tahmini ciro. Yeni randevu geldiğinde sayfa yenilemeden görürsünüz.</p>
-        </div>
-        <div class="space-y-3" aria-hidden="true">
-            <div class="grid grid-cols-3 gap-px overflow-hidden rounded-2xl bg-line">
-                <div class="bg-surface p-4"><p class="num text-[28px] leading-none sm:text-[36px]">7</p><p class="mt-1.5 text-sm text-muted">bugün</p></div>
-                <div class="bg-surface p-4"><p class="num text-[28px] leading-none sm:text-[36px]">38</p><p class="mt-1.5 text-sm text-muted">bu hafta</p></div>
-                <div class="bg-night p-4"><p class="num text-[28px] leading-none text-accent sm:text-[36px]">₺12.450</p><p class="mt-1.5 text-sm text-white/55">tahmini ciro</p></div>
+                    </div>
+                    <div class="ft-mobile-phone" aria-hidden="true">
+                    <div class="ph">
+                        <div class="ph-status"><span class="num">11:42</span><span class="ph-notch"></span><span class="ph-icons"><i></i><i></i><i></i></span></div>
+                        <div class="ph-view">
+                        <div class="ph-screen" data-s="2">
+                            <img src="~/img/landing/panel.webp" alt="" class="ph-img ph-scroll" style="--shift:-24.7%" loading="lazy" />
+                            <img src="~/img/landing/panel-ust.webp" alt="" class="ph-bar ph-bar-top" loading="lazy" />
+                            <img src="~/img/landing/panel-alt.webp" alt="" class="ph-bar ph-bar-bottom" loading="lazy" />
+                            <img src="~/img/landing/panel-bildirim.webp" alt="" class="ph-toast" loading="lazy" />
+                        </div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+
+                </div>
+
+                <!-- Müşterileriniz için -->
+                <div class="ft-set" data-set="musteri">
+                <!-- 1. Hizmet seçimi -->
+                <div class="ft-step" data-i="0">
+                    <div class="ft-text">
+                        <p class="num text-lg text-muted">1 / 4</p>
+                        <h2 class="page-title text-[32px] leading-[1] lg:text-[50px]">Bağlantınız, hizmetlerinizle açılır</h2>
+                    <p class="mt-4 text-lg leading-relaxed text-muted">Müşteriniz linkinize tıkladığında adresinizi, telefonunuzu ve hizmetlerinizi fiyat ve süreleriyle görür. Seçip devam etmesi yeterli.</p>
+                    </div>
+                    <div class="ft-mobile-phone" aria-hidden="true">
+                    <div class="ph">
+                        <div class="ph-status"><span class="num">11:42</span><span class="ph-notch"></span><span class="ph-icons"><i></i><i></i><i></i></span></div>
+                        <div class="ph-view">
+                        <div class="ph-screen" data-s="0">
+                            <img src="~/img/landing/musteri-hizmet-1.webp" alt="" class="ph-img" loading="lazy" />
+                            <img src="~/img/landing/musteri-hizmet-2.webp" alt="" class="ph-img ph-after" loading="lazy" />
+                            <span class="ph-tap" style="left:50%;top:51.4%"></span>
+                        </div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+
+                <!-- 2. Gün seçimi -->
+                <div class="ft-step" data-i="1">
+                    <div class="ft-text">
+                        <p class="num text-lg text-muted">2 / 4</p>
+                        <h2 class="page-title text-[32px] leading-[1] lg:text-[50px]">Sadece açık günler seçilebilir</h2>
+                    <p class="mt-4 text-lg leading-relaxed text-muted">Çalışmadığınız günler takvimde soluk görünür ve seçilemez. Müşteri olmayan bir günü seçip hayal kırıklığına uğramaz.</p>
+                    </div>
+                    <div class="ft-mobile-phone" aria-hidden="true">
+                    <div class="ph">
+                        <div class="ph-status"><span class="num">11:42</span><span class="ph-notch"></span><span class="ph-icons"><i></i><i></i><i></i></span></div>
+                        <div class="ph-view">
+                        <div class="ph-screen" data-s="1">
+                            <img src="~/img/landing/musteri-gun-1.webp" alt="" class="ph-img" loading="lazy" />
+                            <img src="~/img/landing/musteri-gun-2.webp" alt="" class="ph-img ph-after" loading="lazy" />
+                            <span class="ph-tap" style="left:50%;top:57.4%"></span>
+                        </div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+
+                <!-- 3. Saat seçimi -->
+                <div class="ft-step" data-i="2">
+                    <div class="ft-text">
+                        <p class="num text-lg text-muted">3 / 4</p>
+                        <h2 class="page-title text-[32px] leading-[1] lg:text-[50px]">Müşterileriniz gece yarısı bile randevu alır</h2>
+            <p class="mt-4 text-lg leading-relaxed text-muted">Hizmeti, çalışanı, günü ve saati seçmek telefondan bir dakika sürer. Yalnızca gerçekten boş olan saatler görünür, çakışma olmaz.</p>
+                    </div>
+                    <div class="ft-mobile-phone" aria-hidden="true">
+                    <div class="ph">
+                        <div class="ph-status"><span class="num">11:42</span><span class="ph-notch"></span><span class="ph-icons"><i></i><i></i><i></i></span></div>
+                        <div class="ph-view">
+                        <div class="ph-screen" data-s="2">
+                            <img src="~/img/landing/randevu-1.webp" alt="" class="ph-img" loading="lazy" />
+                            <img src="~/img/landing/randevu-2.webp" alt="" class="ph-img ph-after" loading="lazy" />
+                            <span class="ph-tap" style="left:18.7%;top:67.5%"></span>
+                        </div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+
+                <!-- 4. Randevu alındı -->
+                <div class="ft-step" data-i="3">
+                    <div class="ft-text">
+                        <p class="num text-lg text-muted">4 / 4</p>
+                        <h2 class="page-title text-[32px] leading-[1] lg:text-[50px]">Randevu alındı, e-posta yolda</h2>
+                    <p class="mt-4 text-lg leading-relaxed text-muted">Müşteriniz randevusunun özetini görür. Onay ve hatırlatma e-postası kendiliğinden gider.</p>
+                    <ul class="mt-6 space-y-2.5 text-[17px]">
+                        <li class="flex gap-3"><span class="mt-1 grid size-5 shrink-0 place-items-center rounded-full bg-accent"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Randevuyu tek dokunuşla telefonunun takvimine ekler</li>
+                        <li class="flex gap-3"><span class="mt-1 grid size-5 shrink-0 place-items-center rounded-full bg-accent"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Gerekirse randevusunu kendisi iptal eder</li>
+                    </ul>
+                    </div>
+                    <div class="ft-mobile-phone" aria-hidden="true">
+                    <div class="ph">
+                        <div class="ph-status"><span class="num">11:42</span><span class="ph-notch"></span><span class="ph-icons"><i></i><i></i><i></i></span></div>
+                        <div class="ph-view">
+                        <div class="ph-screen" data-s="3">
+                            <img src="~/img/landing/musteri-sonuc.webp" alt="" class="ph-img ph-pop" loading="lazy" />
+                        </div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+
+                </div>
             </div>
-            <div class="sheet divide-y divide-line overflow-hidden">
-                <div class="flex items-center gap-4 px-4 py-3"><span class="num w-14 text-xl text-muted">10:30</span><span class="flex-1 font-semibold text-muted">Zeynep Arslan</span><span class="status status-completed">Tamamlandı</span></div>
-                <div class="flex items-center gap-4 bg-accent px-4 py-3"><span class="num w-14 text-xl">13:00</span><span class="flex-1 font-semibold">Selin Yıldız</span><span class="status text-ink">Onaylandı</span></div>
-                <div class="flex items-center gap-4 px-4 py-3"><span class="num w-14 text-xl">15:45</span><span class="flex-1 font-semibold">Deniz Aydın</span><span class="status status-pending">Beklemede</span></div>
+
+            <!-- Masaüstü: bilgisayar + önde sallanan telefon -->
+            <div class="ft-device" aria-hidden="true">
+                <div class="ft-glow"></div>
+                <div class="lt">
+                    <div class="lt-screen-wrap">
+                        <img src="~/img/landing/takvim-pc.webp" alt="" class="lt-screen" data-s="0" loading="lazy" />
+                        <img src="~/img/landing/calisan-pc.webp" alt="" class="lt-screen" data-s="1" loading="lazy" />
+                        <img src="~/img/landing/panel-pc.webp" alt="" class="lt-screen" data-s="2" loading="lazy" />
+                    </div>
+                    <div class="lt-base"></div>
+                </div>
+                <div class="ft-phone-pos">
+                    <div class="ft-phone-set" data-set="isletme">
+                    <div class="ph ft-phone">
+                        <div class="ph-status"><span class="num">11:42</span><span class="ph-notch"></span><span class="ph-icons"><i></i><i></i><i></i></span></div>
+                        <div class="ph-view">
+                        <div class="ph-screen" data-s="0">
+                            <img src="~/img/landing/takvim.webp" alt="" class="ph-img ph-scroll" style="--shift:-32.5%" loading="lazy" />
+                            <img src="~/img/landing/panel-ust.webp" alt="" class="ph-bar ph-bar-top" loading="lazy" />
+                            <img src="~/img/landing/takvim-alt.webp" alt="" class="ph-bar ph-bar-bottom" loading="lazy" />
+                        </div>
+<div class="ph-screen" data-s="1">
+                            <img src="~/img/landing/calisan.webp" alt="" class="ph-img ph-scroll" style="--shift:-52.8%" loading="lazy" />
+                            <img src="~/img/landing/panel-ust.webp" alt="" class="ph-bar ph-bar-top" loading="lazy" />
+                            <img src="~/img/landing/calisan-alt.webp" alt="" class="ph-bar ph-bar-bottom" loading="lazy" />
+                        </div>
+<div class="ph-screen" data-s="2">
+                            <img src="~/img/landing/panel.webp" alt="" class="ph-img ph-scroll" style="--shift:-24.7%" loading="lazy" />
+                            <img src="~/img/landing/panel-ust.webp" alt="" class="ph-bar ph-bar-top" loading="lazy" />
+                            <img src="~/img/landing/panel-alt.webp" alt="" class="ph-bar ph-bar-bottom" loading="lazy" />
+                            <img src="~/img/landing/panel-bildirim.webp" alt="" class="ph-toast" loading="lazy" />
+                        </div>
+                        </div>
+                    </div>
+                    </div>
+                    <div class="ft-phone-set" data-set="musteri">
+                    <div class="ph ft-phone">
+                        <div class="ph-status"><span class="num">11:42</span><span class="ph-notch"></span><span class="ph-icons"><i></i><i></i><i></i></span></div>
+                        <div class="ph-view">
+                        <div class="ph-screen" data-s="0">
+                            <img src="~/img/landing/musteri-hizmet-1.webp" alt="" class="ph-img" loading="lazy" />
+                            <img src="~/img/landing/musteri-hizmet-2.webp" alt="" class="ph-img ph-after" loading="lazy" />
+                            <span class="ph-tap" style="left:50%;top:51.4%"></span>
+                        </div>
+<div class="ph-screen" data-s="1">
+                            <img src="~/img/landing/musteri-gun-1.webp" alt="" class="ph-img" loading="lazy" />
+                            <img src="~/img/landing/musteri-gun-2.webp" alt="" class="ph-img ph-after" loading="lazy" />
+                            <span class="ph-tap" style="left:50%;top:57.4%"></span>
+                        </div>
+<div class="ph-screen" data-s="2">
+                            <img src="~/img/landing/randevu-1.webp" alt="" class="ph-img" loading="lazy" />
+                            <img src="~/img/landing/randevu-2.webp" alt="" class="ph-img ph-after" loading="lazy" />
+                            <span class="ph-tap" style="left:18.7%;top:67.5%"></span>
+                        </div>
+<div class="ph-screen" data-s="3">
+                            <img src="~/img/landing/musteri-sonuc.webp" alt="" class="ph-img ph-pop" loading="lazy" />
+                        </div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
             </div>
         </div>
+        <div class="ft-dots" aria-hidden="true"></div>
     </div>
 </section>
 
@@ -335,15 +484,90 @@
 
 @section Scripts {
     <script>
-        // Sadece arayüz: "Nasıl çalışır" bölümü ekrana girince animasyonu bir kez başlat
+        // Sadece arayüz: "Nasıl çalışır" bölümü her ekrana girişinde animasyonu baştan oynat
         (function () {
             var el = document.querySelector('.how');
             if (!el) return;
             if (!('IntersectionObserver' in window)) { el.classList.add('is-visible'); return; }
             var io = new IntersectionObserver(function (entries) {
-                if (entries[0].isIntersecting) { el.classList.add('is-visible'); io.disconnect(); }
-            }, { threshold: 0.35 });
+                var e = entries[0];
+                if (e.isIntersecting && e.intersectionRatio >= 0.35) el.classList.add('is-visible');
+                else if (!e.isIntersecting) el.classList.remove('is-visible');
+            }, { threshold: [0, 0.35] });
             io.observe(el);
+        })();
+
+        // Sadece arayüz: Özellikler. Sekme geçişi + masaüstünde kaydırmaya göre adım, telefonda ekrana giren adım.
+        (function () {
+            var sec = document.querySelector('.ft');
+            if (!sec) return;
+            var tabs = sec.querySelectorAll('.ft-tab');
+            var dotsBox = sec.querySelector('.ft-dots');
+            var wide = window.matchMedia('(min-width: 1024px)');
+            var ticking = false;
+            function ease(t) { return t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t); }
+            function current() {
+                var t = sec.dataset.tab;
+                return {
+                    steps: sec.querySelectorAll('.ft-set[data-set="' + t + '"] .ft-step'),
+                    screens: sec.querySelectorAll('.ft-phone-set[data-set="' + t + '"] .ph-screen'),
+                    pcs: t === 'isletme' ? sec.querySelectorAll('.lt-screen') : []
+                };
+            }
+            function buildDots(n) {
+                dotsBox.innerHTML = '';
+                for (var i = 0; i < n; i++) dotsBox.appendChild(document.createElement('span'));
+            }
+            tabs.forEach(function (b) {
+                b.addEventListener('click', function () {
+                    if (sec.dataset.tab === b.dataset.tab) return;
+                    sec.dataset.tab = b.dataset.tab;
+                    tabs.forEach(function (x) { var on = x === b; x.classList.toggle('is-active', on); x.setAttribute('aria-selected', on); });
+                    // Telefonda yeni sekmenin adımları baştan oynasın
+                    sec.querySelectorAll('.ft-set .ft-step, .ft-set .ph-screen').forEach(function (e) { e.classList.remove('is-on', 'is-tapped'); e.style.removeProperty('--f'); });
+                    var c = current(); buildDots(c.steps.length);
+                    // Masaüstünde bölümün başına dön ki ilk adımdan başlasın
+                    if (wide.matches) {
+                        var top = sec.getBoundingClientRect().top + window.scrollY;
+                        if (window.scrollY > top + 10) window.scrollTo({ top: top, behavior: 'smooth' });
+                    }
+                    update();
+                });
+            });
+            function update() {
+                ticking = false;
+                var c = current(), n = c.steps.length;
+                if (wide.matches) {
+                    var r = sec.getBoundingClientRect();
+                    var span = r.height - window.innerHeight;
+                    var p = span > 0 ? Math.max(0, Math.min(0.9999, -r.top / span)) : 0;
+                    var a = Math.floor(p * n), f = p * n - a;
+                    sec.style.setProperty('--r', ((f - 0.5) * -5).toFixed(2));
+                    c.steps.forEach(function (s, i) { s.classList.toggle('is-on', i === a); });
+                    dotsBox.querySelectorAll('span').forEach(function (d, i) { d.classList.toggle('is-on', i === a); });
+                    c.pcs.forEach(function (s, i) { s.classList.toggle('is-on', i === a); });
+                    c.screens.forEach(function (s, i) {
+                        s.classList.toggle('is-on', i === a);
+                        var k = i < a ? 1 : i > a ? 0 : ease((f - 0.2) / 0.6);
+                        s.style.setProperty('--f', k.toFixed(3));
+                        s.classList.toggle('is-tapped', i < a || (i === a && f > 0.4));
+                    });
+                } else {
+                    c.steps.forEach(function (s) {
+                        if (s.classList.contains('is-on')) return;
+                        var r = s.getBoundingClientRect();
+                        if (r.top < window.innerHeight * 0.6 && r.bottom > 0) {
+                            s.classList.add('is-on');
+                            var sc = s.querySelector('.ph-screen');
+                            setTimeout(function () { sc.classList.add('is-on', 'is-tapped'); sc.style.setProperty('--f', 1); }, 700);
+                        }
+                    });
+                }
+            }
+            buildDots(current().steps.length);
+            window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+            window.addEventListener('resize', update);
+            update();
         })();
     </script>
 }
