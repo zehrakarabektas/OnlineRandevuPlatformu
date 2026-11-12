@@ -2,15 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using RandevuPlatformuAPI.Entities;
 
 namespace RandevuPlatformuAPI.Dto.StaffDto
 {
-    public class StaffDto
+    public class ListServiceStaffDto
     {
-        public required string FullName{get;set;}
+        public int Id{get;set;}
+        public string? Name{get;set;}
         public string? Title{get;set;}
-        public bool IsActive{get;set;}
-        
     }
 }

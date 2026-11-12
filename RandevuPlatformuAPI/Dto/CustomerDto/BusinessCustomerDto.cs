@@ -5,11 +5,12 @@ using System.Threading.Tasks;
 
 namespace RandevuPlatformuAPI.Dto.CustomerDto
 {
-    public class CustomerDto
+    public class BusinessCustomerDto
     {
-        public string FullName{get;set;}
-        public int Phone{get;set;}
-        public string ePosta{get;set;}
+        public int Id{get;set;}
+        public required string FullName{get;set;}
+        public string? Phone{get;set;}
+        public string? Email{get;set;}
         public int TotalAppointments{get;set;}
         public DateTime LastAppointmentDate{get;set;}
         
