@@ -20,6 +20,7 @@ namespace RandevuPlatformuAPI.Dto.StaffDto
     {
         public string? Phone{get;set;}
         public string? Email{get;set;}
+        public bool IsUser{get;set;}
        
         
     }
