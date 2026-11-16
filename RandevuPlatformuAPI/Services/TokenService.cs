@@ -34,14 +34,14 @@ namespace RandevuPlatformuAPI.Services
                      new Claim(JwtRegisteredClaimNames.Name,user.FullName),
                      new Claim(JwtRegisteredClaimNames.Sub,user.Id.ToString()),
                      new Claim(ClaimTypes.Role,user.Role.ToString()),
-                     new Claim("BusinessId",user.BusinessId.ToString())
+                     new Claim("businessId",user.BusinessId.ToString())
 
                 }
                 ),
                 Expires=tokenExpireTimeStamp,
                 Issuer=issuer,
                 Audience=audience,
-                SigningCredentials=new SigningCredentials(new SymmetricSecurityKey(Encoding.ASCII.GetBytes(key)),
+                SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key!)),   
                         SecurityAlgorithms.HmacSha512Signature),
                 
             };

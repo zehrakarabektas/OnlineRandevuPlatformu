@@ -12,7 +12,7 @@ namespace RandevuPlatformuAPI.Dto.CustomerDto
         public string? Phone{get;set;}
         public string? Email{get;set;}
         public int TotalAppointments{get;set;}
-        public DateTime LastAppointmentDate{get;set;}
+        public DateTime? LastAppointmentDate{get;set;}
         
     }
 }

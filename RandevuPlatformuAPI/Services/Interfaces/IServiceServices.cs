@@ -10,10 +10,10 @@ namespace RandevuPlatformuAPI.Services.Interfaces
     public interface IServiceServices
     {
         Task<List<ListServicesDto>> GetAllServiceAsync(int businessId);
-        Task<ServiceDetailDto> GetServiceByIdAsync(int id);
-        Task CreateServiceAsync(CreateServiceDto createServiceDto);
-        Task UpdateServiceAsync(UpdateServiceDto updateServiceDto);
-        Task DeleteServiceAsync(int id);
+        Task<GetServiceByIdDto> GetServiceByIdAsync(int serviceId,int businessId);
+        Task CreateServiceAsync(int businessId,CreateServiceDto createServiceDto);
+        Task UpdateServiceAsync(int businessId,UpdateServiceDto updateServiceDto);
+        Task IsActiveServiceAsync(int id);
         
     }
 }

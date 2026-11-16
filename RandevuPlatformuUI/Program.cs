@@ -1,13 +1,23 @@
+using RandevuPlatformuUI.Helpers;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddTransient<BaererTokenHelpers>();
 builder.Services.AddHttpClient();
 builder.Services.AddHttpClient("RandevuApi", client =>
 {
-    client.BaseAddress=new Uri(builder.Configuration.GetConnectionString("ApiUrl"));
-});
-
+    client.BaseAddress=new Uri(builder.Configuration.GetConnectionString("ApiUrl")!);
+}).AddHttpMessageHandler<BaererTokenHelpers>();
+builder.Services.AddAuthentication("cookie")
+    .AddCookie("cookie", options =>
+    {
+        options.Cookie.Name = "MyAuthCookie";
+        options.LoginPath = "/giris";
+        options.AccessDeniedPath = "/Account/AccessDenied";
+    });
 
 var app = builder.Build();
 
@@ -21,8 +31,9 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
-
+app.UseAuthentication();
 app.UseAuthorization();
+
 
 app.MapStaticAssets();
 

@@ -7,7 +7,6 @@ namespace RandevuPlatformuAPI.Dto.ServicesDto
 {
     public class CreateServiceDto
     {
-       public int  BusinessId{get;set;}
        public required string Name{get;set;}
        public string? Description{get;set;}
        public int DurationMinutes{get;set;}
