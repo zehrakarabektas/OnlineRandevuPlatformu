@@ -5,6 +5,7 @@ using RandevuPlatformuAPI.Dto.BusinessDto;
 using RandevuPlatformuAPI.Dto.HomeDto;
 using RandevuPlatformuAPI.Dto.Login;
 using RandevuPlatformuAPI.Services.Interfaces;
+using RandevuPlatformuAPI.Templates;
 
 namespace RandevuPlatformuAPI.Controllers.Home
 {
@@ -15,13 +16,13 @@ namespace RandevuPlatformuAPI.Controllers.Home
         private readonly IAuthService _authService;
         private readonly IBusinessService _businessService;
         private readonly IUserService _userService;
-
-        public AuthController(IAuthService authService,IBusinessService businesService,IUserService userService)
+        public AuthController(IAuthService authService, IBusinessService businessService, IUserService userService)
         {
             _authService = authService;
-            _businessService=businesService;
-            _userService=userService;
+            _businessService = businessService;
+            _userService = userService;
         }
+
         [HttpPost("/giris")]
         public async Task<ActionResult<LoginResponseDto>> Login(LoginRequestDto logindto)
         {
@@ -51,13 +52,18 @@ namespace RandevuPlatformuAPI.Controllers.Home
             return Ok(new{result, message= !result? "Bu eposta kullanılabilir" : "Bu eposta zaten kullanılmakta"});
         }
         [HttpGet("/slug")]
-        public static string SuggestionToSlug(string text)
+        public async Task<IActionResult> UrlSuggest(string businessName)
         {
-            var slug=text.ToLower(new CultureInfo("tr"))
-                .Replace("ı","i").Replace("ü","u").Replace("ö","o")
-                .Replace("ş","s").Replace("ğ","g").Replace("ç","c");
-            slug=Regex.Replace(slug, "[^a-zA-Z0-9_.]+","");
-            return slug.Trim('-');
+            var slugs=SuggestionToSlug.SuggestionListSlug(businessName);
+            foreach(var s in slugs)
+            {
+                var result=await _businessService.IsBusinessAsync(s);
+                if (result == false)
+                {
+                    return Ok(s);
+                }
+            }
+            return Ok();
         }
         
     }

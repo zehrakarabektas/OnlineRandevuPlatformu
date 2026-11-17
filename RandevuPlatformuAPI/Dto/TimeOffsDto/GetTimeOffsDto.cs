@@ -7,6 +7,7 @@ namespace RandevuPlatformuAPI.Dto.TimeOffsDto
 {
     public class GetTimeOffsDto
     {
+        public int Id{get;set;}
         public int StaffId{get;set;}
         public DateTime StartAt{get;set;}
         public DateTime EndAt{get;set;}

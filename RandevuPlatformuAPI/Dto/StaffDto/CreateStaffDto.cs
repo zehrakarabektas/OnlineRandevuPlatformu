@@ -8,7 +8,6 @@ namespace RandevuPlatformuAPI.Dto.StaffDto
     public class CreateStaffDto
     {
         public required string FullName{get;set;}
-        public int BusinessId{get;set;}
         public string? Title{get;set;}
         public string? Phone{get;set;}
         public required string Email{get;set;}

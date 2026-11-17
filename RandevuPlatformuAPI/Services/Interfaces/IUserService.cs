@@ -9,6 +9,6 @@ namespace RandevuPlatformuAPI.Services.Interfaces
     public interface IUserService
     {
         Task<bool> IsUserAsync(string eposta);
-        Task CreateUser(CreateUsersDto createUser);
+        Task<int> CreateUser(int businessId,CreateUsersDto createUser);
     }
 }
