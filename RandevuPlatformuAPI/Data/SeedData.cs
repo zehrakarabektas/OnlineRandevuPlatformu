@@ -24,7 +24,7 @@ namespace RandevuPlatformuAPI.Data
             var business = new List<Business>(){
                 new Business{Name="Elite Güzellik Salonu",Slug="elite-kuafor",Phone="05327882877",Email="elitekuafor@gmail.com",Address="İstanbul/Etiler",TimeZone="Europe/Istanbul",SlotMinutes=30},
 
-                new Business{Name="Maya Clinic",Slug="clinic-maya",Phone="532782977",Email="mayaclinic@gmail.com",Address="London",TimeZone="Europe/London",SlotMinutes=30},
+                new Business{Name="Maya Clinic",Slug="clinic-maya",Phone="532782977",Email="mayaclinic@gmail.com",Address="London",TimeZone="Europe/London",SlotMinutes=15},
             };
             await context.AddRangeAsync(business);
             Console.WriteLine("business kaydediliyor mu?");

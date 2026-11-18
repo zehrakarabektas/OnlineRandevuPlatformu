@@ -28,11 +28,13 @@ namespace RandevuPlatformuAPI.Services
             {
                 return new BusinessSettingsDto
                 {
+                    Id=business.Id,
                     Name=business.Name,
                     Phone=business.Phone,
                     Eposta=business.Email,
                     Adress=business.Address,
                     Slug=business.Slug,
+                    TimeZone=business.TimeZone,
                     SlotMinutes=business.SlotMinutes,
                     CancelLimitHours=business.CancelLimitHours
                     
@@ -47,16 +49,16 @@ namespace RandevuPlatformuAPI.Services
             return result;
         }
 
-        public async Task UpdateBusinessAsync(BusinessSettingsDto updatebusiness)
+        public async Task UpdateBusinessAsync(int businessId,UpdateBusinessSettingsDto updatebusiness)
         {
-            var business=await _context.Businesses.FindAsync(updatebusiness.Id);
-            if (business != null)
-            {
-                _context.Entry(business).CurrentValues.SetValues(updatebusiness);
-                await _context.SaveChangesAsync();
-
+            var business=await _context.Businesses.FindAsync(businessId);
+            if (business == null || businessId!=updatebusiness.Id)
+            { 
+                throw new NotImplementedException("Güncellenecek işletme bulunamadı.");
             }
-            throw new NotImplementedException("Güncellenecek işletme bulunamadı.");
+            _context.Entry(business).CurrentValues.SetValues(updatebusiness);
+            await _context.SaveChangesAsync();
+
         }
 
         public async Task<AppointmentPageDto> BusinessAppointmentPage(string url_adi)

@@ -67,7 +67,7 @@
                 <span>Saat</span><span>Müşteri</span><span>Hizmet</span><span>Çalışan</span><span>Durum</span>
             </div>
 
-            <ul id="appointmentList">
+            <ul id="appointmentList" data-now="@now.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture)">
                 @foreach (var item in Model.todayAppointment)
                 {
                     @* Saati gelmemiş ilk randevudan hemen önce "şu an" çizgisi *@
@@ -122,3 +122,48 @@
         <span class="hidden truncate text-[15px] md:block" data-field="employee"></span>
     </li>
 </template>
+@section Scripts {
+    <script>
+        (function () {
+            var list = document.getElementById('appointmentList');
+            var line = document.getElementById('nowLine');
+            if (!list || !line || !list.dataset.now) return;
+
+            var label = line.querySelector('span');
+            var start = new Date(list.dataset.now);        // isletmenin saati (sunucudan)
+            var offset = start.getTime() - Date.now();      // bilgisayar saatiyle farki
+            var day = start.getDate();
+
+            function pad(n) { return (n < 10 ? '0' : '') + n; }
+            function current() { return new Date(Date.now() + offset); }
+
+            function tick() {
+                var now = current();
+                if (now.getDate() !== day) { location.reload(); return; } // gun degisti
+
+                var hm = pad(now.getHours()) + ':' + pad(now.getMinutes());
+                label.textContent = hm;
+                line.setAttribute('aria-label', '\u015eu an ' + hm);
+
+                // Saati gelmemis ilk randevu
+                var next = null;
+                var rows = list.querySelectorAll('.appt-row');
+                for (var i = 0; i < rows.length; i++) {
+                    var t = rows[i].querySelector('.appt-time');
+                    if (t && t.textContent.trim() > hm) { next = rows[i]; break; }
+                }
+                if (next) {
+                    if (line.nextElementSibling !== next) list.insertBefore(line, next);
+                } else if (list.lastElementChild !== line) {
+                    list.appendChild(line);
+                }
+            }
+
+            tick();
+            setTimeout(function () {
+                tick();
+                setInterval(tick, 60000);
+            }, (60 - current().getSeconds()) * 1000);
+        })();
+    </script>
+}
