@@ -1,0 +1,309 @@
+@using RandevuPlatformuUI.Dto.Service
+@using RandevuPlatformuUI.Dto.Staff
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Hizmetler";
+    ViewData["Nav"] = "hizmetler";
+}
+@model List<ListServicesDto>
+<div class="mx-auto max-w-[1080px] px-4 pt-6 lg:px-10 lg:pt-10">
+
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+            <h1 class="page-title">Hizmetler</h1>
+            <p class="mt-2 text-muted">Müşteri sayfanızda yalnızca aktif hizmetler görünür.</p>
+        </div>
+        <button type="button" class="btn btn-lime" data-open="serviceForm">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            Hizmet ekle
+        </button>
+    </div>
+
+    <section class="sheet mt-6 overflow-hidden">
+        <div class="list-head grid-cols-[1.8fr_110px_100px_120px_150px]">
+            <span>Hizmet</span><span>Süre</span><span class="text-right">Fiyat</span><span>Çalışan</span><span>Durum</span>
+        </div>
+
+        @foreach (var service in Model)
+        {
+            @* Pasif hizmetin satırı soluk görünür ("is-inactive") *@
+            @* Satıra tıklanınca hizmet penceresi "düzenle" olarak, aşağıdaki data- bilgileriyle dolu açılır *@
+            <div class="list-row is-clickable grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.8fr_110px_100px_120px_150px] @(service.IsActive ? "" : "is-inactive")" data-row-edit>
+                <div class="min-w-0">
+                    <button type="button" class="truncate text-left font-semibold hover:underline" data-open="serviceForm"
+                            data-service-id="@service.Id"
+                            data-name="@service.Name"
+                            data-duration="@service.DurationMinutes"
+                            data-price="@service.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                            data-active="@(service.IsActive ? "true" : "false")">@service.Name</button>
+                    @* Açıklama: modelinde Description alanı varsa aşağıdaki satırın başındaki ve sonundaki yorum işaretlerini kaldır *@
+                    @* <p class="truncate text-sm text-muted">@service.Description</p> *@
+                    <p class="mt-1 text-sm md:hidden"><span class="num text-base">@service.DurationMinutes dk</span>, <span class="num text-base">₺@service.Price</span>, @service.totalStaff çalışan</p>
+                </div>
+                <p class="hidden md:block"><span class="num text-lg">@service.DurationMinutes dk</span></p>
+                <p class="num hidden text-right text-lg md:block">₺@service.Price</p>
+                <p class="hidden md:block">@service.totalStaff çalışan</p>
+                <form method="post" action="/panel/hizmetler/durum" asp-antiforgery="true" class="keep">
+                    <input type="hidden" name="serviceId" value="@service.Id" />
+                    <label class="switch">
+                        <input type="checkbox" name="IsActive" value="true" checked="@service.IsActive" data-autosubmit />
+                        <span class="switch-track"></span>
+                        <span class="hidden md:inline @(service.IsActive ? "" : "text-muted")">@(service.IsActive ? "Aktif" : "Pasif")</span>
+                    </label>
+                </form>
+            </div>
+        }
+
+        @if (Model.Count == 0)
+        {
+            <!-- Boş durum -->
+            <div class="px-6 py-14 text-center">
+                <p class="text-lg font-bold">Henüz hizmet eklemediniz</p>
+                <p class="mx-auto mt-1 max-w-sm text-muted">İlk hizmetinizi ekleyin; müşteri sayfanızda hemen görünsün.</p>
+                <button type="button" class="btn btn-dark mt-5" data-open="serviceForm">Hizmet ekle</button>
+            </div>
+        }
+    </section>
+</div>
+
+
+<!-- ================= HİZMET EKLE / DÜZENLE ================= -->
+@{
+    // Controller kaydedemezse TempData["ServiceError"] içine mesaj koyar; pencere hata mesajıyla açık gelir
+    var serviceError = TempData["ServiceError"] as string;
+    // Pencerede işaretlenecek çalışanlar (controller doldurur)
+    var staffList = ViewData["StaffList"] as List<ListStaffDto> ?? new List<ListStaffDto>();
+}
+<dialog id="serviceForm" class="modal" aria-labelledby="serviceFormTitle" @(serviceError != null ? "data-open-on-load" : "")>
+    @* Form, POST action'ının adresine gönderilir. Route'u değiştirirsen burayı da değiştir. *@
+    @* Ekle ve güncelle aynı pencereyi kullanır. Pencere hangi modda açıldıysa form o adrese gönderilir.
+       Route'larını değiştirirsen data-add-action ve data-edit-action değerlerini de değiştir. *@
+    <form method="post" action="/panel/hizmetler/ekle" asp-antiforgery="true"
+          data-add-action="/panel/hizmetler/ekle" data-edit-action="/panel/hizmetler/hizmet">
+        <input type="hidden" name="Id" id="svId" value="" />
+        <div class="modal-head">
+            <h2 id="serviceFormTitle" class="text-2xl font-bold tracking-tight">Hizmet ekle</h2>
+            <button type="button" class="btn btn-light btn-sm btn-icon" data-close aria-label="Kapat">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+        </div>
+
+        <div class="modal-body">
+            <!-- Düzenlerken hizmet bilgileri yüklenemezse gösterilir (showServiceLoadError) -->
+            <div id="svLoadError" class="mb-5 flex gap-3 rounded-xl bg-red-50 p-4 text-[15px] text-red-900 ring-1 ring-red-200" role="alert" hidden>
+                <svg class="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>
+                <div>
+                    <p class="font-semibold">Hizmet bilgileri yüklenemedi.</p>
+                    <p class="mt-0.5 text-sm text-red-800" id="svLoadErrorText">Pencereyi kapatıp tekrar deneyin.</p>
+                </div>
+            </div>
+            @if (serviceError != null)
+            {
+                <!-- Kaydedilemedi uyarısı -->
+                <div class="mb-5 flex gap-3 rounded-xl bg-red-50 p-4 text-[15px] text-red-900 ring-1 ring-red-200" role="alert">
+                    <svg class="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>
+                    <div>
+                        <p class="font-semibold">Hizmet kaydedilemedi.</p>
+                        <p class="mt-0.5 text-sm text-red-800">@serviceError</p>
+                    </div>
+                </div>
+            }
+            <div class="field">
+                <label class="field-label" for="svName">Hizmet adı</label>
+                <div data-loads><input id="svName" name="Name" class="input" placeholder="Örn. Saç kesimi" required /></div>
+            </div>
+            <div class="field">
+                <label class="field-label" for="svDesc">Açıklama <span class="font-normal text-muted">(isteğe bağlı)</span></label>
+                <div data-loads><textarea id="svDesc" name="Description" class="input block" rows="2" placeholder="Müşteri sayfasında hizmet adının altında görünür."></textarea></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-x-3">
+                <div class="field">
+                    <label class="field-label" for="svDuration">Süre</label>
+                    <div class="input-group" data-loads><input id="svDuration" name="DurationMinutes" type="number" min="5" step="5" inputmode="numeric" placeholder="45" required /><span>dk</span></div>
+                </div>
+                <div class="field">
+                    <label class="field-label" for="svBuffer">Hazırlık süresi</label>
+                    <div class="input-group" data-loads><input id="svBuffer" name="BufferMinutes" type="number" min="0" step="5" inputmode="numeric" placeholder="0" /><span>dk</span></div>
+                </div>
+            </div>
+            <p class="field-hint -mt-2 mb-4">Hazırlık süresi randevudan sonra takvimde boş tutulur. Temizlik ve hazırlık için.</p>
+
+            <div class="field">
+                <label class="field-label" for="svPrice">Fiyat</label>
+                <div class="input-group w-1/2" data-loads><span>₺</span><input id="svPrice" name="Price" type="number" min="0" step="10" inputmode="decimal" placeholder="0" required /></div>
+            </div>
+
+            <fieldset class="field mb-0">
+                <legend class="field-label">Bu hizmeti verebilen çalışanlar</legend>
+                @* Çalışanlar controller'dan gelir: ViewData["StaffList"] = çalışan listesi (List<ListStaffViewModel>).
+                   Düzenlerken hizmetin staffIds listesinde olanlar işaretli gelir (fillServiceForm). *@
+                @if (staffList.Count == 0)
+                {
+                    <p class="rounded-xl bg-field px-4 py-3 text-[15px] text-muted">
+                        Henüz çalışan yok. <a href="/panel/calisanlar" class="font-semibold text-ink underline decoration-line underline-offset-4">Çalışan ekleyin</a>, sonra bu hizmete atayın.
+                    </p>
+                }
+                else
+                {
+                    <div class="flex flex-wrap gap-2" data-loads>
+                        @foreach (var st in staffList)
+                        {
+                            <label class="pick" style="@(st.IsActive ? "" : "opacity:.6")" title="@(st.IsActive ? "" : "Pasif çalışan")">
+                                <input type="checkbox" name="StaffIds" value="@st.Id" />
+                                <span class="dot" style="--c:@(string.IsNullOrWhiteSpace(st.Color) ? "#8a8f98" : st.Color)"></span>@st.FullName@(st.IsActive ? "" : " (pasif)")
+                            </label>
+                        }
+                    </div>
+                }
+                <p class="field-hint">Müşteri bu hizmeti seçtiğinde yalnızca işaretli çalışanların boş saatleri gösterilir.</p>
+            </fieldset>
+
+            <!-- Sadece düzenlerken gösterilir -->
+            <div class="mt-5 flex items-start justify-between gap-4 rounded-xl bg-field p-4" id="serviceActiveBox" hidden>
+                <div>
+                    <p class="font-semibold">Hizmet aktif</p>
+                    <p class="mt-0.5 text-sm text-muted">Hizmetler silinmez. Pasife alınan hizmet müşteri sayfasında görünmez, geçmiş randevular korunur.</p>
+                </div>
+                <label class="switch" data-loads><input type="checkbox" id="svActive" name="IsActive" value="true" checked /><span class="switch-track"></span><span class="sr-only">Aktif</span></label>
+            </div>
+        </div>
+
+        <div class="modal-foot">
+            <button type="button" class="btn btn-light" data-close>Vazgeç</button>
+            <button type="submit" class="btn btn-dark ml-auto" id="svSubmit">Hizmeti kaydet</button>
+        </div>
+    </form>
+</dialog>
+
+@section Scripts {
+    <script>
+        // Sadece arayüz: kaydetme başarısız döndüyse hizmet penceresini sayfa açılınca aç
+        (function () {
+            var dlg = document.querySelector('dialog[data-open-on-load]');
+            if (dlg && !dlg.open) dlg.showModal();
+        })();
+        (function () {
+            var dlg = document.getElementById('serviceForm');
+            if (!dlg) return;
+            var form = dlg.querySelector('form');
+            var title = document.getElementById('serviceFormTitle');
+            var activeBox = document.getElementById('serviceActiveBox');
+            var submit = document.getElementById('svSubmit');
+            var loadError = document.getElementById('svLoadError');
+            var currentId = null;
+            function el(id) { return document.getElementById(id); }
+            function set(id, v) { if (el(id)) el(id).value = v == null ? '' : v; }
+
+            function setLoading(on) {
+                form.querySelectorAll('[data-loads]').forEach(function (x) {
+                    x.classList.toggle('skeleton', on);
+                    var fields = x.matches('input, textarea') ? [x] : x.querySelectorAll('input, textarea');
+                    fields.forEach(function (i) {
+                        i.disabled = on;
+                        // Yüklenirken örnek yazı (placeholder) da görünmesin
+                        if (on && i.placeholder) { i.dataset.ph = i.placeholder; i.placeholder = ''; }
+                        if (!on && i.dataset.ph) { i.placeholder = i.dataset.ph; delete i.dataset.ph; }
+                    });
+                });
+                submit.disabled = on;
+                form.setAttribute('aria-busy', on ? 'true' : 'false');
+            }
+
+            function addMode() {
+                currentId = null;
+                form.reset();
+                setLoading(false);
+                loadError.hidden = true;
+                set('svId', '');
+                form.action = form.dataset.addAction;
+                title.textContent = 'Hizmet ekle';
+                submit.textContent = 'Hizmeti kaydet';
+                activeBox.hidden = true;
+                el('svActive').checked = true;
+            }
+
+            function editMode(d) {
+                currentId = d.serviceId;
+                form.reset();
+                loadError.hidden = true;
+                set('svId', d.serviceId);
+                // Alanlar GetById cevabı gelene kadar boş ve "yükleniyor" görünür; fillServiceForm doldurur
+                form.querySelectorAll('input:not([type=hidden]), textarea').forEach(function (i) {
+                    if (i.type === 'checkbox') i.checked = false; else i.value = '';
+                });
+                form.action = form.dataset.editAction;
+                title.textContent = 'Hizmeti düzenle';
+                submit.textContent = 'Değişiklikleri kaydet';
+                activeBox.hidden = false;
+                setLoading(true);
+                // Senin fetch kodun bu olayı dinler: e.detail.id = hizmetin id'si
+                document.dispatchEvent(new CustomEvent('service:edit', { detail: { id: d.serviceId } }));
+            }
+            
+        
+            async function getbyId(id){
+                try{
+                    const response= await fetch("/panel/hizmetler/hizmet/detail?serviceId="+id);
+                    if(!response.ok){
+                        console.log("Hata: ",response.status);
+                        showServiceLoadError();
+                        return;
+                    }
+                    const service=await response.json();
+                    console.log(service.name)
+                    fillServiceForm(service)
+                }
+                catch {
+                    console.log("Sunucuya ulaşılamadı.");
+                    showServiceLoadError();
+                }
+
+            }
+            
+
+            // GetById cevabı geldiğinde çağır
+            window.fillServiceForm = function (s) {
+                if (!s || !dlg.open) return;
+                if (s.id != null && currentId != null && String(s.id) !== String(currentId)) return; // geç gelen eski cevap
+                if (s.name != null) set('svName', s.name);
+                if (s.description !== undefined) set('svDesc', s.description);
+                if (s.durationMinutes != null) set('svDuration', s.durationMinutes);
+                if (s.bufferMinutes != null) set('svBuffer', s.bufferMinutes);
+                if (s.price != null) set('svPrice', s.price);
+                if (Array.isArray(s.staffIds)) {
+                    var ids = s.staffIds.map(String);
+                    form.querySelectorAll('input[name="StaffIds"]').forEach(function (cb) { cb.checked = ids.indexOf(cb.value) > -1; });
+                }
+                if (s.isActive != null) el('svActive').checked = !!s.isActive;
+                setLoading(false);
+            };
+
+            // GetById başarısız olursa çağır
+            window.showServiceLoadError = function (message) {
+                setLoading(false);
+                submit.disabled = true; // eksik veriyle kaydedilmesin
+                if (message) el('svLoadErrorText').textContent = message;
+                loadError.hidden = false;
+            };
+
+            // Pencereyi açan düğmeye göre mod seç (panel.js pencereyi açar, burası içini hazırlar)
+            document.addEventListener('click', function (e) {
+                var opener = e.target.closest('[data-open="serviceForm"]');
+                if (!opener) return;
+                if (opener.dataset.serviceId) editMode(opener.dataset); else addMode();
+            });
+
+            // Satırın boş bir yerine tıklanınca da düzenle açılsın (aktif/pasif düğmesi hariç)
+            document.addEventListener('click', function (e) {
+                var row = e.target.closest('[data-row-edit]');
+                if (!row || e.target.closest('[data-open], form, a, input, label')) return;
+                row.querySelector('[data-open="serviceForm"]').click();
+            });
+            document.addEventListener('service:edit',function(e){
+                getbyId(e.detail.id)
+            });
+        })();
+
+    </script>
+}

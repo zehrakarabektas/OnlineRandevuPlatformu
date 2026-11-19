@@ -1,11 +1,11 @@
-@using RandevuPlatformuUI.Models.StaffViewModel
+@using RandevuPlatformuUI.Dto.Staff
 @{
     Layout = "_PanelLayout";
     ViewData["Title"] = "Çalışanlar";
     ViewData["Nav"] = "calisanlar";
 }
 @* Çalışan rengi style="--c: #hex" ile verilir. *@
-@model List<ListStaffViewModel>
+@model List<ListStaffDto>
 <div class="mx-auto max-w-[1080px] px-4 pt-6 lg:px-10 lg:pt-10">
 
     <div class="flex flex-wrap items-end justify-between gap-3">
@@ -18,7 +18,7 @@
 
     <section class="sheet mt-6 overflow-hidden">
         <div class="list-head grid-cols-[1.3fr_2fr_150px]">
-            <span>Çalışan</span><span>Verdiği hizmetler</span><span>Durum</span>
+            <span>Çalışan</span><span>Verdiği hizmetler</span><span class="flex justify-between"><span>Durum</span><span>Düzenle</span></span>
         </div>
 
         @foreach (var staff in Model)
@@ -29,24 +29,38 @@
                             .Take(2)
                             .Select(x => char.ToUpper(x[0])));
             // Hizmetler ister virgüllü metin ister liste olarak gelsin, tek metne çevrilir
-            object? ham = staff.Service;
             string? hizmetler = staff.Service == null ? null : string.Join(", ", staff.Service.Select(x => x.Name));
             if (string.IsNullOrWhiteSpace(hizmetler)) { hizmetler = null; }
 
             <div class="list-row @(staff.IsActive ? "" : "is-inactive") grid grid-cols-[1fr_auto] items-center gap-x-4 md:grid-cols-[1.3fr_2fr_150px]">
-                <a href="/panel/calisanlar/@staff.Id" class="group flex min-w-0 items-center gap-3">
+                    <a href="/panel/calisanlar/calisan/detay?staffId=@staff.Id" class="group flex min-w-0 items-center gap-3">
                     <span class="avatar" style="--c:@staff.Color">@harfler</span>
                     <span class="min-w-0">
                         <span class="block truncate font-semibold group-hover:underline">@staff.FullName</span>
                         <span class="block truncate text-sm text-muted">@staff.Title</span>
                     </span>
                 </a>
-                <label class="switch keep md:order-last">
-                    <input type="checkbox" checked="@staff.IsActive" data-id="@staff.Id" />
-                    <span class="switch-track"></span>
-                    <span class="hidden md:inline @(staff.IsActive ? "" : "text-muted")">@(staff.IsActive ? "Aktif" : "Pasif")</span>
-                </label>
                 <p class="col-span-2 mt-2 truncate pl-[52px] text-sm text-muted md:col-span-1 md:mt-0 md:pl-0 md:text-[15px] @(hizmetler == null ? "" : "md:text-ink")">@(hizmetler ?? "Henüz hizmet atanmadı")</p>
+           
+                <!-- Durum anahtarı + düzenle düğmesi -->
+                <div class="keep flex items-center justify-between gap-2">
+                    <form method="post" action="/panel/calisanlar/durum" asp-antiforgery="true" class="keep">
+                        <input type="hidden" name="staffId" value="@staff.Id" />
+                        <label class="switch">
+                            <input type="checkbox" name="IsActive" value="true" checked="@staff.IsActive" data-autosubmit />
+                            <span class="switch-track"></span>
+                            <span class="hidden md:inline @(staff.IsActive ? "" : "text-muted")">@(staff.IsActive ? "Aktif" : "Pasif")</span>
+                        </label>
+                    </form>
+                    @* Düzenle: aynı pencereyi "düzenle" modunda açar (panel.js), gizli Id alanına bu çalışanın Id'si yazılır.
+                       Diğer alanları sen fetch ile getirip fillForm('staffForm', json) ile doldurursun.
+                       data-staff-id: fetch kodunun hangi çalışanı getireceğini okuyacağı yer. *@
+                    <button type="button" class="btn btn-light btn-sm btn-icon" data-open="staffForm" data-edit
+                            data-set-id="@staff.Id" data-staff-id="@staff.Id" onclick="getbyId(@staff.Id)"
+                            aria-label="@staff.FullName bilgilerini düzenle" title="Düzenle">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                    </button>
+                </div>
             </div>
         }
 
@@ -64,9 +78,12 @@
 
 <!-- ================= ÇALIŞAN EKLE / DÜZENLE ================= -->
 <dialog id="staffForm" class="modal" aria-labelledby="staffFormTitle">
-    <form method="post">
+    @* Ekle ve düzenle aynı form: açan düğmede data-edit varsa form data-edit-action adresine gider (panel.js) *@
+    <form method="post" action="/panel/calisanlar/calisanekle" asp-antiforgery="true" 
+          data-add-action="/panel/calisanlar/calisanekle" data-edit-action="/panel/calisanlar/calisan/guncelle">
+        <input type="hidden" name="Id" data-edit-only />
         <div class="modal-head">
-            <h2 id="staffFormTitle" class="text-2xl font-bold tracking-tight">Çalışan ekle</h2>
+            <h2 id="staffFormTitle" class="text-2xl font-bold tracking-tight" data-add-text="Çalışan ekle" data-edit-text="Çalışanı düzenle">Çalışan ekle</h2>
             <button type="button" class="btn btn-light btn-sm btn-icon" data-close aria-label="Kapat">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
             </button>
@@ -107,18 +124,42 @@
                 <p class="field-hint">Bu çalışanın randevuları takvimde bu renkte görünür.</p>
             </fieldset>
 
-            <label class="flex cursor-pointer items-start gap-3 rounded-xl bg-field p-4">
-                <input type="checkbox" name="CreateLogin" value="true" class="mt-0.5 size-5 shrink-0 cursor-pointer accent-ink" />
+            @* Düzenlerken çalışanın giriş hesabı varsa (IsUser true) kutu işaretli ve kilitli gelir (panel.js: data-lock-if-checked) *@
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl bg-field p-4" data-lock-if-checked>
+                <input type="checkbox" name="IsUser" value="true" class="mt-0.5 size-5 shrink-0 cursor-pointer accent-ink" />
                 <span>
-                    <span class="block font-semibold">Giriş hesabı oluştur</span>
-                    <span class="mt-0.5 block text-sm text-muted">Çalışan kendi takvimini görebilir. Geçici şifre yukarıdaki e-posta adresine gönderilir.</span>
+                    <span class="block font-semibold" data-locked-text="Giriş hesabı var">Giriş hesabı oluştur</span>
+                    <span class="mt-0.5 block text-sm text-muted" data-locked-text="Bu çalışan kendi takvimine giriş yapabiliyor.">Çalışan kendi takvimini görebilir. Geçici şifre yukarıdaki e-posta adresine gönderilir.</span>
                 </span>
             </label>
         </div>
 
         <div class="modal-foot">
             <button type="button" class="btn btn-light" data-close>Vazgeç</button>
-            <button type="submit" class="btn btn-dark ml-auto">Çalışanı kaydet</button>
+            <button type="submit" class="btn btn-dark ml-auto" data-add-text="Çalışanı kaydet" data-edit-text="Değişiklikleri kaydet">Çalışanı kaydet</button>
         </div>
     </form>
 </dialog>
+@section Scripts {
+<script>
+    async function getbyId(id){
+                try{
+                    setFormLoading('staffForm', true);
+                    const response= await fetch("/panel/calisanlar/calisan?staffId="+id);
+                    if(!response.ok){
+                        console.log("Hata: ",response.status);
+                        showServiceLoadError();
+                        return;
+                    }
+                    const staff=await response.json();
+                    fillForm('staffForm', staff);
+                    console.log(staff.FullName)
+                }
+                catch {
+                    console.log("Sunucuya ulaşılamadı.");
+                    showServiceLoadError();
+                }setFormLoading('staffForm', false);
+    }
+
+</script>
+}

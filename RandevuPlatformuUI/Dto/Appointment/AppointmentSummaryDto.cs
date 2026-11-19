@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace RandevuPlatformuUI.Models
+namespace RandevuPlatformuUI.Dto.Appointment
 {
-    public class AppointmentSummaryViewModel
+    public class AppointmentSummaryDto
     {
         public string? TimeZoneInfo{get;set;}
         public int TodayAppointmentTotal{get;set;}

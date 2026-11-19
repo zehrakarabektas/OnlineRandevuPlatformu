@@ -18,6 +18,7 @@ namespace RandevuPlatformuAPI.Dto.AppointmentDto
 
     public class BusinessAppointmentDto : AppointmentsBaseDto
     {
+        public int StaffId { get; set; }
         public string? Staff{get;set;}
         public string? Phone{get;set;}
         public decimal Price{get;set;}

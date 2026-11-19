@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace RandevuPlatformuUI.Models
+namespace RandevuPlatformuUI.Dto.Appointment
 {
-    public class TodayAppointmentListViewModel
+    public class TodayAppointmentListDto
     {
         public DateTime StartAt{get;set;}
         public DateTime EndAt{get;set;}
