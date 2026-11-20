@@ -7,6 +7,9 @@ using System.Text;
 using RandevuPlatformuAPI.Services.Interfaces;
 using RandevuPlatformuAPI.Services;
 using RandevuPlatformuAPI.Entities;
+using Microsoft.OpenApi;
+using RandevuPlatformuAPI.Services.Availability;
+using RandevuPlatformuAPI.Services.Availability.AvailabilityRules;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,7 +18,21 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddDbContext<ApiContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("ApiContext")));
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Login'den aldığın token'ı yapıştır (başına Bearer yazma)"
+    });
+
+    c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+    });
+});
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme=JwtBearerDefaults.AuthenticationScheme;
@@ -37,6 +54,8 @@ builder.Services.AddAuthentication(options =>
     };
 }
 );
+
+
 builder.Services.AddAuthorization();//kimlik için eklendim entegre etmedin daha
 builder.Services.AddControllers();
 
@@ -46,7 +65,6 @@ builder.Services.AddScoped<ITokenService,TokenService>();
 builder.Services.AddScoped<IBusinessService,BusinessService>();
 builder.Services.AddScoped<IHashService,HashService>();
 builder.Services.AddScoped<IPasswordHasher<User>,PasswordHasher<User>>();
-builder.Services.AddScoped<IUserService,UserService>();
 builder.Services.AddScoped<IAppointmentService,AppointmentService>();
 builder.Services.AddScoped<TimeService>();
 builder.Services.AddScoped<IServiceServices,ServiceServices>();
@@ -54,6 +72,15 @@ builder.Services.AddScoped<IStaffServices,StaffServices>();
 builder.Services.AddScoped<IUserService,UserService>();
 builder.Services.AddScoped<IMailService,MailService>();
 builder.Services.AddScoped<ICustomerService,CustomerService>();
+builder.Services.AddScoped<IWorkingHoursService,WorkingHoursService>();
+builder.Services.AddScoped<ITimeOffsService,TimeOffsService>();
+builder.Services.AddScoped<IEmailLogsService,EmailLogsService>();
+
+builder.Services.AddScoped<AppointmentRules>();
+builder.Services.AddScoped<TimeOffRules>();
+builder.Services.AddScoped<TimeSlotRules>();
+builder.Services.AddScoped<WorkingHoursRules>();
+builder.Services.AddScoped<IAvailabilityChains,AvailabilityChains>();
 
 var app = builder.Build();
 
@@ -90,11 +117,11 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
-app.MapControllers();
+//app.UseHttpsRedirection();
+
 app.UseAuthentication();
 app.UseAuthorization();
-
+app.MapControllers();
 
 app.Run();
 
