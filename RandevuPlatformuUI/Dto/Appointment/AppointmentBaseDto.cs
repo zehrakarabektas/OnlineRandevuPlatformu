@@ -25,7 +25,7 @@ namespace RandevuPlatformuUI.Dto.Appointment
             public decimal Price { get; set; }
             public string? StaffColor { get; set; }
         }
-        public class StafAppointmentDto : AppointmentsBaseDto
+        public class StaffAppointmentDto : AppointmentsBaseDto
         {
             public string? CustomerNote { get; set; }
             public string? StaffColor { get; set; }
