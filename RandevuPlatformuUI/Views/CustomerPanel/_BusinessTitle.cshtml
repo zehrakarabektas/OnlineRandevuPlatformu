@@ -1,18 +1,38 @@
-@* İşletme başlığı: randevu ve sonuç sayfalarında ortak. Aşağıdakiler örnek veridir. *@
+@using RandevuPlatformuUI.Dto.Appointment
+@model AppointmentPageDto
+@* İşletme başlığı: randevu ve sonuç sayfalarında ortak. *@
+@{
+    var name = Model?.BusinessName ?? "";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var initials = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                                     .Take(2).Select(p => char.ToUpper(p[0], tr)));
+    var phoneDigits = new string((Model?.Phone ?? "").Where(char.IsDigit).ToArray());
+    var mapsUrl = string.IsNullOrWhiteSpace(Model?.Adress) ? null
+                : "https://maps.google.com/?q=" + Uri.EscapeDataString(Model.Adress);
+}
 <header class="bg-night px-4 pb-8 pt-[max(env(safe-area-inset-top),24px)] text-white lg:px-10 lg:pb-8 lg:pt-12">
     <div class="mx-auto max-w-xl lg:mx-0 lg:max-w-none">
-        <span class="grid size-12 place-items-center rounded-2xl bg-accent text-xl font-bold text-ink">KA</span>
-        <h1 class="page-title mt-4">Kuaför Ayşe</h1>
-        <p class="mt-2 text-white/65">Caferağa Mah. Moda Cad. No: 12, Kadıköy, İstanbul</p>
+        <span class="grid size-12 place-items-center rounded-2xl bg-accent text-xl font-bold text-ink">@(string.IsNullOrEmpty(initials) ? "R" : initials)</span>
+        <h1 class="page-title mt-4">@name</h1>
+        @if (!string.IsNullOrWhiteSpace(Model?.Adress))
+        {
+            <p class="mt-2 text-white/65">@Model.Adress</p>
+        }
         <div class="mt-4 flex flex-wrap gap-2">
-            <a href="tel:05399460609" class="btn btn-sm bg-white/10 text-white hover:bg-white/15">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
-                <span class="tabular-nums">05399460609</span>
-            </a>
-            <a href="https://maps.google.com/?q=Moda+Cad.+No:12+Kadıköy" target="_blank" rel="noopener" class="btn btn-sm bg-white/10 text-white hover:bg-white/15">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
-                Yol tarifi
-            </a>
+            @if (!string.IsNullOrEmpty(phoneDigits))
+            {
+                <a href="tel:@phoneDigits" class="btn btn-sm bg-white/10 text-white hover:bg-white/15">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
+                    <span class="tabular-nums">@Model!.Phone</span>
+                </a>
+            }
+            @if (mapsUrl != null)
+            {
+                <a href="@mapsUrl" target="_blank" rel="noopener" class="btn btn-sm bg-white/10 text-white hover:bg-white/15">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
+                    Yol tarifi
+                </a>
+            }
         </div>
     </div>
 </header>

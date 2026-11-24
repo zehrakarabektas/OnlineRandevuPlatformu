@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 
 namespace RandevuPlatformuUI.Dto.Customer
 {
-    public class ListCustomerDto
+    public class BusinessCustomerDto
     {
         public int Id{get;set;}
         public required string FullName{get;set;}

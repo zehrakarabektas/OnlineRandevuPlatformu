@@ -1,0 +1,18 @@
+@using System.Globalization
+@model RandevuPlatformuUI.Dto.User.GetUserDto
+@{
+    var tr = new CultureInfo("tr-TR");
+    var initials = string.Concat((Model.UserName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                                 .Take(2).Select(p => char.ToUpper(p[0], tr)));
+}
+<div class="px-1" style="display:flex;align-items:center;gap:12px">
+    <span class="avatar size-12 text-base" style="--c:#84cc16">@(string.IsNullOrEmpty(initials) ? "?" : initials)</span>
+    <div class="min-w-0 flex-1">
+        <p class="clamp-2 text-lg font-bold">@Model.UserName</p>
+        
+        @if (!string.IsNullOrEmpty(Model.BusinessName))
+        {
+            <p class="truncate text-sm text-muted">@Model.BusinessName</p>
+        }
+    </div>
+</div>

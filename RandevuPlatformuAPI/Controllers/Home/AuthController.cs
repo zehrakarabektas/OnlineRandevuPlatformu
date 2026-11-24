@@ -26,8 +26,21 @@ namespace RandevuPlatformuAPI.Controllers.Home
         [HttpPost("/giris")]
         public async Task<ActionResult<LoginResponseDto>> Login(LoginRequestDto logindto)
         {
-            var result =await _authService.Login(logindto);
-            return Ok(result);
+            try
+            {
+                var result =await _authService.Login(logindto);
+                return Ok(result);
+            }
+            catch (UnauthorizedAccessException ex)      
+            {
+                return Unauthorized(new { message = ex.Message });          
+            }
+            catch (InvalidOperationException ex)     
+            {
+                return StatusCode(429, new { message = ex.Message });       
+            }
+            
+            
 
         }
         [HttpPost("/kayit")]

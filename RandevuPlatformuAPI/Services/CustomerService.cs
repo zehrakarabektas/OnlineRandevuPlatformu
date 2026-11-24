@@ -8,6 +8,7 @@ using RandevuPlatformuApi.Dto.CustomerDto;
 using RandevuPlatformuAPI.Data;
 using RandevuPlatformuAPI.Dto.AppointmentDto;
 using RandevuPlatformuAPI.Dto.CustomerDto;
+using RandevuPlatformuAPI.Dto.PaginationDto;
 using RandevuPlatformuAPI.Entities;
 using RandevuPlatformuAPI.Services.Interfaces;
 
@@ -57,12 +58,15 @@ namespace RandevuPlatformuAPI.Services
             throw new NotImplementedException("İşletmeye ait müşteri bulunamadı.");
         }
 
-        public async Task<List<BusinessCustomerDto>> GetListBusinessCustomerAsync(int businessId)
+        public async Task<PageResultDto<BusinessCustomerDto>> GetListBusinessCustomerAsync(int businessId,int pageNumber)
         {
             var business= await _context.Businesses.Include(x=>x.Customers).FirstOrDefaultAsync(x=>x.Id==businessId);
             if(business!=null&& business.Customers!=null)
             {
-                return await _context.Customers.Where(x=>x.BusinessId==businessId)
+                var customerTotal= _context.Customers.Where(x=>x.BusinessId==businessId).Count();
+    
+                var customers= await _context.Customers.Where(x=>x.BusinessId==businessId)
+                    .Skip((pageNumber-1)*7).Take(7)
                     .Select(x=> new BusinessCustomerDto
                     {
                         Id=x.Id,
@@ -73,6 +77,14 @@ namespace RandevuPlatformuAPI.Services
                         LastAppointmentDate=x.Appointments.Max(a=>a.EndAt.Date)
 
                     }).ToListAsync();
+                return new PageResultDto<BusinessCustomerDto>
+                {
+                    items=customers,
+                    totalItems=customerTotal,
+                    pageSize=7,
+                    pageNumber=pageNumber,
+
+                };
             }
             throw new NotImplementedException("İşletme müşterisi bulunamadı.");
         }
@@ -86,6 +98,17 @@ namespace RandevuPlatformuAPI.Services
             customer.Notes= updateCustomerNotesDto.Notes;
             await _context.SaveChangesAsync();
 
+        }
+
+        public async Task<int?> IsBusinessCustomer(int businessId,string phone)
+        {
+            var customer= await _context.Customers.Where(x=>x.BusinessId==businessId&& x.Phone==phone).FirstOrDefaultAsync();
+            if (customer != null)
+            {
+                return customer.Id;
+            }
+            return null;
+            
         }
     }
 }
