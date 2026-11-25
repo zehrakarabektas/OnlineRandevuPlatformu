@@ -33,8 +33,11 @@ namespace RandevuPlatformuAPI.Services
                 {
                      new Claim(JwtRegisteredClaimNames.Name,user.FullName),
                      new Claim(JwtRegisteredClaimNames.Sub,user.Id.ToString()),
-                     new Claim(ClaimTypes.Role,user.Role.ToString()),
-                     new Claim("businessId",user.BusinessId.ToString())
+                     new Claim(ClaimTypes.Role,((int)user.Role).ToString()),
+                     new Claim("businessId",user.BusinessId.ToString()),
+                     new Claim("businessName",user.Business.Name),
+                     new Claim("slug",user.Business.Slug)
+                
 
                 }
                 ),

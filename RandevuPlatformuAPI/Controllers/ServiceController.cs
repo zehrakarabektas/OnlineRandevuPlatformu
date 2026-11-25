@@ -13,7 +13,7 @@ namespace RandevuPlatformuAPI.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize(Roles ="manager")]
+    [Authorize(Roles ="1")]
     public class ServiceController : ControllerBase
     {
         private readonly IServiceServices _serviceServices;

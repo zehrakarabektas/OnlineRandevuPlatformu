@@ -23,7 +23,7 @@ namespace RandevuPlatformuAPI.Controllers
             _businessService = businessService;
         }
         [HttpGet("/panel/ayarlar")]
-        [Authorize(Roles = "manager")]
+        [Authorize(Roles = "1")]
         public async Task<ActionResult<BusinessSettingsDto>> GetBusinessSettings()
         {
             var businessId= int.Parse(User.FindFirstValue("businessId")!);
@@ -38,7 +38,15 @@ namespace RandevuPlatformuAPI.Controllers
             var result= await _businessService.BusinessAppointmentPage(url_adi);
             return Ok(result);
         }
+        [HttpGet("/{url_adi}/randevusaatleri")]
+        [AllowAnonymous]
+        public async Task<ActionResult<List<string>>> ListAppointmentHours(string url_adi,int serviceId,int staffId,DateOnly date)
+        {
+            var result= await _businessService.BusinessAppointmentHour(url_adi,serviceId,staffId,date);
+            return Ok(result);
+        }
         [HttpPut("/panel/ayarlar/guncelle")]
+        [Authorize(Roles = "1")]
         public async Task<IActionResult> UpdateBusinessSettings(UpdateBusinessSettingsDto updateBusinessSettingsDto)
         {
             var businessId= int.Parse(User.FindFirstValue("businessId")!);

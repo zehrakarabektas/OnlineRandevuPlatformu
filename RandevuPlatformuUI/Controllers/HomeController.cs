@@ -14,10 +14,11 @@ public class HomeController : Controller
 {
     private readonly IHttpClientFactory _httpClientFactory;
 
-    public HomeController(IHttpClientFactory client)
+    public HomeController(IHttpClientFactory httpClientFactory)
     {
-        _httpClientFactory = client;
+        _httpClientFactory = httpClientFactory;
     }
+
     [HttpGet]
     public IActionResult Index()
     {
@@ -26,17 +27,37 @@ public class HomeController : Controller
     [HttpGet("/giris")]
     public IActionResult Login()
     {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            var role = User.FindFirstValue("role");
+            return role switch
+            {
+                "1" => Redirect("/panel"),
+                "2" => Redirect("/takvimim"),
+                _ => Redirect("/")
+            };
+        }
         return View();
     }
     [HttpPost("/giris")]
-    public async Task<IActionResult> Login(LoginDto login)
+    public async Task<IActionResult> Login(LoginDto login,bool rememberMe)
     {
         var client = _httpClientFactory.CreateClient("RandevuApi");
 
         var response = await client.PostAsJsonAsync("/giris", login);
         if (!response.IsSuccessStatusCode)
         {
-            return StatusCode((int)response.StatusCode);
+            var message = "E-posta veya şifre hatalı.";
+            try
+            {
+                var error = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+                if (error != null && error.TryGetValue("message", out var m) && !string.IsNullOrWhiteSpace(m))
+                    message = m;
+            }
+            catch { }  
+        
+            ModelState.AddModelError("", message);
+            return View(login);
         }
 
         var jsonString = await response.Content.ReadAsStringAsync();
@@ -50,19 +71,26 @@ public class HomeController : Controller
         await HttpContext.SignInAsync("cookie", new ClaimsPrincipal(identity),
             new AuthenticationProperties
             {
-                IsPersistent = true,
+                IsPersistent = rememberMe,
                 ExpiresUtc = jwt.ValidTo        
             });
 
         var role = jwt.Claims.FirstOrDefault(c => c.Type == "role")?.Value;
         return role switch
         {
-            "manager" => Redirect("/panel"),
-            "staff" => Redirect("/PanelStaff"),
-            _ => View("/")
+            "1" => Redirect("/panel"),
+            "2" => Redirect("/takvimim"),
+            _ => Redirect("/")
         };
 
     }
+    [HttpPost("/cikis")]
+    public async Task<IActionResult> Logout()
+    {
+        await HttpContext.SignOutAsync("cookie");
+        return Redirect("/giris");
+    }
+    
     [HttpGet("/kayit")]
     public IActionResult Register()
     {
@@ -88,16 +116,16 @@ public class HomeController : Controller
         await HttpContext.SignInAsync("cookie", new ClaimsPrincipal(identity),
             new AuthenticationProperties
             {
-                IsPersistent = true,
+                IsPersistent = false,
                 ExpiresUtc = jwt.ValidTo        
             });
 
         var role = jwt.Claims.FirstOrDefault(c => c.Type == "role")?.Value;
         return role switch
         {
-            "manager" => Redirect("/panel"),
-            "staff" => Redirect("/PanelStaff"),
-            _ => View("/")
+            "1" => Redirect("/panel/hizmetler"),
+            "2" => Redirect("/PanelStaff"),
+            _ => Redirect("/")
         };
     }
     [HttpGet("/slug")]

@@ -13,7 +13,7 @@ namespace RandevuPlatformuAPI.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize(Roles ="manager")]
+    [Authorize]
     public class StaffController : ControllerBase
     {
         private readonly IStaffServices _staffServices;
@@ -32,6 +32,7 @@ namespace RandevuPlatformuAPI.Controllers
             return Ok(result);
         }
         [HttpDelete("/panel/calisanlar/pasif")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> DeleteStaff(int staffId)
         {
             var businessId=int.Parse(User.FindFirstValue("businessId")!);
@@ -39,12 +40,14 @@ namespace RandevuPlatformuAPI.Controllers
             return Ok("Çalışan pasif hale getirildi.");
         }
         [HttpPut("/panel/calisanlar/durum")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> IsActiveStaff(int staffId)
         {
             await  _staffServices.IsActiveStaffAsync(staffId);
             return Ok("Çalışanın durumu güncellendi");
         }
         [HttpPost("/panel/calisanlar/ekle")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> CreateStaff(CreateStaffDto staff)
         {
             var businessId=int.Parse(User.FindFirstValue("businessId")!);
@@ -53,16 +56,20 @@ namespace RandevuPlatformuAPI.Controllers
         }
 
         [HttpPut("/panel/calisanlar/guncelle")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> UpdateStaffAsync(UpdateStaffDto staff)
         {
             var businessId= int.Parse(User.FindFirstValue("businessId")!);
             await _staffServices.UpdateStaffAsync(businessId,staff);
             return Ok("Çalışan başarılı bir şekilde güncellendi");
         }
-        [HttpGet("/panel/calisanlar/calisan")]
-        public async Task<IActionResult> GetStaffDetail(int staffId)
+        [HttpGet("/myDetail")]
+        [Authorize(Roles ="2")]
+        public async Task<IActionResult> GetStaffDetail()
         {
-            var result=await _staffServices.GetStaffDetail(staffId);
+            var businessId=int.Parse(User.FindFirstValue("businessId")!);
+            var staffId= int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var result=await _staffServices.GetStaffDetail(businessId,staffId);
             return Ok(result);
         }
         [HttpGet("/{url_adi}/hizmet/calisan")]
@@ -73,6 +80,7 @@ namespace RandevuPlatformuAPI.Controllers
             return Ok(result);
         }
         [HttpGet("/panel/calisanlar/calisan/bilgileri")]
+        [Authorize(Roles ="1")]
         public async Task<ActionResult<GetStaffByIdDto>> GetBusinessStaffById(int staffId)
         {
             var businessId= int.Parse(User.FindFirstValue("businessId")!);
@@ -80,6 +88,7 @@ namespace RandevuPlatformuAPI.Controllers
             return Ok(businessStaff);
         }
         [HttpGet("/panel/takvim/calisan")]
+        [Authorize(Roles ="1")]
         public async Task<ActionResult<List<GetStaffCalendarDto>>> GetStaffCalender()
         {
             var businessId= int.Parse(User.FindFirstValue("businessId")!);

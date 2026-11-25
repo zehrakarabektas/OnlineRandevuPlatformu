@@ -3,18 +3,20 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using Azure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RandevuPlatformuApi.Dto.CustomerDto;
 using RandevuPlatformuAPI.Dto.AppointmentDto;
 using RandevuPlatformuAPI.Dto.CustomerDto;
+using RandevuPlatformuAPI.Dto.PaginationDto;
 using RandevuPlatformuAPI.Services.Interfaces;
 
 namespace RandevuPlatformuAPI.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize(Roles ="manager")]
+    [Authorize(Roles ="1")]
     public class CustomerController : ControllerBase
     {
         private readonly ICustomerService _customerService;
@@ -25,10 +27,10 @@ namespace RandevuPlatformuAPI.Controllers
         }
 
         [HttpGet("/panel/musteriler")]
-        public async Task<ActionResult<List<BusinessCustomerDto>>> GetBusinessCutsomerList()
+        public async Task<ActionResult<PageResultDto<BusinessCustomerDto>>> GetBusinessCutsomerList(int pageNumber)
         {
             var businessId=int.Parse(User.FindFirstValue("businessId")!);
-            var customers= await _customerService.GetListBusinessCustomerAsync(businessId);
+            var customers= await _customerService.GetListBusinessCustomerAsync(businessId,pageNumber);
             return Ok(customers);
         }
         [HttpGet("/panel/musteriler/detay")]
@@ -46,6 +48,8 @@ namespace RandevuPlatformuAPI.Controllers
             return Ok("Müşteri notu başarıyla güncellendi.");
             
         }
+
+        
         
     }
 }
