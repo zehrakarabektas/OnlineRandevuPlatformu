@@ -19,12 +19,14 @@ namespace RandevuPlatformuAPI.Services.Availability.AvailabilityRules
         public async Task<AvailabilityResult> ControleAsync(AvailabilityContext availabilityContext)
         {
             var tz=TimeZoneInfo.FindSystemTimeZoneById(availabilityContext.TimeZone?? "Europe/Istanbul");
-            var result= await _context.WorkingHours.Where(x=>x.StaffId==availabilityContext.StaffId&&
-                x.DayOfWeek==availabilityContext.StartAt.DayOfWeek 
-                && x.StartTime<=TimeOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(availabilityContext.StartAt,tz))
-                && x.EndTime>=TimeOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(availabilityContext.EndAt,tz))).AnyAsync();
+            var start= TimeZoneInfo.ConvertTimeFromUtc(availabilityContext.StartAt,tz);
 
-            if(result!= false)
+            var result= await _context.WorkingHours.Where(x=>x.StaffId==availabilityContext.StaffId&&
+                x.DayOfWeek==start.DayOfWeek 
+                && x.StartTime<=TimeOnly.FromDateTime(start)
+                && x.EndTime>=TimeOnly.FromDateTime(start)).AnyAsync();
+
+            if(result!= true )
             {
                 return AvailabilityResult.Fail(
                     code:"NOTIN_WORKING_HOURS",

@@ -24,7 +24,7 @@ namespace RandevuPlatformuAPI.Services.Availability.AvailabilityRules
             var rule=_context.Appointments.Where(x=>x.BusinessId==availabilityContext.BusinessId 
                     && x.StaffId==availabilityContext.StaffId 
                     &&x.StartAt<availabilityContext.EndAt && x.EndAt>availabilityContext.StartAt
-                    && x.Status!= appointmentStatus.cancelled
+                    && x.Status!= appointmentStatus.cancelled &&x.Status!=appointmentStatus.notComing
                     );
 
             if (availabilityContext.AppointmentId != null)

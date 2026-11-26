@@ -35,7 +35,7 @@ namespace RandevuPlatformuAPI.Entities
         public SourceType Source { get; set; }
         [MaxLength(500)]
         public string? CustomerNotes { get; set; }
-        public Guid CancelToken { get; set; }
+        public Guid CancelToken { get; set; } = Guid.NewGuid();
         public DateTime? CancelledAt { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         [Timestamp]
