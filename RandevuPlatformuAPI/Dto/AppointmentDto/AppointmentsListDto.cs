@@ -29,8 +29,4 @@ namespace RandevuPlatformuAPI.Dto.AppointmentDto
         public string? CustomerNote{get;set;}
         public string? StaffColor{get;set;}
     }
-    public class CustomerAppointmentDto: AppointmentsBaseDto
-    {
-        public string? Adress{get;set;}
-    }
 }

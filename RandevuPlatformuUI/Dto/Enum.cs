@@ -30,4 +30,10 @@ namespace RandevuPlatformuUI.Dto
                 manager = 1,
                 staff = 2
         };
+        public enum TimeOffStatus : byte
+        {
+                pending = 1,
+                approved = 2,
+                rejected=3
+        };
 }

@@ -1,0 +1,87 @@
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Biraz bekleyin";
+}
+@*
+    Aynı IP'den kısa sürede çok fazla istek gelince buraya yönlendirilir (/ratelimiting).
+    Bekleme süresi data-seconds'tan okunur; Program.cs'teki ReplenishmentPeriod ile aynı tut (şu an 20 sn).
+    Süre dolunca "Geri dön" açılır; bir önceki sayfaya (randevu formu) döner.
+*@
+
+<main class="rl-main">
+    <section class="rl-stage" data-seconds="20" style="--rl-dur:20s">
+
+        <!-- Sol: dolan halka + deneme hakları -->
+        <div class="rl-gauge">
+            <div class="rl-ring">
+                <svg viewBox="0 0 110 110" aria-hidden="true">
+                    <circle class="rl-ring-bg" cx="55" cy="55" r="48" />
+                    <circle class="rl-ring-fg" cx="55" cy="55" r="48" />
+                </svg>
+                <div class="rl-ring-center">
+                    <span class="rl-ring-count">
+                        <span class="num rl-sec" id="rlSec">20</span>
+                        <span class="rl-sec-label">saniye</span>
+                    </span>
+                    <span class="rl-ring-done" aria-hidden="true">
+                        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                    </span>
+                </div>
+            </div>
+            <div class="rl-tokens" aria-hidden="true">
+                <span class="rl-token is-filling"></span>
+                <span class="rl-token"></span>
+                <span class="rl-token"></span>
+                <span class="rl-token"></span>
+                <span class="rl-token"></span>
+            </div>
+        </div>
+
+        <!-- Sağ: açıklama + işlem -->
+        <div class="rl-info">
+            <p class="rl-kicker">Çok fazla deneme</p>
+            <h1 class="num rl-title">Biraz <em>soluklanalım.</em></h1>
+            <p class="rl-text">Kısa sürede çok fazla deneme yapıldı. Güvenliğiniz için kısa bir süre bekletiyoruz; süre dolunca kaldığınız yerden devam edebilirsiniz.</p>
+
+            <div class="rl-actions">
+                <button type="button" class="rl-btn" id="rlBack" disabled>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+                    Geri dön ve tekrar dene
+                </button>
+            </div>
+            <p class="rl-note" role="status" id="rlNote">Süre dolunca düğme açılacak.</p>
+        </div>
+    </section>
+</main>
+
+@section Scripts {
+    <script>
+        (function () {
+            var stage = document.querySelector('.rl-stage');
+            var sec = document.getElementById('rlSec');
+            var btn = document.getElementById('rlBack');
+            var note = document.getElementById('rlNote');
+            if (!stage || !sec || !btn) return;
+
+            var left = parseInt(stage.dataset.seconds, 10) || 20;   // bekleme süresi (token bucket: bir hak geri gelene kadar)
+            sec.textContent = left;
+
+            var timer = setInterval(function () {
+                left--;
+                sec.textContent = left;
+                if (left <= 0) {
+                    clearInterval(timer);
+                    stage.classList.add('is-ready');   // halka tamam, onay işareti görünür
+                    btn.disabled = false;
+                    note.textContent = 'Hazırsınız, tekrar deneyebilirsiniz.';
+                }
+            }, 1000);
+
+            // Bir önceki sayfaya (randevu formu) dön; geçmiş yoksa ana sayfaya
+            btn.addEventListener('click', function () {
+                if (history.length > 1) history.back();
+                else location.href = '/';
+            });
+        })();
+    </script>
+}

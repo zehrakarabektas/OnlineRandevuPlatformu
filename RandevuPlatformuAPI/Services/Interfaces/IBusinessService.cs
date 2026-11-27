@@ -11,9 +11,10 @@ namespace RandevuPlatformuAPI.Services.Interfaces
     {
         Task<bool> IsBusinessAsync(string slug);
         Task<BusinessSettingsDto> GetBusinessAsync(int id);
-
+        Task<int> GetBusinessIdAsync(string slug);
         Task UpdateBusinessAsync(int businessId,UpdateBusinessSettingsDto business);
         Task<AppointmentPageDto> BusinessAppointmentPage(string url_adi);
+        Task<List<string>> BusinessAppointmentHour(string url_adi,int serviceId,int? staffId,DateOnly date);
 
     }
 }
