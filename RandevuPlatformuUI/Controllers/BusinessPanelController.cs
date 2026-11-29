@@ -13,14 +13,16 @@ using RandevuPlatformuUI.Dto.Appointment;
 using static RandevuPlatformuUI.Dto.Appointment.AppointmentBaseDto;
 using RandevuPlatformuUI.Dto.Business;
 using RandevuPlatformuUI.Models.BusinessPanel;
-using RandevuPlatformuUI.Dto.Staff;
 using RandevuPlatformuUI.Dto.StaffDto;
+using RandevuPlatformuUI.Models.Appointment;
+using RandevuPlatformuUI.Dto.PaginationDto;
+using System.Security.Claims;
 
 
 namespace RandevuPlatformuUI.Controllers
 {
     [Route("[controller]")]
-    [Authorize(Roles = "manager")]
+    [Authorize(Roles = "1")]
     public class BusinessPanelController : Controller
     {
         private readonly ILogger<BusinessPanelController> _logger;
@@ -57,6 +59,19 @@ namespace RandevuPlatformuUI.Controllers
             return View(model);
 
         }
+
+        [Authorize]
+        [HttpGet("/hub-token")]
+        public IActionResult HubToken()
+        {
+            var token = User.FindFirstValue("access_token");
+            if (string.IsNullOrEmpty(token))
+            {
+                return Unauthorized();
+            }   
+            return Content(token);
+        }
+
         [HttpGet("/panel/takvim")]
         public async Task<IActionResult> PanelCalendar()
         {
@@ -94,22 +109,24 @@ namespace RandevuPlatformuUI.Controllers
             }
             return View(panel);
         }
-        [HttpPost("/panel/takvim")]
+
+        [HttpPost("/randevu/ekle")]
         public async Task<IActionResult> AddAppointment(CreateAppointmentDto createAppointment)
         {
             var client = _httpClientFactory.CreateClient("RandevuApi");
-            var response = await client.PostAsJsonAsync("/panel/randevuekle", createAppointment);
-            if (response.IsSuccessStatusCode)
+            var response = await client.PostAsJsonAsync("/randevu/ekle", createAppointment);
+            return new ContentResult
             {
-                return RedirectToAction("panel/takvim");
-            }
-            return View();
+                StatusCode = (int)response.StatusCode,
+                Content = await response.Content.ReadAsStringAsync(),
+                ContentType = "application/json"
+            };
         }
         [HttpGet("/panel/takvim/haftalik")]
-        public async Task<IActionResult> WeekAppointCalendar(int filter)
+        public async Task<IActionResult> WeekAppointCalendar(int filter,DateTime? date)
         {
             var client=_httpClientFactory.CreateClient("RandevuApi");
-            var response= await client.GetAsync($"/panel/takvim?filter={filter}");
+            var response= await client.GetAsync($"/panel/takvim?filter={filter}"+ (date.HasValue ? "&date=" + date.Value.ToString("yyyy-MM-dd") : ""));
             var weekcalendar= new List<BusinessAppointmentDto>();
             if (response.IsSuccessStatusCode)
             {
@@ -131,20 +148,68 @@ namespace RandevuPlatformuUI.Controllers
             return Json(appointmentDetail);
             
         }
-
-        [HttpGet("/panel/randevular")]
-        public async Task<IActionResult> PanelAppointment()
+        [HttpPatch("/panel/randevu/guncelle")]
+        public async Task<IActionResult> UpdateAppointmentStatus(int appointmentId, int status)
         {
             var client = _httpClientFactory.CreateClient("RandevuApi");
-            var appointments = new List<BusinessAppointmentDto>();
-            var response = await client.GetAsync("/panel/randevular");
-            if (response.IsSuccessStatusCode)
+            var response = await client.PatchAsync($"/randevu/guncelle?appointmentId={appointmentId}&status={status}", null);
+        
+            if (!response.IsSuccessStatusCode)
             {
-                appointments = await response.Content.ReadFromJsonAsync<List<BusinessAppointmentDto>>() ?? new List<BusinessAppointmentDto>();
+                var body = await response.Content.ReadAsStringAsync();
+                return new ContentResult
+                {
+                    StatusCode = (int)response.StatusCode,
+                    Content = string.IsNullOrWhiteSpace(body) ? "Randevu durumu güncellenemedi." : body,
+                    ContentType = "text/plain; charset=utf-8"
+                };
             }
-            return View(appointments);
+            return Ok("Randevu durumu güncellendi.");
         }
-       
+        [HttpPatch("/panel/randevu/iptal")]
+        public async Task<IActionResult> CancelledAppointmentStatus(int appointmentId)
+        {
+            var client = _httpClientFactory.CreateClient("RandevuApi");
+            var response = await client.PatchAsync($"/randevu/iptal?appointmentId={appointmentId}", null);
+        
+            if (!response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync();
+                return new ContentResult
+                {
+                    StatusCode = (int)response.StatusCode,
+                    Content = string.IsNullOrWhiteSpace(body) ? "Randevu iptal edilemedi." : body,
+                    ContentType = "text/plain; charset=utf-8"
+                };
+            }
+            return Ok("Randevu iptal edildi.");
+        }
+
+        [HttpGet("/panel/randevular")]
+        public async Task<IActionResult> PanelAppointment(DateTime? from, DateTime? to, int? staffId, int? serviceId, int? status,int? pageNumber)
+        {
+            var client = _httpClientFactory.CreateClient("RandevuApi");
+            var panel = new BusinessAppointmentViewModel();
+            var staffRequest = client.GetAsync("/panel/takvim/calisan");
+            var appointmentRequest = client.GetAsync($"/panel/randevular?datestart={from:yyyy-MM-dd}&dateend={to:yyyy-MM-dd}&staffId={staffId}&serviceId={serviceId}&status={status}&pageNumber={pageNumber ?? 1}");
+
+            await Task.WhenAll(staffRequest, appointmentRequest);
+
+            var staffResponse = await staffRequest;
+            var appointmentResponse = await appointmentRequest;
+    
+            if (staffResponse.IsSuccessStatusCode )
+            {
+                panel.Staff = await staffResponse.Content.ReadFromJsonAsync<List<GetStaffCalendarDto>>() ?? new List<GetStaffCalendarDto>();
+               
+            }
+            
+            if (appointmentResponse.IsSuccessStatusCode)
+            {
+                panel.Appointment = await appointmentResponse.Content.ReadFromJsonAsync<PageResultDto<BusinessAppointmentDto>>() ?? new PageResultDto<BusinessAppointmentDto>();
+            }
+            return View(panel);
+        }
 
         [HttpGet("/panel/ayarlar")]
         public async Task<IActionResult> PanelSettings()
