@@ -7,12 +7,15 @@ namespace RandevuPlatformuUI.Dto.Appointment
 {
     public class CreateAppointmentDto
     {
-        public int BusinessId{get;set;}
-        public int StaffId{get;set;}
         public int ServiceId{get;set;}
-        public int CustomerId{get;set;}
+        public int? StaffId{get;set;}
         public DateTime StartAt{get;set;}
-        public string? Phone{get;set;}
+        public string? CustomerName{get;set;}
+        public string? Phone{get;set;} 
+        public string? Email{get;set;}
         public string? CustomerNote{get;set;}
+        public SourceType Source{get;set;}
+        
+    
     }
 }

@@ -2,10 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
+using RandevuPlatformuUI.Dto.Appointment;
 using RandevuPlatformuUI.Dto.Customer;
+using RandevuPlatformuUI.Dto.PaginationDto;
 
 namespace RandevuPlatformuUI.Controllers
 {
@@ -21,34 +25,88 @@ namespace RandevuPlatformuUI.Controllers
             _httpClientFactory = httpClientFactory;
         }
 
-        [HttpGet("/{url_adi}/")]
-        public IActionResult Appointment(string url_adi)
+        [HttpGet("/{url_adi}")]
+        public async Task<IActionResult> Appointment(string url_adi)
         {
-            // İşletme yoksa ya da pasifse:
-            // Response.StatusCode = 404;
-            // return View("BusinessNotFound");
-            return View();
+            var client =_httpClientFactory.CreateClient("RandevuApi");
+            var response = await client.GetAsync($"/{Uri.EscapeDataString(url_adi)}");
+            if (!response.IsSuccessStatusCode)
+            {
+                return View("NotFound");
+            }
+
+            var business = await response.Content.ReadFromJsonAsync<AppointmentPageDto>();   
+            return View(business);
+        }
+        [HttpGet("/{url_adi}/randevusaati")]
+        public async Task<IActionResult> ChoseAppointmentHour(string url_adi, int serviceId,int? staffId,DateOnly date)
+        {
+            var client= _httpClientFactory.CreateClient("RandevuApi");
+            var url = $"/{Uri.EscapeDataString(url_adi)}/randevuSaatleri?serviceId={serviceId}&date={date:yyyy-MM-dd}";
+
+            if (staffId.HasValue) 
+                url += $"&staffId={staffId}";
+
+            var response = await client.GetAsync(url);
+            if (!response.IsSuccessStatusCode)
+                return StatusCode((int)response.StatusCode);
+
+            var slot = await response.Content.ReadFromJsonAsync<List<string>>();   
+            return Json(slot);
+
+        }
+        [HttpPost("/{url_adi}/randevu/olustur")]
+        [EnableRateLimiting("TokenBucket")]
+        public async Task<IActionResult> CreateAppointment(string url_adi,CreateAppointmentDto createAppointmentDto)
+        {
+            var client = _httpClientFactory.CreateClient("RandevuApi");
+            var response = await client.PostAsJsonAsync($"/randevu/olustur?slug={Uri.EscapeDataString(url_adi)}", createAppointmentDto);
+            var body = await response.Content.ReadAsStringAsync();
+            if (!response.IsSuccessStatusCode)
+            {
+                return new ContentResult
+                {
+                    StatusCode = (int)response.StatusCode,
+                    Content = string.IsNullOrWhiteSpace(body) ? "{\"message\":\"Randevu oluşturulamadı.\"}" : body,
+                    ContentType = "application/json"
+                };
+            }
+            var json= await response.Content.ReadFromJsonAsync<JsonElement>();
+            var cancelToken = json.GetProperty("cancelToken").GetString();
+            return Json(new { redirect = Url.Action(nameof(ResultAppointment), new { url_adi, cancelToken }) });
         }
 
         [HttpGet("/{url_adi}/randevu/{cancelToken}")]
-        public IActionResult ResultAppointment(string url_adi, string cancelToken)
+        public async Task<IActionResult> ResultAppointment(string url_adi, string cancelToken)
         {
-            return View();
+            var client= _httpClientFactory.CreateClient("RandevuApi");
+            var response=await client.GetAsync($"/{url_adi}/randevu/{cancelToken}");
+            if (!response.IsSuccessStatusCode)
+            {
+                return StatusCode((int)response.StatusCode);
+            }
+            var appointmentDetail= await response.Content.ReadFromJsonAsync<CustomerAppointmentResultDto>();   
+            return View(appointmentDetail);
         }
         [HttpGet("/{url_adi}/notfound")]
         public IActionResult NotFound(int url_adi)
         {
             return View();
         }
+        [HttpGet("/ratelimiting")]
+        public IActionResult RateLimitingPage(int url_adi)
+        {
+            return View();
+        }
         [HttpGet("/panel/musteriler")]
-        public async Task<IActionResult> PanelCustomer()
+        public async Task<IActionResult> PanelCustomer(int pageNumber= 1)
         {
             var client = _httpClientFactory.CreateClient("RandevuApi");
-            var customer= new List<ListCustomerDto>();
-            var response= await client.GetAsync("/panel/musteriler");
+            var customer= new PageResultDto<BusinessCustomerDto>();
+            var response= await client.GetAsync($"/panel/musteriler?pageNumber={pageNumber}");
             if (response.IsSuccessStatusCode)
             {
-                customer= await response.Content.ReadFromJsonAsync<List<ListCustomerDto>>()?? new List<ListCustomerDto>();
+                customer= await response.Content.ReadFromJsonAsync<PageResultDto<BusinessCustomerDto>>()?? new PageResultDto<BusinessCustomerDto>();
             }
             return View(customer);
         }
@@ -76,6 +134,23 @@ namespace RandevuPlatformuUI.Controllers
             }
             return Ok("Müşteri notu kaydedildi.");
             
+        }
+        [HttpPost("/{url_adi}/randevu/{cancelToken:guid}/iptal")]
+        public async Task<IActionResult> CancelledAppointment(string url_adi,Guid cancelToken)
+        {
+            var client=_httpClientFactory.CreateClient("RandevuApi");
+            var response=await client.PatchAsync($"/randevu/iptalet?slug={Uri.EscapeDataString(url_adi)}&cancelToken={cancelToken}",null);
+            if (!response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync();
+                return new ContentResult
+                {
+                    StatusCode = (int)response.StatusCode,
+                    Content = string.IsNullOrWhiteSpace(body) ? "Randevu iptal edilemedi." : body,
+                    ContentType = "text/plain; charset=utf-8"
+                };
+            }
+            return Ok("Randevu iptal edildi.");
         }
 
 

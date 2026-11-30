@@ -10,6 +10,8 @@ using RandevuPlatformuAPI.Entities;
 using Microsoft.OpenApi;
 using RandevuPlatformuAPI.Services.Availability;
 using RandevuPlatformuAPI.Services.Availability.AvailabilityRules;
+using RandevuPlatformuAPI.Hubs;
+using RandevuPlatformuAPI.Background;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -52,6 +54,16 @@ builder.Services.AddAuthentication(options =>
         ValidateLifetime=true,
         ValidateIssuerSigningKey=true,
     };
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var token = context.Request.Query["access_token"];
+            if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments("/SignalRHub"))
+                context.Token = token;
+            return Task.CompletedTask;
+        }
+    };
 }
 );
 
@@ -82,6 +94,26 @@ builder.Services.AddScoped<TimeSlotRules>();
 builder.Services.AddScoped<WorkingHoursRules>();
 builder.Services.AddScoped<IAvailabilityChains,AvailabilityChains>();
 
+builder.Services.AddHostedService<EmailBackground>();
+
+builder.Services.Configure<HostOptions>(options=>
+{
+    options.ServicesStartConcurrently=true;
+    options.ServicesStopConcurrently=true;
+});
+
+builder.Services.AddCors(option=>
+{
+    option.AddPolicy("CorsPolicy", builder =>
+    {
+        builder.AllowAnyHeader()
+               .AllowAnyMethod()
+               .SetIsOriginAllowed((host) =>true)
+               .AllowCredentials();
+
+    });
+});
+builder.Services.AddSignalR();
 var app = builder.Build();
 
 
@@ -116,13 +148,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
+app.UseCors("CorsPolicy");
 //app.UseHttpsRedirection();
-
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-
+app.MapHub<SignalRHub>("/signalrHub");
 app.Run();
 
 

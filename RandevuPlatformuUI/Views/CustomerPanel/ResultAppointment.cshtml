@@ -1,93 +1,137 @@
+@using RandevuPlatformuUI.Dto.Appointment
+@model CustomerAppointmentResultDto
 @{
     Layout = "_PublicLayout";
-    ViewData["Title"] = "Randevunuz · Kuaför Ayşe";
+    ViewData["Title"] = "Randevunuz · " + Model.Busines;
+
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var slug = ViewContext.RouteData.Values["url_adi"]?.ToString();
+    var fresh = ViewBag.Fresh == true;                       // formdan yeni gelindi mi (controller: ViewBag.Fresh)
+
+    var start = Model.StartAt;                               // API işletmenin yerel saatinde gönderiyor
+    var end = start.AddMinutes(Model.Minutes);               // EndAt tampon süreyi de içerdiği için bitişi süreden hesapla
+    var dateText = start.ToString("dddd, d MMMM", tr);       // "Çarşamba, 11 Kasım"
+    var timeText = start.ToString("HH:mm") + "–" + end.ToString("HH:mm");
+
+    // Durum: 2 = İptal. Diğerlerinde iptal süresi dolmuş mu bakılır.
+    // İstanbul saatine göre "şimdi"; API'ye CanCancel eklersen aşağıdaki satır yerine onu kullan.
+    var nowLocal = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Europe/Istanbul");
+    var cancelled = (int)Model.Status == 2;
+    var canCancel = !cancelled && nowLocal < Model.LastCanceledDate;
+    var state = cancelled ? "cancelled" : canCancel ? "active" : "late";
+
+    var mapsUrl = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(Model.Adress ?? Model.Busines ?? "");
+
+    // Takvime ekle: Google Takvim bağlantısı (ek sunucu kodu gerekmez)
+    var calendarUrl = "https://calendar.google.com/calendar/render?action=TEMPLATE"
+        + "&text=" + Uri.EscapeDataString($"{Model.Service} · {Model.Busines}")
+        + "&dates=" + start.ToString("yyyyMMdd'T'HHmmss") + "/" + end.ToString("yyyyMMdd'T'HHmmss")
+        + "&ctz=Europe/Istanbul"
+        + "&details=" + Uri.EscapeDataString($"Çalışan: {Model.Staff}")
+        + "&location=" + Uri.EscapeDataString(Model.Adress ?? "");
+
+    //var phoneDigits = new string((Model.BusinessPhone ?? "").Where(char.IsDigit).ToArray());
 }
 @*
     Randevu sonucu ve iptal: /{url-adi}/randevu/{CancelToken}
-    Sayfada 3 durum var, her seferinde yalnızca biri gösterilir:
-      A) Randevu aktif, iptal edilebilir
-      B) Randevu aktif ama iptal için son saat geçti (buton pasif, işletme telefonu görünür)
-      C) Randevu iptal edildi
-    Üstteki "Randevunuz alındı" kutusu yalnızca randevu formundan yeni gelindiğinde gösterilir.
-    Tüm bilgiler örnek veridir.
+    Durum, .rs-stage üzerindeki data-state ile seçilir; CSS yalnızca o duruma ait parçaları gösterir:
+      active    → Takvime ekle, Yol tarifi, iptal bağlantısı
+      late      → Takvime ekle, Yol tarifi, "süre doldu, işletmeyi arayın" kutusu
+      cancelled → kart sönük + İPTAL damgası, "Yeni randevu al"
+    is-fresh sınıfı varsa kart güne iner ve damga basılır; e-postadaki bağlantıdan gelinince animasyon olmaz.
 *@
 
-<div class="lg:grid lg:min-h-dvh lg:grid-cols-[400px_1fr]">
+<main class="rs-main">
+    <section class="rs-stage@(fresh ? " is-fresh" : "")" data-state="@state">
 
-<aside class="bg-night text-white lg:sticky lg:top-0 lg:h-dvh">
-    <partial name="_BusinessTitle" />
-</aside>
-
-<main class="mx-auto w-full max-w-xl px-4 pt-6 lg:pt-14">
-
-    <!-- Randevu formundan yeni gelindiyse -->
-    <div class="mb-4 flex items-start gap-3 rounded-2xl bg-accent p-4">
-        <span class="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-accent">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-        </span>
-        <div>
-            <p class="font-bold">Randevunuz alındı.</p>
-            <p class="mt-0.5 text-sm text-ink/75">Onay e-postasını ornek@mail.com adresine gönderdik. Bu sayfanın bağlantısı e-postada da var.</p>
-        </div>
-    </div>
-
-    <!-- ===== Randevu özeti ===== -->
-    <section class="sheet overflow-hidden">
-        <div class="bg-night px-5 py-5 text-white">
-            <p class="status text-accent">Onaylandı</p>
-            <p class="num mt-2 text-[34px] leading-none">Çarşamba, 11 Kasım</p>
-            <p class="num mt-1 text-[34px] leading-none text-accent">13:00–13:45</p>
-        </div>
-        <dl class="divide-y divide-line">
-            <div class="flex gap-4 px-5 py-3.5"><dt class="w-20 shrink-0 text-sm text-muted">Hizmet</dt><dd class="font-semibold">Saç kesimi, 45 dk</dd></div>
-            <div class="flex gap-4 px-5 py-3.5"><dt class="w-20 shrink-0 text-sm text-muted">Çalışan</dt><dd class="font-semibold">Ayşe Yılmaz</dd></div>
-            <div class="flex gap-4 px-5 py-3.5"><dt class="w-20 shrink-0 text-sm text-muted">Adres</dt><dd>Caferağa Mah. Moda Cad. No: 12, Kadıköy, İstanbul</dd></div>
-        </dl>
-    </section>
-
-    <!-- ===== A) İptal edilebilir ===== -->
-    <div class="mt-4 grid gap-2 sm:grid-cols-2">
-        <a href="/kuafor-ayse/randevu/ORNEK-TOKEN/takvim.ics" class="btn btn-dark h-12" download>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4" /></svg>
-            Takvime ekle
-        </a>
-        <button type="button" class="btn btn-danger h-12" data-open="cancelDialog">Randevuyu iptal et</button>
-    </div>
-    <p class="mt-3 px-1 text-sm text-muted">Randevunuzu en geç 11 Kasım 10:00’a kadar iptal edebilirsiniz.</p>
-
-    <!-- ===== B) İptal için son saat geçti (A yerine gösterilir) ===== -->
-    <div class="mt-4 hidden" id="stateDeadlinePassed">
-        <div class="grid gap-2 sm:grid-cols-2">
-            <a href="/kuafor-ayse/randevu/ORNEK-TOKEN/takvim.ics" class="btn btn-dark h-12" download>Takvime ekle</a>
-            <button type="button" class="btn btn-danger h-12" disabled>Randevuyu iptal et</button>
-        </div>
-        <div class="note-info mt-3">
-            <p class="font-semibold">Online iptal süresi doldu.</p>
-            <p class="mt-0.5 text-sm text-muted">Randevunuzu değiştirmek ya da iptal etmek için işletmeyi arayın.</p>
-            <a href="tel:02125556677" class="btn btn-light btn-sm mt-3">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
-                <span class="tabular-nums">0212 555 66 77</span>
-            </a>
-        </div>
-    </div>
-
-    <!-- ===== C) İptal edildi (özet ve butonlar yerine gösterilir) ===== -->
-    <section class="hidden" id="stateCancelled">
-        <div class="sheet overflow-hidden">
-            <div class="bg-field px-5 py-5">
-                <p class="status status-cancelled">İptal edildi</p>
-                <p class="num mt-2 text-[34px] leading-none text-muted line-through decoration-2">Çarşamba, 11 Kasım</p>
-                <p class="num mt-1 text-[34px] leading-none text-muted line-through decoration-2">13:00–13:45</p>
+        <!-- Sol: günün bir parçası. Gri bloklar süs; müşterinin kartı yerine iner -->
+        <div class="rs-day" aria-hidden="true">
+            <div class="rs-hours">
+                <span>@start.AddHours(-1).ToString("HH:00")</span>
+                <span>@start.ToString("HH:00")</span>
+                <span>@start.AddHours(1).ToString("HH:00")</span>
+                <span>@start.AddHours(2).ToString("HH:00")</span>
             </div>
-            <div class="px-5 py-4">
-                <p class="font-semibold">Randevunuz iptal edildi.</p>
-                <p class="mt-0.5 text-sm text-muted">İptal onayını e-posta adresinize gönderdik. Hatırlatma e-postası gelmeyecek.</p>
+            <div class="rs-slots">
+                <span class="rs-busy" style="height:34px"></span>
+                <span class="rs-busy" style="height:24px; width:70%"></span>
+                <div class="rs-ticket">
+                    <span class="rs-avatar" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4" /></svg>
+                    </span>
+                    <span class="rs-ticket-text">
+                        <span class="num rs-ticket-time">@start.ToString("HH:mm")</span>
+                        <span class="rs-ticket-sub">@Model.Service, @Model.Minutes dk</span>
+                    </span>
+                    <span class="rs-stamp rs-stamp-ok">AYRILDI</span>
+                    <span class="rs-stamp rs-stamp-cancel">İPTAL</span>
+                </div>
+                <span class="rs-busy" style="height:28px; width:85%"></span>
+                <span class="rs-busy" style="height:34px"></span>
             </div>
         </div>
-        <a href="/kuafor-ayse" class="btn btn-dark mt-4 h-12 w-full">Yeni randevu al</a>
+
+        <!-- Sağ: bilgi ve işlemler -->
+        <div class="rs-info">
+            <p class="rs-biz">@Model.Busines</p>
+            <h1 class="num rs-title">
+                <span class="rs-when-active">Randevunuz <em>oluşturuldu.</em></span>
+                <span class="rs-when-cancelled">Randevunuz iptal edildi.</span>
+            </h1>
+            <p class="rs-date"><span class="num">@dateText</span> <span class="rs-dot">·</span> <span class="num">@timeText</span></p>
+
+            <dl class="rs-meta">
+                <div><dt>Hizmet</dt><dd>@Model.Service, @Model.Minutes dk</dd></div>
+                <div><dt>Çalışan</dt><dd>@Model.Staff</dd></div>
+                @if (!string.IsNullOrWhiteSpace(Model.Adress))
+                {
+                    <div><dt>Adres</dt><dd>@Model.Adress</dd></div>
+                }
+            </dl>
+
+            @if (!string.IsNullOrWhiteSpace(Model.CustomerEmail))
+            {
+                <p class="rs-mail rs-only-fresh">Onay e-postasını <b>@Model.CustomerEmail</b> adresine gönderdik. Bu sayfanın bağlantısı e-postada da var.</p>
+            }
+            <p class="rs-mail rs-when-cancelled">İptal onayını e-posta adresinize gönderdik. İyi günler dileriz.</p>
+
+            <!-- active + late -->
+            <div class="rs-actions rs-when-active">
+                <a href="@calendarUrl" class="rs-btn rs-btn-accent" target="_blank" rel="noopener">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4" /></svg>
+                    Takvime ekle
+                </a>
+                <a href="@mapsUrl" class="rs-btn rs-btn-ghost" target="_blank" rel="noopener">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
+                    Yol tarifi
+                </a>
+            </div>
+
+            <!-- active -->
+            <p class="rs-note rs-when-open">
+                İptal için son saat: <b>@Model.LastCanceledDate.ToString("d MMMM HH:mm", tr)</b> ·
+                <button type="button" class="rs-cancel" data-open="cancelDialog">Randevuyu iptal et</button>
+            </p>
+
+            <!-- late -->
+            @*<div class="rs-late rs-when-late">
+                <p><b>Online iptal süresi doldu.</b> Değiştirmek ya da iptal etmek için işletmeyi arayın.</p>
+                @if (phoneDigits.Length > 0)
+                {
+                    <a href="tel:@phoneDigits" class="rs-btn rs-btn-ghost rs-btn-sm">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
+                        <span class="tabular-nums">Business Phone</span>
+                    </a>
+                }
+            </div>*@
+
+            <!-- cancelled -->
+            <div class="rs-actions rs-when-cancelled">
+                <a href="/@slug" class="rs-btn rs-btn-accent">Yeni randevu al</a>
+            </div>
+        </div>
     </section>
 </main>
-</div>
 
 <!-- İptal onayı -->
 <dialog id="cancelDialog" class="modal" aria-labelledby="cancelTitle">
@@ -95,7 +139,8 @@
         <div class="modal-body">
             <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-line sm:hidden"></div>
             <h2 id="cancelTitle" class="text-2xl font-bold tracking-tight">Randevunuz iptal edilsin mi?</h2>
-            <p class="mt-2 text-muted">Çarşamba, 11 Kasım 13:00’teki saç kesimi randevunuz iptal edilecek. Bu işlem geri alınamaz, saat başka bir müşteriye açılır.</p>
+            <p class="mt-2 text-muted">@dateText, saat @start.ToString("HH:mm") için alınan @Model.Service randevunuz iptal edilecek. Bu işlem geri alınamaz, saat başka bir müşteriye açılır.</p>
+            <p id="cancelError" class="field-error mt-3" role="alert" hidden></p>
         </div>
         <div class="modal-foot grid grid-cols-2">
             <button type="button" class="btn btn-light h-12" data-close>Vazgeç</button>
@@ -103,3 +148,34 @@
         </div>
     </form>
 </dialog>
+@section Scripts{
+<script>
+    const cancelForm=document.querySelector('#cancelDialog form');
+    const cancelError=document.getElementById("cancelError");
+
+   cancelForm.addEventListener('submit',function (e){
+        e.preventDefault();
+        cancelledAppointment();
+    });
+
+
+    async function cancelledAppointment(url_adi,CancelToken) {
+        try {
+            const response = await fetch(location.pathname + '/iptal', { method: 'POST' });
+            if (!response.ok) {
+                const text = await response.text();
+                console.log('İptal edilemedi:', response.status, text);
+                let message = 'Randevu iptal edilemedi.';
+                try { message = JSON.parse(text).message || message; }
+                catch { if (text && text.length < 200) message = text; }
+                cancelError.showActionError(message);
+                return;
+            }
+            location.href = location.pathname;
+        } catch (e) {
+            console.error(e);
+            cancelError.showActionError('Sunucuya ulaşılamadı.');
+        }        
+    }
+</script>    
+}

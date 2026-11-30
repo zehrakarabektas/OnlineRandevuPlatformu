@@ -9,6 +9,7 @@ namespace RandevuPlatformuAPI.Dto.EmailLogsDto
     public class CreateEmailLogsDto
     {
         public int AppointmentId{get;set;}
+        public Appointment Appointment{get;set;}
         public EmailLogType Type{get;set;}
         public string? ToEmail{get;set;}
         public DateTime ScheduleAt{get;set;}

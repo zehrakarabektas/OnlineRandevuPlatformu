@@ -57,25 +57,118 @@ namespace RandevuPlatformuAPI.Templates
             return (subject, body);
         }
 
-        public static (string Subject, string Body) AppointmentCanceled(string businessName, string cancelToken)
-        {
-            string subject = $"{businessName} - Randevunuz iptal edildi";
-
-            string body = Layout(
-                "Randevu İptali",
-                $"{E(businessName)} işletmesinden oluşturduğunuz <b>{E(cancelToken)}</b> numaralı randevunuz iptal edilmiştir.");
-
-            return (subject, body);
-        }
+      public static (string Subject, string Body) AppointmentCanceled(Appointment appointment, string bookingUrl)
+      {
+        // 1) Randevudan bilgileri al
+        string businessName = appointment.Business.Name;
+        string? serviceName = appointment.Service?.Name;
+        string? staffName   = appointment.Staff?.FullName;
+        DateTime startAt = appointment.StartAt.ToLocal(appointment.Business.TimeZone);
+    
+        string dayNum     = startAt.Day.ToString();
+        string monthShort = startAt.ToString("MMM").ToUpper();
+        string weekday    = startAt.ToString("dddd");
+        string time       = startAt.ToString("HH:mm");
+    
+        // 3) Konu satırı
+        string subject = $"{businessName} - Randevunuz iptal edildi";
+    
+        // 4) Detay satırları
+        string details = "";
+        if (!string.IsNullOrWhiteSpace(serviceName)) details += DetailRow("Hizmet", serviceName);
+        if (!string.IsNullOrWhiteSpace(staffName))   details += DetailRow("Çalışan", staffName);
+      
+          // 5) Mailin HTML'i
+        string body = $@"
+        <html>
+        <body style='margin:0; padding:0; background:#f3efe4; font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;'>
+          <table width='100%' cellpadding='0' cellspacing='0' style='background:#f3efe4; padding:32px 12px;'>
+            <tr><td align='center'>
+              <table width='560' cellpadding='0' cellspacing='0' style='max-width:560px; width:100%; background:#ffffff; border-radius:16px; overflow:hidden;'>
+        
+                <tr>
+                  <td style='background:#0e0e10; padding:28px 32px 24px 32px;'>
+                    <span style='display:inline-block; background:#3f3f46; color:#e4e4e7; font-size:11px; font-weight:bold; letter-spacing:1.5px; padding:5px 10px; border-radius:999px;'>İPTAL</span>
+                    <div style='color:#ffffff; font-size:24px; font-weight:bold; line-height:30px; margin-top:14px;'>Randevunuz iptal edildi</div>
+                    <div style='color:#a1a1aa; font-size:15px; margin-top:4px;'>{E(businessName)}</div>
+                  </td>
+                </tr>
+        
+                <tr>
+                  <td style='background:#0e0e10; padding:0 32px 28px 32px;'>
+                    <table width='100%' cellpadding='0' cellspacing='0' style='background:#ffffff; border-radius:12px;'>
+                      <tr>
+                        <td width='96' style='background:#e4e4e7; border-radius:12px 0 0 12px; padding:16px 0; text-align:center;'>
+                          <div style='color:#71717a; font-size:34px; font-weight:bold; line-height:36px; text-decoration:line-through;'>{E(dayNum)}</div>
+                          <div style='color:#71717a; font-size:11px; font-weight:bold; letter-spacing:2px; margin-top:4px;'>{E(monthShort)}</div>
+                        </td>
+                        <td width='1' style='border-left:2px dashed #e4e4e7;'></td>
+                        <td style='padding:16px 20px;'>
+                          <div style='color:#a1a1aa; font-size:13px;'>{E(weekday)}</div>
+                          <div style='color:#a1a1aa; font-size:30px; font-weight:bold; line-height:36px; text-decoration:line-through;'>{E(time)}</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+        
+                <tr>
+                  <td style='padding:28px 32px 8px 32px; color:#3f3f46; font-size:15px; line-height:22px;'>
+                    Merhaba,<br/>
+                    Aşağıdaki randevunuz iptal edilmiştir. Bu saat artık sizin için ayrılmış değil.
+                  </td>
+                </tr>
+        
+                <tr>
+                  <td style='padding:8px 32px;'>
+                    <table cellpadding='0' cellspacing='0' style='width:100%; font-size:14px;'>
+                      {details}
+                    </table>
+                  </td>
+                </tr>
+        
+                <tr>
+                  <td style='padding:24px 32px; text-align:center;'>
+                    <a href='{bookingUrl}' style='display:inline-block; background:#0e0e10; color:#d9f99d; text-decoration:none;
+                       padding:14px 32px; border-radius:10px; font-weight:bold; font-size:15px;'>Yeni Randevu Al</a>
+                  </td>
+                </tr>
+        
+                <tr>
+                  <td style='padding:0 32px 28px 32px; color:#71717a; font-size:13px; line-height:20px; text-align:center;'>
+                    Bu iptali siz yapmadıysanız işletmeyle iletişime geçebilirsiniz.
+                  </td>
+                </tr>
+        
+                <tr>
+                  <td style='background:#f3efe4; padding:16px 32px; text-align:center; color:#a1a1aa; font-size:12px;'>
+                    Online Randevu Platformu<br/>Bu e-posta otomatik olarak gönderilmiştir, lütfen yanıtlamayınız.
+                  </td>
+                </tr>
+        
+              </table>
+            </td></tr>
+          </table>
+        </body>
+        </html>";
+      
+        return (subject, body);
+      }
         public static (string Subject, string Body) AppointmentReminder(Appointment appointment, string url)
         {
             // Bilgileri randevudan çek
             string businessName = appointment.Business.Name;
             string cancelToken = appointment.CancelToken.ToString();
-            DateTime startAt = appointment.StartAt;
+            DateTime startAt = appointment.StartAt.ToLocal(appointment.Business.TimeZone);
             string? serviceName = appointment.Service?.Name;
             string? staffName = appointment.Staff?.FullName;
             string? address = appointment.Business.Address;
+
+            string dayNum= startAt.Day.ToString();                 
+            string monthShort= startAt.ToString("MMM").ToUpper();  
+            string weekday=startAt.ToString("dddd");            
+            string time=startAt.ToString("HH:mm");
+
 
             string subject = $"Hatırlatma: {businessName} randevunuz {startAt.ToString("dd MMMM HH:mm")}";
 
@@ -86,78 +179,78 @@ namespace RandevuPlatformuAPI.Templates
             details += DetailRow("Randevu No", cancelToken);
 
             string body = $@"
-            <html>
-            <body style='margin:0; padding:0; background:#f4f4f5; font-family:Arial,Helvetica,sans-serif;'>
-              <table width='100%' cellpadding='0' cellspacing='0' style='background:#f4f4f5; padding:32px 12px;'>
-                <tr><td align='center'>
-                  <table width='560' cellpadding='0' cellspacing='0' style='max-width:560px; width:100%; background:#ffffff; border-radius:12px; overflow:hidden;'>
-            
-                    <tr>
-                      <td style='background:#430202; padding:28px 32px; text-align:center;'>
-                        <div style='color:#f3d9d9; font-size:12px; letter-spacing:2px; font-weight:bold;'>RANDEVUNUZ YAKLAŞIYOR</div>
-                        <div style='color:#ffffff; font-size:22px; font-weight:bold; margin-top:6px;'>{E(businessName)}</div>
-                      </td>
-                    </tr>
-            
-                    <tr>
-                      <td style='padding:28px 32px 8px 32px; color:#333333; font-size:15px; line-height:22px;'>
-                        Merhaba,<br/>
-                        Yaklaşan randevunuzu hatırlatmak isteriz. Detaylar aşağıda:
-                      </td>
-                    </tr>
-            
-                    <tr>
-                      <td style='padding:16px 32px;'>
-                        <table cellpadding='0' cellspacing='0' style='width:100%; background:#faf5f5; border:1px solid #ecdcdc; border-radius:10px;'>
-                          <tr>
-                            <td width='96' style='padding:16px; text-align:center;'>
-                              <div style='background:#430202; color:#ffffff; border-radius:8px; padding:10px 0;'>
-                                <div style='font-size:30px; font-weight:bold; line-height:32px;'>gun</div>
-                                <div style='font-size:11px; letter-spacing:1px;'>ay</div>
-                              </div>
-                            </td>
-                            <td style='padding:16px 16px 16px 0;'>
-                              <div style='color:#888888; font-size:13px;'>haftaGunu</div>
-                              <div style='color:#430202; font-size:28px; font-weight:bold;'>saat</div>
-                            </td>
-                          </tr>
-                        </table>
-                      </td>
-                    </tr>
-            
-                    <tr>
-                      <td style='padding:8px 32px;'>
-                        <table cellpadding='0' cellspacing='0' style='width:100%; font-size:14px;'>
-                          {details}
-                        </table>
-                      </td>
-                    </tr>
-            
-                    <tr>
-                      <td style='padding:24px 32px; text-align:center;'>
-                        <a href='{url}' style='display:inline-block; background:#430202; color:#ffffff; text-decoration:none;
-                           padding:14px 32px; border-radius:8px; font-weight:bold; font-size:15px;'>Randevumu Görüntüle</a>
-                      </td>
-                    </tr>
-            
-                    <tr>
-                      <td style='padding:0 32px 28px 32px; color:#777777; font-size:13px; line-height:20px; text-align:center;'>
-                        İptal veya değişiklik yapmak isterseniz randevu numaranızla web sitemiz üzerinden işlem yapabilirsiniz.
-                      </td>
-                    </tr>
-            
-                    <tr>
-                      <td style='background:#fafafa; border-top:1px solid #eeeeee; padding:16px 32px; text-align:center; color:#aaaaaa; font-size:12px;'>
-                        Online Randevu Platformu<br/>Bu e-posta otomatik olarak gönderilmiştir, lütfen yanıtlamayınız.
-                      </td>
-                    </tr>
-            
-                  </table>
-                </td></tr>
-              </table>
-            </body>
-            </html>";
-            
+              <html>
+              <body style='margin:0; padding:0; background:#f3efe4; font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;'>
+                <table width='100%' cellpadding='0' cellspacing='0' style='background:#f3efe4; padding:32px 12px;'>
+                  <tr><td align='center'>
+                    <table width='560' cellpadding='0' cellspacing='0' style='max-width:560px; width:100%; background:#ffffff; border-radius:16px; overflow:hidden;'>
+              
+                      <tr>
+                        <td style='background:#0e0e10; padding:28px 32px 24px 32px;'>
+                          <span style='display:inline-block; background:#d9f99d; color:#0e0e10; font-size:11px; font-weight:bold; letter-spacing:1.5px; padding:5px 10px; border-radius:999px;'>HATIRLATMA</span>
+                          <div style='color:#ffffff; font-size:24px; font-weight:bold; line-height:30px; margin-top:14px;'>Randevunuz yaklaşıyor</div>
+                          <div style='color:#a1a1aa; font-size:15px; margin-top:4px;'>{E(businessName)}</div>
+                        </td>
+                      </tr>
+              
+                      <tr>
+                        <td style='background:#0e0e10; padding:0 32px 28px 32px;'>
+                          <table width='100%' cellpadding='0' cellspacing='0' style='background:#ffffff; border-radius:12px;'>
+                            <tr>
+                              <td width='96' style='background:#d9f99d; border-radius:12px 0 0 12px; padding:16px 0; text-align:center;'>
+                                <div style='color:#0e0e10; font-size:34px; font-weight:bold; line-height:36px;'>{E(dayNum)}</div>
+                                <div style='color:#0e0e10; font-size:11px; font-weight:bold; letter-spacing:2px; margin-top:4px;'>{E(monthShort)}</div>
+                              </td>
+                              <td width='1' style='border-left:2px dashed #e4e4e7;'></td>
+                              <td style='padding:16px 20px;'>
+                                <div style='color:#71717a; font-size:13px;'>{E(weekday)}</div>
+                                <div style='color:#0e0e10; font-size:30px; font-weight:bold; line-height:36px;'>{E(time)}</div>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+              
+                      <tr>
+                        <td style='padding:28px 32px 8px 32px; color:#3f3f46; font-size:15px; line-height:22px;'>
+                          Merhaba,<br/>
+                          Yaklaşan randevunuzu hatırlatmak isteriz. Detaylar aşağıda:
+                        </td>
+                      </tr>
+              
+                      <tr>
+                        <td style='padding:8px 32px;'>
+                          <table cellpadding='0' cellspacing='0' style='width:100%; font-size:14px;'>
+                            {details}
+                          </table>
+                        </td>
+                      </tr>
+              
+                      <tr>
+                        <td style='padding:24px 32px; text-align:center;'>
+                          <a href='{url}/randevu/' style='display:inline-block; background:#0e0e10; color:#d9f99d; text-decoration:none;
+                             padding:14px 32px; border-radius:10px; font-weight:bold; font-size:15px;'>Randevumu Görüntüle</a>
+                        </td>
+                      </tr>
+              
+                      <tr>
+                        <td style='padding:0 32px 28px 32px; color:#71717a; font-size:13px; line-height:20px; text-align:center;'>
+                          Gelemeyecekseniz yukarıdaki butondan randevunuzu iptal edebilirsiniz.
+                        </td>
+                      </tr>
+              
+                      <tr>
+                        <td style='background:#f3efe4; padding:16px 32px; text-align:center; color:#a1a1aa; font-size:12px;'>
+                          Online Randevu Platformu<br/>Bu e-posta otomatik olarak gönderilmiştir, lütfen yanıtlamayınız.
+                        </td>
+                      </tr>
+              
+                    </table>
+                  </td></tr>
+                </table>
+              </body>
+              </html>";
+                          
             return (subject, body);
         }
     }
