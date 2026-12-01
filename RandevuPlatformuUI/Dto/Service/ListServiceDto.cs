@@ -11,6 +11,7 @@ namespace RandevuPlatformuUI.Dto.Service
         public int DurationMinutes{get;set;}
         public decimal Price {get;set;}
         public int totalStaff{get;set;}
+        public string? Description {get;set;}
 
     }
 }

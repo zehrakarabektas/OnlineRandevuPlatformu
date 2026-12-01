@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using RandevuPlatformuAPI.Data;
+using RandevuPlatformuAPI.Dto;
 using RandevuPlatformuAPI.Dto.ServicesDto;
 using RandevuPlatformuAPI.Dto.StaffDto;
 using RandevuPlatformuAPI.Entities;
@@ -35,7 +36,7 @@ namespace RandevuPlatformuAPI.Services
                 DurationMinutes=createServiceDto.DurationMinutes,
                 BufferMinutes=createServiceDto.BufferMinutes,
                 Price=createServiceDto.Price,
-                StaffServices= createServiceDto.StaffIds.Select(staffId=> new StaffService{StaffId=staffId}).ToList()
+                StaffServices= createServiceDto.StaffServices.Select(staffServiceDto => new StaffService{StaffId=staffServiceDto.StaffId,Price=staffServiceDto.Price}).ToList()
 
             };
             await _context.Services.AddAsync(service);
@@ -101,8 +102,12 @@ namespace RandevuPlatformuAPI.Services
                     DurationMinutes=service.DurationMinutes,
                     BufferMinutes=service.BufferMinutes,
                     Price=service.Price,
-                    StaffIds=service.StaffServices.Where(x=>x.Staff.IsActive)
-                        .Select(x=>x.StaffId).ToList(),
+                    //StaffIds=service.StaffServices.Where(x=>x.Staff.IsActive).Select(x=>x.StaffId).ToList(),
+                    StaffServices=service.StaffServices.Select(x=>new StaffServiceDto
+                    {
+                        StaffId=x.StaffId,
+                        Price=x.Price
+                    }).ToList(),
                     IsActive=service.IsActive
                 };
             }
@@ -120,27 +125,23 @@ namespace RandevuPlatformuAPI.Services
             }
 
             _context.Entry(service).CurrentValues.SetValues(updateServiceDto);
-            /*service.Name=updateServiceDto.Name??service.Name;
-            service.Description=updateServiceDto.Description ?? service.Description;
-            service.DurationMinutes=updateServiceDto.DurationMinutes?? service.DurationMinutes;
-            service.BufferMinutes=updateServiceDto.BufferMinutes?? service.BufferMinutes;
-            service.Price=updateServiceDto.Price?? service.Price;*/
-            //staffservice tablo güncellenmesi eklencek
-            updateServiceDto.StaffIds??= new List<int>();
-            var deleteStaffs= service.StaffServices.Where(x=> !updateServiceDto.StaffIds.Contains(x.StaffId)).ToList();
+            updateServiceDto.StaffServices??= new List<StaffServiceDto>();
+            var deleteStaffs= service.StaffServices.Where(x=> !updateServiceDto.StaffServices.Select(s=>s.StaffId).Contains(x.StaffId)).ToList();
             foreach(var d in deleteStaffs)
                 _context.StaffServices.Remove(d);
         
-            foreach(var s in updateServiceDto.StaffIds)
+            foreach(var ss in updateServiceDto.StaffServices)
             {
-                if (service.StaffServices.Any(x=>x.StaffId==s))
-                    continue;
+                var serviceStaff=service.StaffServices.FirstOrDefault(x=>x.StaffId==ss.StaffId);
+                if (serviceStaff != null)
+                      serviceStaff.Price=ss.Price ?? null;
                 else
                 {
                     var stafServices= new StaffService
                     {
-                        StaffId=s,
-                        ServiceId=service.Id
+                        StaffId=ss.StaffId,
+                        ServiceId=service.Id,
+                        Price=ss.Price ?? null
                     };
                     await _context.StaffServices.AddAsync(stafServices);
                 }

@@ -7,11 +7,10 @@ namespace RandevuPlatformuUI.Dto.Staff
 {
     public class StaffServiceDto
     {
-
-        public int Id{get;set;}
-        public string? FullName{get;set;}
-        public string? Title{get;set;}
-        public string? Color{get;set;}
+        public int ServiceId{get;set;}
+        public int StaffId{get;set;}
+        public decimal? Price{get;set;}
 
     }
+
 }

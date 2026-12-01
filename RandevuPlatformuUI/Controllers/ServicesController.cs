@@ -29,7 +29,7 @@ namespace RandevuPlatformuUI.Controllers
         }
         
         [HttpGet("/panel/hizmetler")]
-        [Authorize(Roles ="manager")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> PanelServices()
         {
             var client= _httpClientFactory.CreateClient("RandevuApi");
@@ -63,6 +63,8 @@ namespace RandevuPlatformuUI.Controllers
                 return RedirectToAction("PanelServices");
             }
             // fetch ile yapılıp modal kapanmadan yapılmaya calıscam
+            var error = await response.Content.ReadAsStringAsync();
+            Console.WriteLine("API HATASI: " + error);
             TempData["Error"] = "Hizmet kaydedilemedi, lütfen tekrar deneyin.";
             return RedirectToAction("PanelServices");
         }

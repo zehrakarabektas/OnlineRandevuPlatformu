@@ -14,7 +14,7 @@ using RandevuPlatformuUI.Models.StaffViewModel;
 namespace RandevuPlatformuUI.Controllers
 {
     [Route("[controller]")]
-    [Authorize(Roles ="manager")]
+    [Authorize]
     public class StaffController : Controller
     {
         private readonly ILogger<StaffController> _logger;
@@ -27,6 +27,7 @@ namespace RandevuPlatformuUI.Controllers
         }
 
         [HttpGet("/panel/calisanlar")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> PanelStaff()
         {
             var client =_httpClientFactory.CreateClient("RandevuApi");
@@ -39,6 +40,7 @@ namespace RandevuPlatformuUI.Controllers
             return View(staff);
         }
         [HttpGet("/panel/calisanlar/calisan/detail")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> PanelStaffEskidetay(int staffId)
         {
             var client = _httpClientFactory.CreateClient("RandevuApi");
@@ -52,6 +54,7 @@ namespace RandevuPlatformuUI.Controllers
             return View(staff);
         }
         [HttpGet("/panel/calisanlar/calisan/detay")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> PanelStaffDetail(int staffId)
         {
             var client = _httpClientFactory.CreateClient("RandevuApi");
@@ -82,6 +85,7 @@ namespace RandevuPlatformuUI.Controllers
             
         }
         [HttpPost("/panel/calisanlar/durum")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> StaffStatus(int staffId)
         {
             var client=_httpClientFactory.CreateClient("RandevuApi");
@@ -93,6 +97,7 @@ namespace RandevuPlatformuUI.Controllers
             return RedirectToAction("PanelStaff");
         }
         [HttpPost("/panel/calisanlar/calisanekle")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> CreateStaff(CreateStaffDto createStaff)
         {
             var client =_httpClientFactory.CreateClient("RandevuApi");
@@ -104,6 +109,7 @@ namespace RandevuPlatformuUI.Controllers
             return RedirectToAction("PanelStaff");
         }
         [HttpGet("/panel/calisanlar/calisan")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> GetStaffById(int staffId)
         {
             var client = _httpClientFactory.CreateClient("RandevuApi");
@@ -117,6 +123,7 @@ namespace RandevuPlatformuUI.Controllers
             return Json(staff);
         }
         [HttpPost("/panel/calisanlar/calisan/guncelle")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> UpdateStaff(UpdateStaffDto updateStaff)
         {
             var client=_httpClientFactory.CreateClient("RandevuApi");
@@ -124,13 +131,16 @@ namespace RandevuPlatformuUI.Controllers
             return RedirectToAction("PanelStaff");
         }
         [HttpPost("/panel/calisanlar/calisan/detay/calismasaatleri/düzenle")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> UpdateWorkingHours(int staffId,[Bind(Prefix = "WorkingHoursDtos")] List<UpdateWorkingHoursDto> updateWorkingHours)
         {
             var client= _httpClientFactory.CreateClient("RandevuApi");
             await client.PutAsJsonAsync("/panel/calisan/calismasaatleri/guncelle",updateWorkingHours);
             return Redirect($"/panel/calisanlar/calisan/detay?staffId={staffId}");
         }
+
         [HttpPost("/panel/calisanlar/calisan/izin")]
+        [Authorize(Roles ="1,2")]
         public async Task<IActionResult> AddTimeOffs(UpdateTimeOffsDto timeOffs)
         {
             var client=_httpClientFactory.CreateClient("RandevuApi");
@@ -142,6 +152,23 @@ namespace RandevuPlatformuUI.Controllers
                 ContentType = "application/json",
                 StatusCode = (int)response.StatusCode
             };
+        }
+        [HttpPatch("/calisan/izin/durumguncelle")]
+        public async Task<IActionResult> UpdateTimeOffStatus(UpdateTimeOffStatusDto updateTimeOffStatusDto)
+        {
+            var client=_httpClientFactory.CreateClient("RandevuApi");
+            var response=await client.PatchAsJsonAsync("/calisan/izin/durumguncelle",updateTimeOffStatusDto);
+            if (!response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync();
+                return new ContentResult
+                {
+                    StatusCode = (int)response.StatusCode,
+                    Content = string.IsNullOrWhiteSpace(body) ? "İzin durumu güncellenemedi." : body,
+                    ContentType = "text/plain; charset=utf-8"
+                };
+            }
+            return Ok("İzin durumu güncellendi.");
         }
 
 

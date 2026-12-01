@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using RandevuPlatformuAPI.Data;
+using RandevuPlatformuAPI.Entities;
 
 namespace RandevuPlatformuAPI.Services.Availability.AvailabilityRules
 {
@@ -19,7 +20,7 @@ namespace RandevuPlatformuAPI.Services.Availability.AvailabilityRules
         public async Task<AvailabilityResult> ControleAsync(AvailabilityContext availabilityContext)
         {
             var rule= _context.TimeOffs.Where(x=>x.StaffId==availabilityContext.StaffId && x.StartAt<availabilityContext.EndAt 
-                && x.EndAt>availabilityContext.StartAt);
+                && x.EndAt>availabilityContext.StartAt && x.Status==TimeOffStatus.approved); // yeni ekledim statusu sorun cıkarsa burda unutma
 
             if (availabilityContext.TimeOffId != null)
             {
