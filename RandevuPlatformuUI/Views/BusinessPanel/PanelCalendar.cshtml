@@ -105,7 +105,7 @@
     // - Randevu StartAt/EndAt işletmenin YEREL saatinde (UTC ise çevrilmesi gerekir)
     // - WorkingHours.StartTime/EndTime TimeSpan (TimeOnly ise .ToTimeSpan() ekle)
     // - WorkingHours.DayOfWeek: Pazar = 0, Pazartesi = 1 ... (System.DayOfWeek ile aynı)
-    const int CancelledStatus = 4;            // İptal durumunun sayısal değeri
+    const int CancelledStatus = 2;            // İptal durumunun sayısal değeri (1 Onaylandı, 2 İptal, 3 Tamamlandı, 4 Gelmedi)
     var slotMinutes = Model.Business?.SlotMinutes ?? 30;
     var timeZone = Model.Business?.TimeZone ?? "Europe/Istanbul";
     // =====================================================================================
@@ -113,50 +113,12 @@
     var tr = new CultureInfo("tr-TR");
     var now = Cal.NowIn(timeZone);
     var today = now.Date;
-    var date = today;                         // Tarih gezinme eklenince buradan gelecek
+    var date = today;                         // Sayfa bugünle açılır; diğer günlere calendar.js geçer
     var step = slotMinutes > 0 ? slotMinutes / 60.0 : 0.5;
 
     var staffList = Model.Staff ?? new List<GetStaffCalendarDto>();
     var appointments = Model.Appointment ?? new List<BusinessAppointmentDto>();
-
-    // Bir çalışanın verilen gündeki açık (çalışılan) aralıkları
-    List<(double Start, double End)> OpenOf(GetStaffCalendarDto s, DateTime d) =>
-        s.WorkingHours
-            .Where(w => (int)w.DayOfWeek == (int)d.DayOfWeek)
-            .Select(w => (w.StartTime.ToTimeSpan().TotalHours,
-                w.EndTime.ToTimeSpan().TotalHours)).ToList();
-
-    List<BusinessAppointmentDto> ApptsOn(DateTime d) =>
-        appointments.Where(a => a.StartAt.Date == d.Date).OrderBy(a => a.StartAt).ToList();
-
-    // ---- Günlük görünüm sınırları: o günün çalışma saatleri + randevular ----
-    var daySpans = staffList.SelectMany(s => OpenOf(s, date))
-        .Concat(ApptsOn(date).Select(a => (Cal.HoursOn(a.StartAt, date), Cal.HoursOn(a.EndAt, date))));
-    var (dayStart, dayEnd) = Cal.Range(daySpans);
-
-    // ---- Haftalık görünüm: Pazartesi'den başlayan 7 gün ----
-    var weekStart = Cal.StartOfWeek(date);
-    var weekDays = Enumerable.Range(0, 7).Select(i => weekStart.AddDays(i)).ToList();
-    var weekSpans = weekDays.SelectMany(d => staffList.SelectMany(s => OpenOf(s, d))
-        .Concat(ApptsOn(d).Select(a => (Cal.HoursOn(a.StartAt, d), Cal.HoursOn(a.EndAt, d)))));
-    var (weekStartHour, weekEndHour) = Cal.Range(weekSpans);
-
-    // Saat yüksekliği: kısa randevu varsa biraz büyür ama en fazla 80px (takvim devleşmesin).
-    int HourPx(IEnumerable<BusinessAppointmentDto> list)
-    {
-        var minMinutes = list
-            .Select(a => (a.EndAt - a.StartAt).TotalMinutes)
-            .Where(m => m > 0)
-            .DefaultIfEmpty(60)
-            .Min();
-        return (int)Math.Clamp(Math.Ceiling(24 * 60 / minMinutes), 64, 80);
-    }
-    var dayHourPx = HourPx(ApptsOn(date));
-
-    var nowHours = Cal.HoursOn(now, today);
-    var weekLabel = $"{weekStart.Day}–{weekStart.AddDays(6).ToString("d MMMM", tr)}";
-    var todayAttr = today.ToString("yyyy-MM-dd");
-    var nowAttr = now.ToString("HH:mm");
+    const string Iso = "yyyy-MM-dd'T'HH:mm:ss";
 
     // Modal için hizmetler: tüm çalışanların hizmetleri, tekrarsız.
     // Her hizmette onu veren çalışanların id'leri tutulur (data-staff).
@@ -167,77 +129,72 @@
         .OrderBy(x => x.Name)
         .ToList();
 
-    // Haftalık görünümün verisi. Çizimi calendar.js yapar:
-    // filtrede tek çalışan seçiliyse o kişinin haftası, birden fazlaysa doluluk haritası.
-    // Saatler ondalık (13.5 = 13:30); open/off listeleri gün sırasına göre (Pzt..Paz).
-    var weekJson = JsonSerializer.Serialize(new
+    // Takvimi calendar.js çizer (günlük ızgara + haftalık görünüm). Sayfadan gelenler:
+    //   staff.open : haftanın gününe göre mesai (0 = Pazar … 6 = Cumartesi), ondalık saat (13.5 = 13:30)
+    //   staff.offs : onaylı izinler [başlangıç, bitiş]  (TimeOffStatus 2 = Onaylandı)
+    //   appts      : sayfayla gelen günün randevuları. Başka gün/hafta lazım olunca getWeekAppointments ile istenir.
+    var calJson = JsonSerializer.Serialize(new
     {
-        start = weekStartHour,
-        end = weekEndHour,
-        now = weekDays.Contains(today) ? nowHours : (double?)null,
-        days = weekDays.Select(d => new
-        {
-            date = d.ToString("yyyy-MM-dd"),
-            name = tr.DateTimeFormat.AbbreviatedDayNames[(int)d.DayOfWeek],
-            day = d.Day,
-            today = d == today
-        }),
+        today = today.ToString("yyyy-MM-dd"),
+        date = date.ToString("yyyy-MM-dd"),
+        nowH = Cal.HoursOn(now, today),
+        nowText = now.ToString("HH:mm"),
+        step,
         staff = staffList.Select(s => new
         {
             id = s.Id,
             name = s.FullName,
             color = s.Color,
-            open = weekDays.Select(d => OpenOf(s, d).Select(r => new[] { r.Start, r.End })),
-            off = weekDays.Select(d => s.TimeOffs
-                .Select(t => Cal.ClipToDay(t.StartAt, t.EndAt, d, 0, 24))
-                .Where(x => x.HasValue)
-                .Select(x => new[] { x!.Value.Start, x.Value.End }))
+            open = Enumerable.Range(0, 7).ToDictionary(
+                i => i.ToString(),
+                i => s.WorkingHours
+                    .Where(w => (int)w.DayOfWeek == i)
+                    .Select(w => new[] { w.StartTime.ToTimeSpan().TotalHours, w.EndTime.ToTimeSpan().TotalHours })
+                    .OrderBy(x => x[0])
+                    .ToList()),
+            offs = s.TimeOffs.Where(t => (int)t.Status == 2)
+                .Select(t => new[] { t.StartAt.ToString(Iso), t.EndAt.ToString(Iso) })
         }),
-        appts = weekDays.SelectMany((d, i) => ApptsOn(d)
-            .Where(a => (int)a.Status != CancelledStatus)
-            .Select(a => new
-            {
-                id = a.Id,
-                day = i,
-                staffId = a.StaffId,
-                s = Cal.HoursOn(a.StartAt, d),
-                e = Cal.HoursOn(a.EndAt, d),
-                from = a.StartAt.ToString("HH:mm"),
-                to = a.EndAt.ToString("HH:mm"),
-                customer = a.Customer,
-                service = a.Service
-            }))
+        appts = appointments.Select(a => new
+        {
+            id = a.Id,
+            staffId = a.StaffId,
+            staffColor = a.StaffColor,
+            startAt = a.StartAt.ToString(Iso),
+            endAt = a.EndAt.ToString(Iso),
+            customer = a.Customer,
+            service = a.Service,
+            status = (int)a.Status
+        })
     });
 }
 @*
-    Takvim nasıl çizilir:
-    - .cal üzerindeki --day-start / --day-end günün ilk ve son saatini belirler (ondalık saat).
-    - Randevu ve mesai dışı blokları style="--start: 13; --end: 14.5" ile yerleşir (14.5 = 14:30).
-    - Çalışan rengi style="--c: #hex" ile verilir.
-    - Boş saat düğmeleri calendar.js tarafından otomatik oluşturulur (mesai dışı saatlere konmaz).
+    Takvimi calendar.js çizer: günlük ızgara (#dayGrid) ve haftalık görünüm (#weekRoot).
+    Önceki / Bugün / Sonraki sayfayı yenilemez: günlükte 1 gün, haftalıkta 7 gün kayar.
+    Başka bir haftanın randevuları sayfa altındaki getWeekAppointments ile bir kere istenir.
 *@
-<div class="mx-auto max-w-[1280px] px-4 pt-6 lg:px-10 lg:pt-10">
+
+<div class="cal-page mx-auto max-w-[1280px] px-4 pt-6 lg:px-10 lg:pt-7">
 
     <!-- Başlık ve araçlar -->
     <div class="flex flex-wrap items-end justify-between gap-4">
         <h1 class="page-title">Takvim</h1>
-        <button type="button" class="btn btn-lime" data-open="newAppt">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+        <button type="button" class="btn btn-lime btn-sm" data-open="newAppt">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
             Randevu ekle
         </button>
     </div>
-
-    <div class="mt-5 flex flex-wrap items-center gap-3">
+    <div class="mt-2 flex flex-wrap items-center gap-3">
         <div class="flex items-center gap-1">
-            <button type="button" class="btn btn-light btn-sm btn-icon" aria-label="Önceki">
+            <button type="button" class="btn btn-light btn-sm btn-icon" data-cal-nav="-1" aria-label="Önceki">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg>
             </button>
-            <button type="button" class="btn btn-light btn-sm">Bugün</button>
-            <button type="button" class="btn btn-light btn-sm btn-icon" aria-label="Sonraki">
+            <button type="button" class="btn btn-light btn-sm" data-cal-nav="0">Bugün</button>
+            <button type="button" class="btn btn-light btn-sm btn-icon" data-cal-nav="1" aria-label="Sonraki">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>
             </button>
         </div>
-        <p class="num text-2xl" id="calLabel" data-week-label="@weekLabel">@date.ToString("dddd, d MMMM", tr)</p>
+        <p class="num" id="calLabel">@date.ToString("dddd, d MMMM", tr)</p>
 
         <div class="seg ml-auto" role="group" aria-label="Görünüm">
             <button type="button" class="is-active" data-target="#dayView" aria-pressed="true">Gün</button>
@@ -261,94 +218,9 @@
             }
         </div>
 
-        <!-- ================= GÜNLÜK GÖRÜNÜM: sütunlar = çalışanlar ================= -->
+        <!-- ================= GÜNLÜK GÖRÜNÜM: sütunlar = çalışanlar (calendar.js çizer) ================= -->
         <section id="dayView" class="sheet mt-4 overflow-x-auto">
-            <div class="cal min-w-max lg:min-w-0" style="--day-start: @Cal.Css(dayStart); --day-end: @Cal.Css(dayEnd); --hour: @(dayHourPx)px; --step: @Cal.Css(step);" data-step="@Cal.Css(step)" data-today="@todayAttr" data-now="@nowAttr">
-
-                <!-- Sütun başlıkları -->
-                <div class="sticky top-0 z-10 grid grid-cols-[52px_repeat(var(--cols),minmax(100px,1fr))] border-b border-line bg-surface lg:grid-cols-[64px_repeat(var(--cols),minmax(150px,1fr))]" style="--cols: @staffList.Count">
-                    <div></div>
-                    @foreach (var s in staffList)
-                    {
-                        <div class="flex items-center gap-2 border-l border-line px-3 py-3" data-staff="@s.Id"><span class="dot" style="--c:@s.Color"></span><span class="truncate font-semibold">@s.FullName</span></div>
-                    }
-                </div>
-
-                <!-- Gövde -->
-                <div class="cal-body relative grid grid-cols-[52px_repeat(var(--cols),minmax(100px,1fr))] lg:grid-cols-[64px_repeat(var(--cols),minmax(150px,1fr))]" style="--cols: @staffList.Count">
-                    <!-- Saat cetveli -->
-                    <div class="pr-2 text-right text-[13px] text-muted">
-                        @for (var h = (int)dayStart; h < (int)dayEnd; h++)
-                        {
-                            <div class="cal-hour">@($"{h:00}:00")</div>
-                        }
-                    </div>
-
-                    @foreach (var s in staffList)
-                    {
-                        var offBlocks = Cal.OffBlocks(OpenOf(s, date), dayStart, dayEnd);
-                        var timeOffBlocks = s.TimeOffs
-                            .Select(t => Cal.ClipToDay(t.StartAt, t.EndAt, date, dayStart, dayEnd))
-                            .Where(x => x.HasValue).Select(x => x!.Value);
-
-                        <div class="cal-col" data-staff="@s.Id" data-staff-name="@s.FullName" data-date="@date.ToString("yyyy-MM-dd")">
-                            @foreach (var b in offBlocks)
-                            {
-                                <div class="cal-block cal-off" style="--start: @Cal.Css(b.Start); --end: @Cal.Css(b.End)"></div>
-                            }
-                            @* İzinler: mesai dışından ayrı renkte. cal-off sınıfı da var ki boş saat düğmeleri buraya çıkmasın. *@
-                            @foreach (var b in timeOffBlocks)
-                            {
-                                <div class="cal-block cal-off cal-leave" style="--start: @Cal.Css(b.Start); --end: @Cal.Css(b.End)"><span>İzinli</span></div>
-                            }
-
-                            @foreach (var a in ApptsOn(date).Where(a => a.StaffId == s.Id))
-                            {
-                                var start = Cal.HoursOn(a.StartAt, date);
-                                var end = Cal.HoursOn(a.EndAt, date);
-                                var cancelled = (int)a.Status == CancelledStatus;
-                                var color = a.StaffColor ?? s.Color;
-                                var duration = end - start;
-                                var isShort = duration < 0.75;                                       // 45 dk altı: ad ve saat yan yana, tek satır
-                                var showService = duration >= 1 && !string.IsNullOrEmpty(a.Service);  // 1 saat ve üstü: hizmet de yazılır
-                                var range = a.StartAt.ToString("HH:mm") + "–" + a.EndAt.ToString("HH:mm");
-                                var tip = range + " · " + a.Customer + (string.IsNullOrEmpty(a.Service) ? "" : " · " + a.Service);
-                                // Kart slotu tam kaplasın: bitişi slot ızgarasına yuvarla (10:20 -> 10:30),
-                                // sonraki randevunun başlangıcını ve gün sonunu geçmesin. Yazan saat gerçek saat.
-                                var nextStart = ApptsOn(date)
-                                    .Where(o => o.StaffId == s.Id && o.Id != a.Id && (int)o.Status != CancelledStatus)
-                                    .Select(o => Cal.HoursOn(o.StartAt, date))
-                                    .Where(x => x >= end - 1e-9)
-                                    .DefaultIfEmpty(double.MaxValue)
-                                    .Min();
-                                var drawEnd = Math.Min(Math.Min(Math.Ceiling(end / step - 1e-9) * step, nextStart), dayEnd);
-
-                                <button type="button" class="cal-block cal-event @(isShort ? "is-short" : "") @(cancelled ? "is-cancelled" : "")" style="--start: @Cal.Css(start); --end: @Cal.Css(drawEnd); --c: @color" data-open="apptDetail" data-appt-id="@a.Id" data-staff="@s.Id" title="@tip">
-                                    <span class="cal-a-name cal-event-title">@a.Customer</span>
-                                    @if (isShort)
-                                    {
-                                        <span class="cal-a-meta">@a.StartAt.ToString("HH:mm")</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="cal-a-meta">@range</span>
-                                        @if (showService)
-                                        {
-                                            <span class="cal-a-meta">@a.Service</span>
-                                        }
-                                    }
-                                </button>
-                            }
-                        </div>
-                    }
-
-                    <!-- Şu an (sadece bugünü gösterirken) -->
-                    @if (date == today && nowHours >= dayStart && nowHours <= dayEnd)
-                    {
-                        <div class="cal-now col-start-2 col-end-[-1]" style="--start: @Cal.Css(nowHours)"></div>
-                    }
-                </div>
-            </div>
+            <div id="dayGrid"></div>
         </section>
 
         <!-- ================= HAFTALIK GÖRÜNÜM ================= -->
@@ -358,8 +230,9 @@
                 <div id="weekRoot" data-step="@Cal.Css(step)"></div>
             </div>
             <div id="weekPop" class="wk-pop" hidden></div>
-            <script type="application/json" id="weekData">@Html.Raw(weekJson)</script>
+            <script type="application/json" id="weekData">{}</script>
         </section>
+        <script type="application/json" id="calData">@Html.Raw(calJson)</script>
 
         <!-- Renk açıklaması -->
         <p class="mt-3 flex items-center gap-2 px-1 text-[13px] text-muted">
@@ -371,9 +244,9 @@
 
 
 <!-- ================= RANDEVU DETAYI (B: müşteri önde) =================
-     İçini sayfa altındaki fillAppointmentDetail(data) doldurur.
+     Arayüz kodu calendar.js'te; içini fillAppointmentDetail(data) doldurur.
      Düğmeler olay yayınlar (fetch'i sen bağlarsın):
-       'appt:mark'   e.detail = { id, value: 3 (Tamamlandı) | 5 (Gelmedi) }
+       'appt:mark'   e.detail = { id, value: 3 (Tamamlandı) | 4 (Gelmedi) }
        'appt:cancel' e.detail = { id, reason }
      Sonra: ApptDetail.setStatus(yeniDurum)  ya da  ApptDetail.showActionError("mesaj") -->
 <dialog id="apptDetail" class="modal ad-modal" aria-labelledby="apptDetailTitle">
@@ -439,9 +312,7 @@
         <!-- İptal onayı -->
         <div id="cancelConfirm" class="ad-cancel hidden">
             <p class="font-semibold text-red-800">Bu randevu iptal edilsin mi?</p>
-            <p class="mt-1 text-sm text-red-800/80">Saat tekrar boşa çıkar ve başka bir müşteri alabilir.</p>
-            <label class="field-label mt-3 text-red-900" for="cancelReason">İptal nedeni (isteğe bağlı)</label>
-            <input id="cancelReason" name="CancelReason" class="input bg-white" placeholder="Örn. Müşteri aradı, gelemeyecek" />
+            <p class="mt-1 text-sm text-red-800/80">Bu saat aralığı yeniden müsait olur ve randevu sayfanızda tekrar görünür.</p>
             <div class="mt-3 flex gap-2">
                 <button type="button" class="btn btn-light btn-sm" data-toggle="#cancelConfirm">Vazgeç</button>
                 <button type="button" id="adCancelConfirm" class="btn btn-sm bg-red-600 text-white hover:bg-red-700">Randevuyu iptal et</button>
@@ -454,7 +325,7 @@
     <!-- Duruma göre düğmeler -->
     <div class="ad-foot" id="adFoot">
         <button type="button" id="adCancelBtn" class="btn btn-sm ad-btn-danger" data-toggle="#cancelConfirm">İptal et</button>
-        <button type="button" id="adNoShow" class="btn btn-light btn-sm ml-auto" data-appt-mark="5">
+        <button type="button" id="adNoShow" class="btn btn-light btn-sm ml-auto" data-appt-mark="4">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
             Gelmedi
         </button>
@@ -467,9 +338,7 @@
 
 <!-- ================= ELLE RANDEVU EKLE ================= -->
 <dialog id="newAppt" class="modal" aria-labelledby="newApptTitle">
-    <form method="post">
-        <input type="hidden" name="Source" value="2" /> @* 2 = telefonla gelen randevu *@
-
+    <form method="post" action="/randevu/ekle">
         <div class="modal-head">
             <div>
                 <h2 id="newApptTitle" class="text-2xl font-bold tracking-tight">Randevu ekle</h2>
@@ -481,6 +350,7 @@
         </div>
 
         <div class="modal-body">
+            <p id="newApptError" class="form-alert mb-4" role="alert" hidden></p>
             <div class="grid gap-x-3 sm:grid-cols-2">
                 <div class="field">
                     <label class="field-label" for="newCustomer">Müşteri adı soyadı</label>
@@ -488,7 +358,7 @@
                 </div>
                 <div class="field">
                     <label class="field-label" for="newPhone">Telefon</label>
-                    <input id="newPhone" name="CustomerPhone" type="tel" inputmode="tel" class="input" placeholder="05xx xxx xx xx" required />
+                    <input id="newPhone" name="Phone" type="tel" inputmode="tel" class="input" placeholder="05xx xxx xx xx" required />
                 </div>
             </div>
 
@@ -528,7 +398,7 @@
 
             <div class="field mb-0">
                 <label class="field-label" for="newNote">Not <span class="font-normal text-muted">(isteğe bağlı)</span></label>
-                <textarea id="newNote" name="Note" class="input" rows="3"></textarea>
+                <textarea id="newNote" name="CustomerNote" class="input" rows="3"></textarea>
             </div>
         </div>
 
@@ -565,50 +435,52 @@
             serviceSel.addEventListener('focus', filterServices);
             serviceSel.addEventListener('mousedown', filterServices);
         })();
-
-        async function getWeekAppointmnet(filter){
-                try{
-                    const response= await fetch("/panel/takvim/haftalik?filter="+filter);
-                    if(!response.ok){
-                        console.log("Hata: ",response.status);
-                        showLoadError();
+        
+        (function () {
+            var form = document.querySelector('#newAppt form');
+            if (!form) return;
+            var errorBox = document.getElementById('newApptError');
+            var submitBtn = form.querySelector('[type=submit]');
+        
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                errorBox.hidden = true;
+        
+                var data = new FormData(form);
+                data.set('StartAt', data.get('Date') + 'T' + data.get('Time'));
+        
+                submitBtn.disabled = true;
+                try {
+                    const response = await fetch(form.action, { method: 'POST', body: data });
+                    if (response.ok) {
+                        location.reload();
                         return;
                     }
-                    const appointments=await response.json();
-                    fillWeekAppointment(appointments)
+                    const text = await response.text();
+                    let message = 'Randevu oluşturulamadı.';
+                    try { message = JSON.parse(text).message || message; }
+                    catch { if (text && text.length < 200) message = text; }
+                    errorBox.textContent = message;
+                    errorBox.hidden = false;
+                } catch {
+                    errorBox.textContent = 'Sunucuya ulaşılamadı.';
+                    errorBox.hidden = false;
+                } finally {
+                    submitBtn.disabled = false;
                 }
-                catch (e) { 
-                    console.error(e);
-                    console.log("Sunucuya ulaşılamadı.");
-                    showLoadError();
-                }
-
-        }
-        function fillWeekAppointment(appointments){
-            Calendar.setWeekAppointments(appointments);
-        }
-        var weekLoaded=false;
-
-        function showWeekLoading(){
-            var root =document.getElementById("weekRoot");
-            if(root) root.innerHTML='<p class="wk-empty">Randevular yükleniyor…</p>';
-        }
-
-        function showLoadError(){
-            weekLoaded = false; 
-            var root = document.getElementById('weekRoot');
-            if (root) root.innerHTML = '<p class="wk-empty">Randevular yüklenemedi. Hafta düğmesine tekrar basarak deneyin.</p>';
-        }
-        (function () {
-            var weekBtn = document.querySelector('[data-target="#weekView"]');
-            if (!weekBtn) return;
-                weekBtn.addEventListener('click', function () {
-            if (weekLoaded) return;
-                weekLoaded = true;
-                showWeekLoading();
-                getWeekAppointmnet(1);
             });
         })();
+        // Haftanın randevuları (bütün çalışanlar). calendar.js çağırır: liste döner, hata olursa null.
+        // monday: o haftanın Pazartesi'si (yyyy-MM-dd); bu hafta için tarih gönderilmez.
+        async function getWeekAppointments(monday, isThisWeek) {
+            const response = await fetch('/panel/takvim/haftalik?filter=1' + (isThisWeek ? '' : '&date=' + monday));
+            if (!response.ok) {
+                console.log('Haftalık randevular alınamadı:', response.status);
+                return null;
+            }
+            return (await response.json()) || [];
+        }
+
         // detay sayfasına bilgi cekilcek kontroller yazıldı sadece fetch ile cekilenler baglancak
         async function getAppointmentDetail(appointmentId){
             try{
@@ -623,197 +495,63 @@
                 showAppointmentDetailError();
             }
         }
-        // ================= RANDEVU DETAYI: ARAYUZ (pencereyi doldurma) =================
-        // Fetch senin: getAppointmentDetail -> fillAppointmentDetail(data) / showAppointmentDetailError(msg)
-        var AD_STATUS = {
-            1: { key: 'pending',   text: 'Beklemede' },
-            2: { key: 'approved',  text: 'Onaylandı' },
-            3: { key: 'completed', text: 'Tamamlandı' },
-            4: { key: 'cancelled', text: 'İptal edildi' },
-            5: { key: 'noshow',    text: 'Gelmedi' }
-        };
-        var adCurrent = null;   // { id, status, start }
-
-        function adEl(id) { return document.getElementById(id); }
-        function setText(id, value) { adEl(id).textContent = value == null ? '' : value; }
-        function adDigits(t) { return String(t || '').replace(/[^\d+]/g, ''); }
-        function adEsc(v) {
-            return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
-                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
-            });
-        }
-        // 05324445566 -> 0532 444 55 66 (başka biçimdeyse olduğu gibi)
-        function adPhoneText(p) {
-            if (!p) return '';
-            var d = String(p).replace(/\D/g, '');
-            if (d.length === 12 && d.indexOf('90') === 0) d = '0' + d.slice(2);
-            if (d.length === 10 && d.charAt(0) === '5') d = '0' + d;
-            return d.length === 11 ? d.slice(0, 4) + ' ' + d.slice(4, 7) + ' ' + d.slice(7, 9) + ' ' + d.slice(9) : String(p);
-        }
-        function adInitials(name) {
-            return String(name || '?').trim().split(/\s+/).slice(0, 2)
-                .map(function (p) { return p.charAt(0).toLocaleUpperCase('tr-TR'); }).join('');
-        }
-        function adDuration(min) {
-            var h = Math.floor(min / 60), m = min % 60;
-            return (h ? h + ' saat' : '') + (h && m ? ' ' : '') + (m ? m + ' dk' : '');
-        }
-        // Bir iletişim düğmesini bağla; değer yoksa pasif göster
-        function adLink(id, href) {
-            var a = adEl(id);
-            if (href) { a.href = href; a.classList.remove('is-off'); a.removeAttribute('aria-disabled'); }
-            else { a.removeAttribute('href'); a.classList.add('is-off'); a.setAttribute('aria-disabled', 'true'); }
-        }
-        function adState(name) {                    // 'loading' | 'error' | 'content'
-            adEl('adLoading').hidden = name !== 'loading';
-            adEl('adError').hidden = name !== 'error';
-            adEl('adContent').hidden = name !== 'content';
-            adEl('adFoot').hidden = name !== 'content';
-        }
-
-        // Duruma göre düğmeler: saati gelmemiş onaylı -> iptal; saati geçmiş onaylı -> gelmedi / tamamlandı
-        function adApplyStatus(code) {
-            var st = AD_STATUS[code] || { key: '', text: '-' };
-            var badge = adEl('adStatus');
-            badge.className = 'appt-status' + (st.key ? ' is-' + st.key : '');
-            badge.textContent = st.text;
-
-            var started = adCurrent && adCurrent.start ? adCurrent.start <= new Date() : false;
-            var active = st.key === 'approved' || st.key === 'pending';
-            adEl('adCancelBtn').hidden = !(active && !started);
-            adEl('adNoShow').hidden = !(active && started);
-            adEl('adDone').hidden = !(active && started);
-            adEl('adHint').hidden = !(active && !started);
-            adEl('adFoot').hidden = !active;
-            adEl('cancelConfirm').classList.add('hidden');
-        }
-
-        function showAppointmentDetailLoading(id) {
-            adCurrent = { id: id, status: null, start: null };
-            adEl('adId').value = id || '';
-            setText('apptDetailTitle', ' ');
-            setText('adInitials', '');
-            adEl('adContact').hidden = true;
-            adEl('adSub').hidden = true;
-            adEl('adActionError').hidden = true;
-            adSetBusy(false);
-            adState('loading');
-        }
-
-        function fillAppointmentDetail(data) {
-            var c = data.customerInfo || {};
-            var start = new Date(data.startAt);
-            var end = new Date(data.endAt);
-            var saat = { hour: '2-digit', minute: '2-digit' };
-            var dakika = Math.round((end - start) / 60000);
-
-            adCurrent = { id: data.id != null ? data.id : (adCurrent && adCurrent.id), status: data.status, start: start };
-            adEl('adId').value = adCurrent.id || '';
-
-            // Müşteri
-            var name = c.fullName || 'İsimsiz müşteri';
-            setText('apptDetailTitle', name);
-            setText('adInitials', adInitials(name));
-            // Adın altında soluk: telefon · e-posta (hangisi varsa)
-            var contact = [adPhoneText(c.phone), c.email].filter(Boolean);
-            adEl('adContact').hidden = contact.length === 0;
-            adEl('adContact').innerHTML = contact.map(function (x) { return '<span>' + adEsc(x) + '</span>'; }).join('<span aria-hidden="true">·</span>');
-
-            // Varsa "N. randevusu" (API'de c.appointmentCount gibi bir alan olursa)
-            var count = c.appointmentCount;
-            adEl('adSub').hidden = !count;
-            setText('adSub', count ? count + '. randevusu' : '');
-
-            // Hızlı iletişim
-            adLink('adCall', c.phone ? 'tel:' + adDigits(c.phone) : null);
-            adLink('adMessage', c.phone ? 'sms:' + adDigits(c.phone) : null);
-            adLink('adMail', c.email ? 'mailto:' + c.email : null);
-
-            // Randevu özeti
-            setText('adTime', start.toLocaleTimeString('tr-TR', saat) + '–' + end.toLocaleTimeString('tr-TR', saat));
-            // "Cumartesi, 21 Kasım" (tarayıcıdan bağımsız aynı sıra)
-            var AD_DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
-            var AD_MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-            var yil = start.getFullYear() !== new Date().getFullYear() ? ' ' + start.getFullYear() : '';
-            setText('adDate', AD_DAYS[start.getDay()] + ', ' + start.getDate() + ' ' + AD_MONTHS[start.getMonth()] + yil);
-            setText('adService', (data.serviceInfo || '-') + (dakika > 0 ? ' · ' + adDuration(dakika) : ''));
-            var price = Number(data.price);
-            setText('adPrice', data.price == null || isNaN(price) ? '-' : '₺' + price.toLocaleString('tr-TR'));
-
-            // Çalışan (JSON'da: staff + staffColor; staffName ya da staffInfo.fullName / staffInfo.color da olur)
-            var staffName = data.staff || data.staffName || (data.staffInfo && data.staffInfo.fullName);
-            var staffColor = data.staffColor || (data.staffInfo && data.staffInfo.color);
-            adEl('adStaffLabel').hidden = !staffName;
-            adEl('adStaffRow').hidden = !staffName;
-            setText('adStaff', staffName || '');
-            adEl('adStaffDot').style.setProperty('--c', staffColor || '#8a8f98');
-
-            // Not
-            setText('adNote', data.customerNote || '');
-            adEl('adNoteBox').hidden = !data.customerNote;
-
-            adState('content');
-            adApplyStatus(data.status);
-        }
-
-        function showAppointmentDetailError(message) {
-            setText('adError', message || 'Randevu bilgileri yüklenemedi. Tekrar dene.');
-            adState('error');
-        }
-
-        // ---- Düğmeler: olay yayınlar, fetch'i sen bağlarsın ----
-        function adSetBusy(on) {
-            ['adCancelConfirm', 'adNoShow', 'adDone', 'adCancelBtn'].forEach(function (id) { adEl(id).disabled = !!on; });
-        }
-        document.querySelectorAll('#apptDetail [data-appt-mark]').forEach(function (b) {
-            b.addEventListener('click', function () {
-                if (!adCurrent) return;
-                adEl('adActionError').hidden = true;
-                adSetBusy(true);
-                document.dispatchEvent(new CustomEvent('appt:mark', { detail: { id: adCurrent.id, value: Number(b.dataset.apptMark) } }));
-            });
-        });
-        adEl('adCancelConfirm').addEventListener('click', function () {
-            if (!adCurrent) return;
-            adEl('adActionError').hidden = true;
-            adSetBusy(true);
-            document.dispatchEvent(new CustomEvent('appt:cancel', { detail: { id: adCurrent.id, reason: adEl('cancelReason').value.trim() } }));
-        });
-
-        // İşlem başarılı olunca çağır: pencere ve takvimdeki kart güncellenir
-        window.ApptDetail = {
-            setStatus: function (code) {
-                if (!adCurrent) return;
-                adCurrent.status = Number(code);
-                adSetBusy(false);
-                adEl('adActionError').hidden = true;
-                adApplyStatus(adCurrent.status);
-                var key = (AD_STATUS[code] || {}).key;
-                document.querySelectorAll('.cal-event[data-appt-id="' + adCurrent.id + '"]').forEach(function (card) {
-                    card.classList.remove('is-cancelled', 'is-done', 'is-noshow');
-                    if (key === 'cancelled') card.classList.add('is-cancelled');
-                    if (key === 'completed') card.classList.add('is-done');
-                    if (key === 'noshow') card.classList.add('is-noshow');
-                });
-            },
-            showActionError: function (message) {
-                adSetBusy(false);
-                setText('adActionError', message || 'İşlem yapılamadı. Tekrar dene.');
-                adEl('adActionError').hidden = false;
-            },
-            currentId: function () { return adCurrent && adCurrent.id; }
-        };
-
-        // Karta tıklanınca önce "yükleniyor" göster (fetch'i aşağıdaki kendi dinleyicin başlatıyor)
-        document.addEventListener('click', function (e) {
-            var card = e.target.closest('.cal-event[data-appt-id], .wk-ev[data-appt-id], .wk-pop-item[data-appt-id]');
-            if (card) showAppointmentDetailLoading(card.dataset.apptId);
-        }, true);
+        // Randevu detay penceresinin arayüz kodu calendar.js'te.
+        // Buradan sadece: fillAppointmentDetail(data) / showAppointmentDetailError(msg)
+        // Düğmeler için: 'appt:mark' ve 'appt:cancel' olaylarını dinle, fetch yap, sonra ApptDetail.setStatus(...)
 
         document.addEventListener('click', function (e) {
             var item = e.target.closest('[data-appt-id]');
             if (!item) return;
             getAppointmentDetail(item.dataset.apptId);
         });
+
+        document.addEventListener('appt:mark', function (e) {
+            updateAppointment(e.detail.id, e.detail.value);
+        });
+        
+        async function updateAppointment(appointmentId, status) {
+            try {
+                const response = await fetch('/panel/randevu/guncelle?appointmentId=' + appointmentId + '&status=' + status, {
+                    method: 'PATCH'
+                });
+        
+                if (!response.ok) {
+                    const text = await response.text();
+                    console.log('Güncellenemedi:', response.status, text);
+                    let message = 'Randevu güncellenemedi.';
+                    try { message = JSON.parse(text).message || message; }
+                    catch { if (text && text.length < 200) message = text; }
+                    ApptDetail.showActionError(message);
+                    return;
+                }
+                ApptDetail.setStatus(status);
+            } catch (e) {
+                console.error(e);
+                ApptDetail.showActionError('Sunucuya ulaşılamadı.');
+            }
+        }
+        document.addEventListener('appt:cancel', function (e) {
+            cancelledAppointment(e.detail.id);
+        });
+        async function cancelledAppointment(appointmentId) {
+            try {
+                const response = await fetch('/panel/randevu/iptal?appointmentId=' + appointmentId, {
+                    method: 'PATCH'
+                });
+                if (!response.ok) {
+                    const text = await response.text();
+                    console.log('İptal edilemedi:', response.status, text);
+                    let message = 'Randevu iptal edilemedi.';
+                    try { message = JSON.parse(text).message || message; }
+                    catch { if (text && text.length < 200) message = text; }
+                    ApptDetail.showActionError(message);
+                    return;
+                }
+                ApptDetail.setStatus(2);
+            } catch (e) {
+                console.error(e);
+                ApptDetail.showActionError('Sunucuya ulaşılamadı.');
+            }
+        }
     </script>
 }

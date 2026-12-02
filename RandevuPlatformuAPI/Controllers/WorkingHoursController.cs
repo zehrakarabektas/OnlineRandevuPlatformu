@@ -30,6 +30,7 @@ namespace RandevuPlatformuAPI.Controllers
             return Ok(workingHours);
         }
         [HttpPut("/panel/calisan/calismasaatleri/guncelle")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> UpdateWorkingHours(List<UpdateWorkingHoursDto> workingHoursDto)
         {
             var businessId= int.Parse(User.FindFirstValue("businessId")!);

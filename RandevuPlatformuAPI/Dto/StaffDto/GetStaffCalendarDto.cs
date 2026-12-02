@@ -10,7 +10,9 @@ namespace RandevuPlatformuAPI.Dto.StaffDto
     public class GetStaffCalendarDto: ListStaffDto
     {
         public List<GetStaffWorkingHoursDto> WorkingHours{get;set;}=new List<GetStaffWorkingHoursDto>();
-        public List<GetStaffTimeOffsDto> TimeOffs{get;set;}=new List<GetStaffTimeOffsDto>();
+        public List<GetTimeOffsDto> TimeOffs{get;set;}=new List<GetTimeOffsDto>();
+        public string? TimeZone{get;set;}
+        
 
     }
 }

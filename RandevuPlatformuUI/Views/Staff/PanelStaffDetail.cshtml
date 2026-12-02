@@ -51,6 +51,9 @@
     // Listede tek satır için gereken her şey
     record LeaveView(string Day, string Month, string Title, string Pill, bool Hourly, string Sub, string StartKey);
 
+    // İzin durumu (TimeOffStatus): 1 Bekliyor, 2 Onaylandı, 3 Reddedildi
+    const int LeavePending = 1, LeaveApproved = 2, LeaveRejected = 3;
+
     static LeaveView ToLeaveView(DateTime startAt, DateTime endAt, string? reason)
     {
         var s = startAt;   // API'den yerel saat olarak gelir
@@ -93,9 +96,9 @@
     </a>
 
     <div class="mt-4 flex flex-wrap items-center gap-4">
-        <span class="avatar size-16 text-xl" style="--c:@renk">@harfler</span>
+        <span class="avatar text-lg" style="--c:@renk; width:52px; height:52px">@harfler</span>
         <div class="min-w-0">
-            <h1 class="page-title">@adSoyad</h1>
+           <h1 class="page-title" style="font-size:26px">@adSoyad</h1>
             @if (!string.IsNullOrWhiteSpace(staff?.Title) || !string.IsNullOrWhiteSpace(staff?.Phone))
             {
                 <p class="mt-1.5 text-muted">
@@ -185,10 +188,12 @@
                 {
                     <p class="border-b border-line px-5 py-4 text-muted" data-leave-empty>Planlanmış izin yok.</p>
                 }
-                @foreach (var off in Model.TimeOffs.OrderBy(x => x.StartAt))
+                @* Onay bekleyenler en üstte, sonra tarih sırasıyla *@
+                @foreach (var off in Model.TimeOffs.OrderBy(x => (int)x.Status == LeavePending ? 0 : 1).ThenBy(x => x.StartAt))
                 {
                     var v = ToLeaveView(off.StartAt, off.EndAt, off.Reason);
-                    <div class="leave-item" data-leave-row data-start="@v.StartKey">
+                    var st = (int)off.Status;
+                    <div class="leave-item@(st == LeavePending ? " is-pending" : st == LeaveRejected ? " is-rejected" : "")" data-leave-row data-leave-id="@off.Id" data-start="@v.StartKey">
                         <div class="leave-date"><b>@v.Day</b><span>@v.Month</span></div>
                         <div class="leave-text">
                             <p class="leave-title">@v.Title<span class="leave-pill @(v.Hourly ? "is-hourly" : "")">@v.Pill</span></p>
@@ -196,15 +201,33 @@
                             {
                                 <p class="leave-sub">@v.Sub</p>
                             }
+                            @if (st == LeavePending)
+                            {
+                                <p class="leave-state is-pending">Onay bekliyor</p>
+                            }
+                            else if (st == LeaveRejected)
+                            {
+                                <p class="leave-state is-rejected">Reddedildi</p>
+                            }
                         </div>
-                        @* Kaldır: action'ı kendi silme adresinle değiştir. TimeOff modelinde Id varsa value="@off.Id" *@
-                        <form method="post" action="/panel/calisanlar/calisan/izin/sil" onsubmit="return confirm('Bu izin kaldırılsın mı?')">
-                            <input type="hidden" name="Id" value="" />
-                            <input type="hidden" name="StaffId" value="@staffId" />
-                            <button type="submit" class="leave-del" aria-label="İzni kaldır" title="Kaldır">
-                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
-                            </button>
-                        </form>
+                        @if (st == LeavePending)
+                        {
+                            @* Onayla / Reddet: 'leave:status' olayı yayınlar, isteği sayfadaki kod atar *@
+                            <div class="leave-actions">
+                                <button type="button" class="btn btn-light btn-sm" data-leave-status="@LeaveRejected" data-leave-id="@off.Id">Reddet</button>
+                                <button type="button" class="btn btn-dark btn-sm" data-leave-status="@LeaveApproved" data-leave-id="@off.Id">Onayla</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <form method="post" action="/panel/calisanlar/calisan/izin/sil" onsubmit="return confirm('Bu izin kaldırılsın mı?')">
+                                <input type="hidden" name="Id" value="@off.Id" />
+                                <input type="hidden" name="StaffId" value="@staffId" />
+                                @*<button type="submit" class="leave-del" aria-label="İzni kaldır" title="Kaldır">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+                                </button>*@
+                            </form>
+                        }
                     </div>
                 }
 
@@ -358,20 +381,6 @@
             });
         })();
 
-        // Izin ekleme: SADECE ARAYUZ. Istegi (fetch) sen yazarsin, sonucuna gore asagidaki fonksiyonlari cagirirsin.
-        //
-        //   LeaveUI.validate()                         -> formu kontrol eder; hata varsa gosterir ve false doner
-        //   LeaveUI.values()                           -> { staffId, startAt, endAt, reason, mode }
-        //                                                 startAt/endAt yerel saat "yyyy-MM-ddTHH:mm" (tam gunde bitis = son gunden sonraki gun 00:00)
-        //                                                 gizli StartAt/EndAt alanlari da hep guncel; new FormData(form) da dogru degerleri gonderir
-        //   LeaveUI.setLoading(true / false)          -> dugme "Ekleniyor…" ve pasif / eski haline
-        //   LeaveUI.addRow(id, startAt, endAt, reason) -> yeni izni listeye ekler, formu temizler (values() ile gelen YEREL degerleri ver)
-        //   LeaveUI.showConflict(message, details)     -> sari uyari kutusu + liste, dugme pasif
-        //   LeaveUI.showError(message)                 -> formun altinda kirmizi mesaj
-        //   LeaveUI.clear()                            -> uyari/hatayi temizler, dugmeyi acar
-        //
-        // Form: data-leave-form. Kendi submit dinleyicinde: e.preventDefault(); if (!LeaveUI.validate()) return; ...
-        
         const timeOffsForm= document.querySelector("[data-leave-form]");
         timeOffsForm.addEventListener("submit", async function(e){
             e.preventDefault();
@@ -553,6 +562,7 @@
                 row.className = 'leave-item';
                 row.setAttribute('data-leave-row', '');
                 row.dataset.start = v.key;
+                if (id != null) row.dataset.leaveId = id;
                 row.innerHTML =
                     '<div class="leave-date"><b>' + v.day + '</b><span>' + v.mon + '</span></div>' +
                     '<div class="leave-text"><p class="leave-title">' + esc(v.title) +
@@ -567,7 +577,7 @@
                     '</button></form>';
 
                 var next = null;
-                sheet.querySelectorAll('[data-leave-row]').forEach(function (r) {
+                sheet.querySelectorAll('[data-leave-row]:not(.is-pending)').forEach(function (r) {
                     if (!next && r.dataset.start > v.key) next = r;
                 });
                 sheet.insertBefore(row, next || form);
@@ -579,11 +589,81 @@
                 clear();
             }
 
+            // ---- Onayla / Reddet (sadece arayüz) ----
+            // Düğme 'leave:status' olayı yayınlar: e.detail = { id, status: 2 (Onayla) | 3 (Reddet) }
+            // İstek bitince: LeaveUI.setStatus(id, status)  ya da  LeaveUI.statusError(id, "mesaj")
+            function rowOf(id) { return sheet.querySelector('[data-leave-row][data-leave-id="' + id + '"]'); }
+            sheet.addEventListener('click', function (e) {
+                var b = e.target.closest('[data-leave-status]');
+                if (!b) return;
+                var row = rowOf(b.dataset.leaveId);
+                if (row) {
+                    row.querySelectorAll('[data-leave-status]').forEach(function (x) { x.disabled = true; });
+                    var old = row.querySelector('[data-leave-error]');
+                    if (old) old.remove();
+                }
+                document.dispatchEvent(new CustomEvent('leave:status', { detail: { id: b.dataset.leaveId, status: Number(b.dataset.leaveStatus) } }));
+            });
+            function setStatus(id, status) {
+                var row = rowOf(id);
+                if (!row) return;
+                status = Number(status);
+                row.classList.remove('is-pending', 'is-rejected');
+                if (status === 3) row.classList.add('is-rejected');
+                var state = row.querySelector('.leave-state');
+                if (state) state.remove();
+                if (status === 3) row.querySelector('.leave-text').insertAdjacentHTML('beforeend', '<p class="leave-state is-rejected">Reddedildi</p>');
+                var actions = row.querySelector('.leave-actions');
+                if (actions) actions.remove();
+                // Onaylanan izin tarih sırasındaki yerine geçer
+                if (status === 2) {
+                    var next = null;
+                    sheet.querySelectorAll('[data-leave-row]:not(.is-pending)').forEach(function (r) {
+                        if (!next && r !== row && r.dataset.start > row.dataset.start) next = r;
+                    });
+                    sheet.insertBefore(row, next || form);
+                }
+            }
+            function statusError(id, message) {
+                var row = rowOf(id);
+                if (!row) return;
+                row.querySelectorAll('[data-leave-status]').forEach(function (x) { x.disabled = false; });
+                row.querySelector('.leave-text').insertAdjacentHTML('beforeend',
+                    '<p class="field-error" data-leave-error role="alert">' + esc(message || 'İşlem yapılamadı.') + '</p>');
+            }
+
             sync();
             window.LeaveUI = {
                 validate: validate, values: values, setLoading: setLoading, addRow: addRow,
-                showConflict: showConflict, showError: showError, clear: clear
+                showConflict: showConflict, showError: showError, clear: clear,
+                setStatus: setStatus, statusError: statusError
             };
         })();
+        document.addEventListener('leave:status', function (e) {
+            updateTimeOff(e.detail.id, e.detail.status);
+        });
+        async function updateTimeOff(timeOffId,timeOffStatus){
+            const data=new FormData();
+            data.append("Id",timeOffId);
+            data.append("Status",timeOffStatus);
+            try{
+                const response= await fetch('/calisan/izin/durumguncelle',{
+                    method:'PATCH',
+                    body: data
+                });
+                if(!response.ok){
+                    const text=await response.text();
+                    console.log('Güncellenemedi:',response.status,text);
+                    let message='İzin durumu güncellenemedi.';
+                    try { message = JSON.parse(text).message || message; }
+                    catch { if (text && text.length < 200) message = text; }
+                    LeaveUI.statusError(timeOffId, message);         // ← mesajı ekranda göster
+                    return;
+                }
+                LeaveUI.setStatus(timeOffId, status);      
+            }catch{
+                LeaveUI.statusError(timeOffId, 'Sunucuya ulaşılamadı.');
+            }
+        }
     </script>
 }

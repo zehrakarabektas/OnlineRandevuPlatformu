@@ -1,7 +1,9 @@
+@using RandevuPlatformuUI.Dto.Appointment
 
+ @model AppointmentPageDto
  @{
     Layout = "_PublicLayout";
-    ViewData["Title"] = "Kuaför Ayşe · Randevu al";
+    ViewData["Title"] = (Model.BusinessName ?? "Randevu") + " · Randevu al";
 }
 @*
     Müşteri randevu sayfası: /{url-adi}
@@ -15,8 +17,7 @@
 
     <!-- Sol: işletme bilgisi + (masaüstünde) adım listesi -->
     <aside class="bg-night text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto">
-        @await Html.PartialAsync("_BusinessTitle")
-
+        @await Html.PartialAsync("_BusinessTitle", Model)
         <ol class="hidden flex-col gap-1 px-7 pb-10 lg:flex" aria-label="Adımlar">
             <li>
                 <button type="button" class="step-item" data-step-item="1" disabled>
@@ -175,18 +176,7 @@
             </div>
         </div>
     </div>
-    <!-- Adım göstergesi (telefon) -->
-    <div class="sticky top-0 z-20 bg-night px-4 pb-4 pt-2 text-white lg:hidden">
-        <div class="mx-auto max-w-xl">
-            <p class="mb-2.5 flex items-baseline justify-between text-sm">
-                <span class="font-semibold" id="stepTitle">Hizmet seçin</span>
-                <span class="tabular-nums text-white/55"><span id="stepNo">1</span> / 6</span>
-            </p>
-        <div class="steps" aria-hidden="true">
-            <span class="is-done"></span><span></span><span></span><span></span><span></span><span></span>
-        </div>
-    </div>
-</div>
+
     <div class="relative mx-auto max-w-xl px-4 pt-6 lg:max-w-3xl lg:px-12 lg:pt-14">
 
         <!-- 1. HİZMET -->
@@ -199,60 +189,43 @@
                 <div class="choice pointer-events-none"><span class="flex-1 space-y-2.5"><span class="skeleton block h-4 w-28"></span><span class="skeleton block h-3 w-40"></span></span><span class="space-y-2"><span class="skeleton block h-5 w-14"></span><span class="skeleton ml-auto block h-3 w-9"></span></span><span class="skeleton size-6 rounded-full"></span></div>
             </div>
             <div id="servicesList" class="grid gap-2.5 md:grid-cols-2">
-            <label class="choice">
-                <input type="radio" name="ServiceId" value="1" data-label="Saç kesimi, 45 dk, ₺350" required />
-                <span class="min-w-0 flex-1">
-                    <span class="block text-[17px] font-semibold">Saç kesimi</span>
-                    <span class="mt-0.5 block text-sm text-muted">Yıkama ve fön dahil.</span>
-                </span>
-                <span class="shrink-0 text-right">
-                    <span class="num block text-xl leading-none">₺350</span>
-                    <span class="mt-1 block text-sm text-muted">45 dk</span>
-                </span>
-                <span class="choice-mark" aria-hidden="true"></span>
-            </label>
-            <label class="choice">
-                <input type="radio" name="ServiceId" value="2" data-label="Fön, 30 dk, ₺250" required />
-                <span class="min-w-0 flex-1">
-                    <span class="block text-[17px] font-semibold">Fön</span>
-                    <span class="mt-0.5 block text-sm text-muted">Düz ya da dalgalı.</span>
-                </span>
-                <span class="shrink-0 text-right">
-                    <span class="num block text-xl leading-none">₺250</span>
-                    <span class="mt-1 block text-sm text-muted">30 dk</span>
-                </span>
-                <span class="choice-mark" aria-hidden="true"></span>
-            </label>
-            <label class="choice">
-                <input type="radio" name="ServiceId" value="3" data-label="Boya, 2 saat, ₺1.200" required />
-                <span class="min-w-0 flex-1">
-                    <span class="block text-[17px] font-semibold">Boya</span>
-                    <span class="mt-0.5 block text-sm text-muted">Tek renk, kök boya dahil.</span>
-                </span>
-                <span class="shrink-0 text-right">
-                    <span class="num block text-xl leading-none">₺1.200</span>
-                    <span class="mt-1 block text-sm text-muted">2 saat</span>
-                </span>
-                <span class="choice-mark" aria-hidden="true"></span>
-            </label>
-            <label class="choice">
-                <input type="radio" name="ServiceId" value="4" data-label="Manikür, 1 saat, ₺400" required />
-                <span class="min-w-0 flex-1">
-                    <span class="block text-[17px] font-semibold">Manikür</span>
-                    <span class="mt-0.5 block text-sm text-muted">Kalıcı oje hariç.</span>
-                </span>
-                <span class="shrink-0 text-right">
-                    <span class="num block text-xl leading-none">₺400</span>
-                    <span class="mt-1 block text-sm text-muted">1 saat</span>
-                </span>
-                <span class="choice-mark" aria-hidden="true"></span>
-            </label>
+           
+                @foreach(var service in Model.Services)
+                {
+                    <label class="choice">
+                        <input type="radio" name="ServiceId" value="@service.Id"
+                               data-label="@service.Name, @service.DurationMinutes dk"
+                               data-name="@service.Name"
+                               data-desc="@service.Description" required />
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-[17px] font-semibold">@service.Name</span>
+                            @if (!string.IsNullOrWhiteSpace(service.Description))
+                            {
+                                <span class="svc-short" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:2px;font-size:14px;color:var(--color-muted)">@service.Description</span>
+                                @if (service.Description.Length > 40)
+                                {
+                                    <button type="button" class="svc-peek" data-peek>Devamını oku</button>
+                                }
+                            }
+                        </span>
+                        <span class="shrink-0 text-right">
+                            <span class="num block text-xl leading-none">₺@service.Price</span>
+                            <span class="mt-1 block text-sm text-muted">@service.DurationMinutes dk</span>
+                        </span>
+                        <span class="choice-mark" aria-hidden="true"></span>
+                    </label> 
+                }
+            </div>
+            <!-- Seçilen hizmetin tam açıklaması -->
+            <div id="svcDetail" class="svc-detail" hidden aria-live="polite">
+                <p class="svc-detail-title" id="svcDetailTitle"></p>
+                <p class="svc-detail-text" id="svcDetailText"></p>
             </div>
         </section>
 
         <!-- 2. ÇALIŞAN -->
         <section data-step="2" data-title="Çalışan seçin" hidden>
-            <h2 class="mb-4 text-2xl font-bold tracking-tight lg:text-3xl">Kiminle?</h2>
+            <h2 class="mb-4 text-2xl font-bold tracking-tight lg:text-3xl">Hizmeti kimden almak istersiniz?</h2>
             <div id="staffSkeleton" class="grid gap-2.5 md:grid-cols-2" aria-hidden="true" hidden>
                 <div class="choice pointer-events-none"><span class="skeleton size-10 shrink-0 rounded-full"></span><span class="flex-1 space-y-2.5"><span class="skeleton block h-4 w-32"></span><span class="skeleton block h-3 w-20"></span></span><span class="skeleton size-6 rounded-full"></span></div>
                 <div class="choice pointer-events-none"><span class="skeleton size-10 shrink-0 rounded-full"></span><span class="flex-1 space-y-2.5"><span class="skeleton block h-4 w-32"></span><span class="skeleton block h-3 w-20"></span></span><span class="skeleton size-6 rounded-full"></span></div>
@@ -271,131 +244,72 @@
                 </span>
                 <span class="choice-mark" aria-hidden="true"></span>
             </label>
-            <label class="choice">
-                <input type="radio" name="StaffId" value="1" data-label="Ayşe Yılmaz" required />
-                <span class="avatar" style="--c:#e0457b">AY</span>
-                <span class="min-w-0 flex-1">
-                    <span class="block text-[17px] font-semibold">Ayşe Yılmaz</span>
-                    <span class="mt-0.5 block text-sm text-muted">Kuaför</span>
-                </span>
-                <span class="choice-mark" aria-hidden="true"></span>
-            </label>
-            <label class="choice">
-                <input type="radio" name="StaffId" value="2" data-label="Merve Kara" required />
-                <span class="avatar" style="--c:#2b8fd6">MK</span>
-                <span class="min-w-0 flex-1">
-                    <span class="block text-[17px] font-semibold">Merve Kara</span>
-                    <span class="mt-0.5 block text-sm text-muted">Manikür uzmanı</span>
-                </span>
-                <span class="choice-mark" aria-hidden="true"></span>
-            </label>
-            <label class="choice">
-                <input type="radio" name="StaffId" value="3" data-label="Can Öztürk" required />
-                <span class="avatar" style="--c:#e8a13a">CÖ</span>
-                <span class="min-w-0 flex-1">
-                    <span class="block text-[17px] font-semibold">Can Öztürk</span>
-                    <span class="mt-0.5 block text-sm text-muted">Berber</span>
-                </span>
-                <span class="choice-mark" aria-hidden="true"></span>
-            </label>
+            
+            @foreach (var staff in Model.Staff)
+{
+    <label class="choice"
+           data-services=",@string.Join(",", staff.Service.Select(x => x.ServiceId)),"
+           data-prices=",@string.Join(",", staff.Service.Select(x => x.ServiceId + ":" + (x.Price ?? Model.Services.FirstOrDefault(s => s.Id == x.ServiceId)?.Price ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))),"
+           data-days=",@string.Join(",", staff.WorkingDays),"
+           data-off=",@string.Join(",", staff.TimeOffDays),">
+        <input type="radio" name="StaffId" value="@staff.Id" data-label="@staff.FullName" required />
+        <span class="avatar" style="--c:@(staff.Color ?? "#84cc16")">@staff.FullName?.Substring(0, 1)</span>
+        <span class="min-w-0 flex-1">
+            <span class="block text-[17px] font-semibold">@staff.FullName</span>
+            <span class="mt-0.5 block text-sm text-muted">@staff.Title</span>
+        </span>
+        <span class="num shrink-0 text-xl leading-none" data-staff-price></span>
+        <span class="choice-mark" aria-hidden="true"></span>
+    </label>
+}
             </div>
         </section>
-
-        <!-- 3. TARİH (önümüzdeki 30 gün; kapalı günler disabled) -->
+        
+        <!-- 3. TARİH (önümüzdeki 30 gün; çalışılmayan günler disabled) -->
         <section data-step="3" data-title="Tarih seçin" hidden>
             <h2 class="mb-4 text-2xl font-bold tracking-tight lg:text-3xl">Hangi gün?</h2>
+            @{
+                var tr = new System.Globalization.CultureInfo("tr-TR");
+                var today = DateTime.Today;
+                var days = Enumerable.Range(0, 30).Select(i => today.AddDays(i));
+            }
             <div class="lg:grid lg:grid-cols-2 lg:gap-3">
-            <div class="sheet mb-3 p-3 sm:p-4">
-                <p class="num mb-2 px-1 text-xl">Kasım 2026</p>
-                <div class="grid grid-cols-7 gap-1 pb-1 text-center text-xs font-medium text-muted"><span>Pt</span><span>Sa</span><span>Ça</span><span>Pe</span><span>Cu</span><span>Ct</span><span>Pz</span></div>
-                <div class="grid grid-cols-7 gap-1">
-                    <span></span>
-                    <span></span>
-                    <label class="day is-today"><input type="radio" name="Date" value="2026-11-11" data-label="Çarşamba, 11 Kasım" required /><span>11</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-12" data-label="Perşembe, 12 Kasım" required /><span>12</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-13" data-label="Cuma, 13 Kasım" required /><span>13</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-14" data-label="Cumartesi, 14 Kasım" required /><span>14</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-15" data-label="Pazar, 15 Kasım" disabled required /><span>15</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-16" data-label="Pazartesi, 16 Kasım" required /><span>16</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-17" data-label="Salı, 17 Kasım" required /><span>17</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-18" data-label="Çarşamba, 18 Kasım" required /><span>18</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-19" data-label="Perşembe, 19 Kasım" required /><span>19</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-20" data-label="Cuma, 20 Kasım" required /><span>20</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-21" data-label="Cumartesi, 21 Kasım" required /><span>21</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-22" data-label="Pazar, 22 Kasım" disabled required /><span>22</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-23" data-label="Pazartesi, 23 Kasım" required /><span>23</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-24" data-label="Salı, 24 Kasım" required /><span>24</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-25" data-label="Çarşamba, 25 Kasım" required /><span>25</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-26" data-label="Perşembe, 26 Kasım" required /><span>26</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-27" data-label="Cuma, 27 Kasım" required /><span>27</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-28" data-label="Cumartesi, 28 Kasım" required /><span>28</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-29" data-label="Pazar, 29 Kasım" disabled required /><span>29</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-11-30" data-label="Pazartesi, 30 Kasım" required /><span>30</span></label>
-                </div>
+                @foreach (var month in days.GroupBy(d => new { d.Year, d.Month }))
+                {
+                    var first = month.First();
+                    var offset = ((int)first.DayOfWeek + 6) % 7;
+                    <div class="sheet mb-3 p-3 sm:p-4">
+                        <p class="num mb-2 px-1 text-xl">@first.ToString("MMMM yyyy", tr)</p>
+                        <div class="grid grid-cols-7 gap-1 pb-1 text-center text-xs font-medium text-muted"><span>Pt</span><span>Sa</span><span>Ça</span><span>Pe</span><span>Cu</span><span>Ct</span><span>Pz</span></div>
+                        <div class="grid grid-cols-7 gap-1">
+                            @for (var i = 0; i < offset; i++) { <span></span> }
+                            @foreach (var d in month)
+                            {
+                                <label class="day@(d == today ? " is-today" : "")">
+                                    <input type="radio" name="Date" value="@d.ToString("yyyy-MM-dd")" data-dow="@((int)d.DayOfWeek)"
+                                           data-label="@d.ToString("dddd, d MMMM", tr)" required />
+                                    <span>@d.Day</span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                }
             </div>
-            <div class="sheet mb-3 p-3 sm:p-4">
-                <p class="num mb-2 px-1 text-xl">Aralık 2026</p>
-                <div class="grid grid-cols-7 gap-1 pb-1 text-center text-xs font-medium text-muted"><span>Pt</span><span>Sa</span><span>Ça</span><span>Pe</span><span>Cu</span><span>Ct</span><span>Pz</span></div>
-                <div class="grid grid-cols-7 gap-1">
-                    <span></span>
-                    <label class="day"><input type="radio" name="Date" value="2026-12-01" data-label="Salı, 1 Aralık" required /><span>1</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-12-02" data-label="Çarşamba, 2 Aralık" required /><span>2</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-12-03" data-label="Perşembe, 3 Aralık" required /><span>3</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-12-04" data-label="Cuma, 4 Aralık" required /><span>4</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-12-05" data-label="Cumartesi, 5 Aralık" required /><span>5</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-12-06" data-label="Pazar, 6 Aralık" disabled required /><span>6</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-12-07" data-label="Pazartesi, 7 Aralık" required /><span>7</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-12-08" data-label="Salı, 8 Aralık" required /><span>8</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-12-09" data-label="Çarşamba, 9 Aralık" required /><span>9</span></label>
-                    <label class="day"><input type="radio" name="Date" value="2026-12-10" data-label="Perşembe, 10 Aralık" required /><span>10</span></label>
-                </div>
-            </div>
-            </div>
-            <p class="px-1 text-sm text-muted">Üstü çizili günlerde işletme kapalı.</p>
+            <p class="px-1 text-sm text-muted">Üstü çizili günlerde seçtiğiniz çalışan müsait değil.</p>
         </section>
 
         <!-- 4. SAAT (yalnızca boş saatler) -->
         <section data-step="4" data-title="Saat seçin" hidden>
             <h2 class="text-2xl font-bold tracking-tight lg:text-3xl">Saat seçin</h2>
-            <p class="mb-4 mt-1 text-muted" data-sum-inline="date">Çarşamba, 11 Kasım</p>
-
-            <!-- Son adımda saat dolduysa gösterilir -->
+            <p class="mb-4 mt-1 text-muted" data-sum-inline="date">—</p>
+        
             <div id="slotTaken" class="note-warn mb-4" role="alert" hidden>
                 <p class="font-semibold">Bu saat az önce doldu.</p>
                 <p class="mt-0.5 text-sm text-amber-900/80">Başka biri sizden önce aldı. Lütfen aşağıdan başka bir saat seçin.</p>
             </div>
-
-            <p class="mb-2 px-1 text-sm font-semibold text-muted">Öğleden önce</p>
-            <div id="slotsSkeleton" aria-hidden="true" hidden>
-                <span class="skeleton mb-2 block h-3.5 w-24"></span>
-                <div class="mb-5 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
-                    <span class="skeleton h-12 rounded-xl"></span><span class="skeleton h-12 rounded-xl"></span><span class="skeleton h-12 rounded-xl"></span>
-                    <span class="skeleton h-12 rounded-xl"></span><span class="skeleton h-12 rounded-xl"></span><span class="skeleton h-12 rounded-xl"></span>
-                    <span class="skeleton h-12 rounded-xl"></span><span class="skeleton h-12 rounded-xl"></span><span class="skeleton h-12 rounded-xl"></span>
-                    <span class="skeleton h-12 rounded-xl"></span>
-                </div>
-            </div>
-
-            <div id="slotsList">
-
-            <div class="mb-5 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
-                <label class="slot-pick"><input type="radio" name="Time" value="09:30" data-label="09:30" required /><span>09:30</span></label>
-                <label class="slot-pick"><input type="radio" name="Time" value="10:00" data-label="10:00" required /><span>10:00</span></label>
-                <label class="slot-pick"><input type="radio" name="Time" value="11:30" data-label="11:30" required /><span>11:30</span></label>
-            </div>
-            <p class="mb-2 px-1 text-sm font-semibold text-muted">Öğleden sonra</p>
-            <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
-                <label class="slot-pick"><input type="radio" name="Time" value="13:00" data-label="13:00" required /><span>13:00</span></label>
-                <label class="slot-pick"><input type="radio" name="Time" value="13:30" data-label="13:30" required /><span>13:30</span></label>
-                <label class="slot-pick"><input type="radio" name="Time" value="14:30" data-label="14:30" required /><span>14:30</span></label>
-                <label class="slot-pick"><input type="radio" name="Time" value="15:00" data-label="15:00" required /><span>15:00</span></label>
-                <label class="slot-pick"><input type="radio" name="Time" value="16:30" data-label="16:30" required /><span>16:30</span></label>
-                <label class="slot-pick"><input type="radio" name="Time" value="17:00" data-label="17:00" required /><span>17:00</span></label>
-                <label class="slot-pick"><input type="radio" name="Time" value="17:30" data-label="17:30" required /><span>17:30</span></label>
-            </div>
-
-            <!-- O gün hiç boş saat yoksa gösterilir -->
-            </div>
+        
+            <div id="slotsList"></div>
+        
             <div id="noSlots" class="note-info mt-4" hidden>
                 <p class="font-semibold">Bu gün için boş saat kalmadı.</p>
                 <p class="mt-0.5 text-sm text-muted">Başka bir gün seçin ya da çalışan seçiminde "Fark etmez"i deneyin.</p>
@@ -463,6 +377,7 @@
                 </dl>
             </div>
             <p class="mt-3 px-1 text-sm text-muted">Onayladığınızda randevunuz oluşturulur ve e-posta adresinize onay gönderilir.</p>
+            <p id="bookingError" class="field-error mt-3 px-1" role="alert" hidden></p>
         </section>
     </div>
 
@@ -484,4 +399,158 @@
 
 @section Scripts {
     <script src="~/js/addappointment.js" asp-append-version="true"></script>
+    <script>
+        // Hizmet açıklaması paneli: "Devamını oku" ile ya da hizmet seçilince açılır
+        (function () {
+            var box = document.getElementById('svcDetail');
+            var list = document.getElementById('servicesList');
+            if (!box || !list) return;
+
+            function show(radio) {
+                var desc = radio ? (radio.dataset.desc || '').trim() : '';
+                box.hidden = !desc;
+                if (!desc) return;
+                document.getElementById('svcDetailTitle').textContent = radio.dataset.name + ' hakkında';
+                document.getElementById('svcDetailText').textContent = desc;
+                box.style.animation = 'none'; box.offsetHeight; box.style.animation = '';
+                box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+
+            // "Devamını oku": hizmeti seçmeden açıklamayı göster
+            list.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-peek]');
+                if (!btn) return;
+                e.preventDefault();   // label tıklanmış sayılıp hizmet seçilmesin
+                show(btn.closest('.choice').querySelector('input[name="ServiceId"]'));
+            });
+
+            // Hizmet seçilince de o hizmetin açıklaması görünsün
+            document.addEventListener('change', function (e) {
+                if (e.target.name === 'ServiceId') show(e.target);
+            });
+        })();
+
+        document.addEventListener('change', function (e) {
+            var n = e.target.name;
+            if (n === 'ServiceId') {
+                document.querySelectorAll('#staffList [data-services]').forEach(function (l) {
+                    var ok = l.dataset.services.indexOf(',' + e.target.value + ',') !== -1;
+                    l.style.display = ok ? '' : 'none';
+                    if (!ok) l.querySelector('input').checked = false;
+
+                    // Bu çalışanın seçilen hizmet için fiyatını butonun yanına yaz
+                    var m = l.dataset.prices.match(new RegExp(',' + e.target.value + ':([\\d.]+),'));
+                    l.querySelector('[data-staff-price]').textContent =
+                        m ? '₺' + parseFloat(m[1]).toLocaleString('tr-TR', { minimumFractionDigits: 2, useGrouping: false }) : '';
+                });
+            }
+            if (n === 'ServiceId' || n === 'StaffId') {
+                var picked = document.querySelector('input[name="StaffId"]:checked');
+                var labels = picked && picked.value !== '0'
+                    ? [picked.closest('label')]
+                    : [].filter.call(document.querySelectorAll('#staffList [data-days]'), function (l) { return l.style.display !== 'none'; });
+                document.querySelectorAll('input[name="Date"]').forEach(function (d) {
+                    var open = labels.some(function (l) { return l.dataset.days.indexOf(',' + d.dataset.dow + ',') !== -1 && l.dataset.off.indexOf(',' + d.value + ',') === -1; });
+                    d.disabled = !open;
+                    if (!open) d.checked = false;
+                });
+            }
+            if (n === 'Date' || ((n === 'ServiceId' || n === 'StaffId') && document.querySelector('[name=Date]:checked'))) {
+                getSlots();
+            }
+        });
+
+        async function getSlots() {
+            const serviceId = document.querySelector('[name=ServiceId]:checked').value;
+            const date = document.querySelector('[name=Date]:checked').value;
+            const staff = document.querySelector('[name=StaffId]:checked');
+        
+            let url = `${location.pathname}/randevusaati?serviceId=${serviceId}&date=${date}`;
+            if (staff && staff.value !== '0') url += `&staffId=${staff.value}`;
+        
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(response.status);
+                const slots = await response.json();
+                console.log(slots);
+                let html = '';
+                slots.forEach(t => {
+                    html += `<label class="slot-pick"><input type="radio" name="Time" value="${t}" data-label="${t}" required /><span>${t}</span></label>`;
+                });
+                document.getElementById('slotsList').innerHTML =
+                    `<div class="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">${html}</div>`;
+                document.getElementById('noSlots').hidden = slots.length > 0;
+            } catch (err) {
+                console.log('Saatler alınamadı', err);
+            }
+        }
+        (function(){
+            var form=document.getElementById("booking");
+            var btn=document.getElementById("nextBtn");
+            var lastStep = form && form.querySelector('section[data-step="6"]');
+            var errorBox = document.getElementById('bookingError');
+            if (!form || !btn || !lastStep || !errorBox) return;
+
+            form.addEventListener('submit',function(e){
+                e.preventDefault();
+            });
+
+            btn.addEventListener('click', function(e){
+                if(lastStep.hidden)
+                    return;
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                sendAppointment();
+            },true);
+
+            async function sendAppointment(){
+                errorBox.hidden=true;
+
+                var data= new FormData(form);
+                data.set('StartAt',data.get('Date')+ 'T' + data.get('Time'));
+                data.set('Phone',data.get('CustomerPhone')|| '');
+                data.set('CustomerNote',data.get('Note')|| '');
+                data.set('Email',data.get('CustomerEmail')||'');
+
+                var label = btn.textContent;
+                btn.disabled = true;                      
+                btn.textContent = 'Gönderiliyor…';
+                try{
+                    const response=await fetch(location.pathname.replace(/\/$/, '') + '/randevu/olustur', {
+                        method: 'POST',
+                        body: data
+                    });
+                    
+                    const result= await response.json().catch(function(){
+                        return{};
+                    });
+
+                    if(response.ok && result.redirect){
+                        location.href=result.redirect;
+                        return;
+                    }
+                    if(response.status===429 && result.redirect){   
+                        location.href=result.redirect;
+                        return;
+                    }
+                    if(response.status===409){
+                        showSlotTaken();
+                        getSlots();
+                        return;
+                    }
+                    errorBox.textContent = result.message || 'Randevu oluşturulamadı. Tekrar deneyin.';
+                    errorBox.hidden = false;
+                } catch {
+                    errorBox.textContent = 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.';
+                    errorBox.hidden = false;
+                } finally {
+                    if (!lastStep.hidden) {
+                        btn.disabled = false;
+                        btn.textContent = label;
+                    }
+                }
+            }
+        })();
+                
+    </script>
 }

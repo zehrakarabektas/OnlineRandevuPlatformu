@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using RandevuPlatformuAPI.Data;
 using RandevuPlatformuAPI.Dto.TimeOffsDto;
 using RandevuPlatformuAPI.Entities;
 using RandevuPlatformuAPI.Services.Availability;
 using RandevuPlatformuAPI.Services.Interfaces;
+using RandevuPlatformuAPI.Templates;
 
 namespace RandevuPlatformuAPI.Services
 {
@@ -22,50 +25,79 @@ namespace RandevuPlatformuAPI.Services
             _timeoffs = timeoffs;
         }
 
-        public async Task<AvailabilityResult> CreateTimeOffsAsync(int businessId, CreateTimeOffsDto createTimeOffsDto)
+        public async Task<AvailabilityResult> CreateTimeOffsAsync(int businessId, CreateTimeOffsDto createTimeOffsDto,int? userId)
         {
-            var staff= await _context.Staff.Include(x=>x.Business).FirstOrDefaultAsync(x=>x.Id==createTimeOffsDto.StaffId&& x.BusinessId==businessId);
+            var staff= await _context.Staff.Include(x=>x.Business)
+                    .WhereIf(userId.HasValue,x=>x.UserId==userId)
+                    .WhereIf(!userId.HasValue, x => x.Id == createTimeOffsDto.StaffId)
+                    .FirstOrDefaultAsync(x=>x.BusinessId==businessId);
             if (staff == null || staff.Business==null)
             {
-                throw new NotImplementedException("İzi oluşturulacak çalışan bulunamadı.");
+                throw new KeyNotFoundException("İzin oluşturulacak çalışan bulunamadı.");
             }
             var availability= new AvailabilityContext
             {
                 BusinessId=businessId,
                 StaffId=staff.Id,
-                StartAt=createTimeOffsDto.StartAt,
-                EndAt=createTimeOffsDto.EndAt,
-                TimeZone=staff.Business.TimeZone,
-
+                StartAt=createTimeOffsDto.StartAt.ToUtc(staff.Business.TimeZone),
+                EndAt=createTimeOffsDto.EndAt.ToUtc(staff.Business.TimeZone),
+                TimeZone=staff.Business.TimeZone, 
+            };
+            using var transaction=await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+            await _context.Database.ExecuteSqlRawAsync("SET DEADLOCK_PRIORITY LOW");
+            try
+            {
+                var availabilityResult=await _timeoffs.TimeOffAsync(availability);
+                  
+                if (availabilityResult.IsSuccess == false)
+                {
+                    return availabilityResult;
+                }
+                var timeOffs=new TimeOff
+                {
+                    StaffId=staff.Id,
+                    StartAt=availability.StartAt,
+                    EndAt=availability.EndAt,
+                    Reason=createTimeOffsDto.Reason,
+                    Status=createTimeOffsDto.Status
+                };//await Task.Delay(8000); 
+                await _context.TimeOffs.AddAsync(timeOffs);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return AvailabilityResult.Success();
                 
-            };
-            var availabilityResult=await _timeoffs.TimeOffAsync(availability);
-            if (availabilityResult.IsSuccess == false)
+            }catch(Exception ex) when (ex.GetBaseException() is SqlException { Number: 1205 })
             {
-                return availabilityResult;
+                return AvailabilityResult.Fail("TIMEOFF_CONFLICT", "Bu sırada takvimde bir değişiklik oldu, tekrar deneyin.");
             }
-            var timeOffs=new TimeOff
+            finally
             {
-                StaffId=staff.Id,
-                StartAt=createTimeOffsDto.StartAt,
-                EndAt=createTimeOffsDto.EndAt,
-                Reason=createTimeOffsDto.Reason,
-            };
-            await _context.TimeOffs.AddAsync(timeOffs);
-            await _context.SaveChangesAsync();
-            return AvailabilityResult.Success();
-            
+                await _context.Database.ExecuteSqlRawAsync("SET DEADLOCK_PRIORITY NORMAL");
+            }
         }
 
-        public async Task DeleteTimeOffsAsync(int businessId,int timeOffId)
+        public async Task DeleteTimeOffsAsync(int businessId,int userId,int timeOffId)
         {
-            var timeOff= await _context.TimeOffs.Include(x=>x.Staff).FirstOrDefaultAsync(x=>x.Staff.BusinessId==businessId && x.Id==timeOffId);
-            if (timeOff == null)
+            var timeOff= await _context.TimeOffs.Include(x=>x.Staff).Where(x=>x.Staff.BusinessId==businessId    
+                && x.Staff.UserId==userId
+                && x.Id==timeOffId &&x.Status==TimeOffStatus.pending).ExecuteDeleteAsync();
+            if (timeOff == 1)
             {
-                throw new NotImplementedException("Çalışana ait izin bulunamadı.");
+                return;
             }
-            _context.TimeOffs.Remove(timeOff);
-            await _context.SaveChangesAsync();
+            else 
+            {
+                var t= await _context.TimeOffs.Include(x=>x.Staff).AnyAsync(x=>x.Staff.BusinessId==businessId    
+                    && x.Staff.UserId==userId && x.Id==timeOffId );
+                if (!t)
+                {
+                    throw new KeyNotFoundException("İzin bulunamadı.");
+                }
+                else
+                {
+                    throw new InvalidOperationException("Onaylı veya reddedilmiş bir izin iptal edilemez.");
+                }
+            }
             
         }
 
@@ -76,16 +108,16 @@ namespace RandevuPlatformuAPI.Services
             {
                 throw new NotImplementedException("İşletmeye ait çalışan bulunamadı.");
             }
-            var tz = TimeZoneInfo.FindSystemTimeZoneById(staff.Business?.TimeZone ?? "Europe/Istanbul");
-            var localToday = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz).Date;   // İstanbul'da bugün 00:00
-            var cutoffUtc  = TimeZoneInfo.ConvertTimeToUtc(localToday, tz);               // aynı anın UTC karşılığı
+            var localToday = DateTime.UtcNow.ToLocal(staff.Business.TimeZone).Date;   
+            var cutoffUtc = localToday.ToUtc(staff.Business.TimeZone);          
             return await _context.TimeOffs.Where(x=>x.StaffId==staffId && x.EndAt>= cutoffUtc).Select(x=> new GetTimeOffsDto
             {
                 Id=x.Id,
                 StaffId=x.StaffId,
-                StartAt=TimeZoneInfo.ConvertTimeBySystemTimeZoneId(x.StartAt, staff.Business.TimeZone),
-                EndAt=TimeZoneInfo.ConvertTimeBySystemTimeZoneId(x.EndAt, staff.Business.TimeZone),
+                StartAt = x.StartAt.ToLocal(staff.Business.TimeZone),
+                EndAt = x.EndAt.ToLocal(staff.Business.TimeZone),
                 Reason=x.Reason,
+                Status=x.Status
             }).ToListAsync();
         }
 
@@ -99,5 +131,81 @@ namespace RandevuPlatformuAPI.Services
             _context.Entry(timeOff).CurrentValues.SetValues(updateTimeOffsDto);
             await _context.SaveChangesAsync();
         }
-    }
+        public List<string> GetOffDates(IEnumerable<TimeOff> timeOffs, DateTime today,string timeZone)
+        {
+            var timeoffday= new List<string>();
+            var lastDay= today.AddDays(30);
+            foreach(var timeoff in timeOffs)
+            {
+                var start=timeoff.StartAt.ToLocal(timeZone);
+                var end=timeoff.EndAt.ToLocal(timeZone);
+                var day = start.Date;
+                while (day< end)
+                {
+                    var boolday= start <= day && end >= day.AddDays(1);
+                    var inDay= day<lastDay && day>=today;
+
+                    if(boolday&& inDay)
+                    {
+                        timeoffday.Add(day.ToString("yyyy-MM-dd"));
+                    }
+                    day = day.AddDays(1);
+                    
+                }
+            }
+            return timeoffday.Distinct().ToList();
+        }
+
+        public async Task<AvailabilityResult> UpdateTimeOffsStatus(int businessId, UpdateTimeOffsStatusDto updateTimeOffsDto)
+        {
+            var timeOff= await _context.TimeOffs.Include(x=>x.Staff).ThenInclude(x=>x.Business).FirstOrDefaultAsync(x=>x.Id==updateTimeOffsDto.Id&& x.Staff.BusinessId==businessId);
+            if (timeOff == null)
+            {
+                throw new KeyNotFoundException("Çalışana ait izin bulunamadı.");
+            }
+            else if (updateTimeOffsDto.Status == TimeOffStatus.rejected)
+            {
+               timeOff.Status=updateTimeOffsDto.Status;
+               await _context.SaveChangesAsync();
+               return AvailabilityResult.Success();
+            }
+            else if(updateTimeOffsDto.Status==TimeOffStatus.approved)
+            {
+                using var trancastion=await  _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+                await _context.Database.ExecuteSqlRawAsync("SET DEADLOCK_PRIORITY LOW");
+                try
+                {
+                    var availability= new AvailabilityContext
+                    {
+                        BusinessId=businessId,
+                        StaffId=timeOff.StaffId,
+                        StartAt=timeOff.StartAt,
+                        EndAt=timeOff.EndAt,
+                        TimeZone=timeOff.Staff.Business?.TimeZone, 
+                    };
+                    var availabilityResult=await _timeoffs.TimeOffAsync(availability);
+                          
+                    if (availabilityResult.IsSuccess == false)
+                    {
+                        return availabilityResult;
+                    }
+                    timeOff.Status=updateTimeOffsDto.Status;
+                    await _context.SaveChangesAsync();
+                    await trancastion.CommitAsync();
+                    return AvailabilityResult.Success();
+                }catch(Exception ex) when (ex.GetBaseException() is SqlException { Number: 1205 })
+                {
+                    return AvailabilityResult.Fail("TIMEOFF_CONFLICT", "Bu sırada takvimde bir değişiklik oldu, tekrar deneyin.");
+                }
+                finally
+                {
+                    await _context.Database.ExecuteSqlRawAsync("SET DEADLOCK_PRIORITY NORMAL");
+                }
+                 
+            }
+            else
+               return AvailabilityResult.Fail("INVALID_STATUS", "Geçersiz izin durumu.");
+        }
+        
+    }  
 }

@@ -4,21 +4,26 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using RandevuPlatformuAPI.Data;
+using RandevuPlatformuAPI.Dto;
 using RandevuPlatformuAPI.Dto.AppointmentDto;
 using RandevuPlatformuAPI.Dto.BusinessDto;
 using RandevuPlatformuAPI.Dto.ServicesDto;
+using RandevuPlatformuAPI.Dto.StaffDto;
 using RandevuPlatformuAPI.Entities;
 using RandevuPlatformuAPI.Services.Interfaces;
+using RandevuPlatformuAPI.Templates;
 
 namespace RandevuPlatformuAPI.Services
 {
     public class BusinessService : IBusinessService
     {
         private readonly ApiContext _context;
+        private readonly ITimeOffsService timeOffsService;
 
-        public BusinessService(ApiContext context)
+        public BusinessService(ApiContext context, ITimeOffsService timeOffsService)
         {
             _context = context;
+            this.timeOffsService = timeOffsService;
         }
 
         public async Task<BusinessSettingsDto> GetBusinessAsync(int id)
@@ -48,6 +53,15 @@ namespace RandevuPlatformuAPI.Services
             var result= await _context.Businesses.AnyAsync(x=>x.Slug==slug);
             return result;
         }
+        public async Task<int> GetBusinessIdAsync(string slug)
+        {
+            var result=await _context.Businesses.Where(x=>x.Slug==slug && x.IsActive).Select(x=>x.Id).FirstOrDefaultAsync();
+            if (result != 0)
+            {
+                return result;
+            }
+            throw new KeyNotFoundException("İşletme bulunamadı.");
+        }
 
         public async Task UpdateBusinessAsync(int businessId,UpdateBusinessSettingsDto updatebusiness)
         {
@@ -63,8 +77,12 @@ namespace RandevuPlatformuAPI.Services
 
         public async Task<AppointmentPageDto> BusinessAppointmentPage(string url_adi)
         {
+            var from=DateTime.UtcNow.Date.AddDays(-1);
+            var to=from.AddDays(32);
             var business= await  _context.Businesses
-                .Include(x=>x.Services)
+                .Include(x=>x.Services).Include(x=>x.Staff).ThenInclude(x=>x.StaffServices)
+                .Include(x=>x.Staff).ThenInclude(x=>x.WorkingHours)
+                .Include(x=>x.Staff).ThenInclude(x=>x.TimeOffs.Where(t=>t.EndAt>=from&&t.StartAt<=to))
                 .FirstOrDefaultAsync(x=>x.Slug==url_adi);
             if(business!=null&& business.IsActive!=false)
             {
@@ -73,18 +91,86 @@ namespace RandevuPlatformuAPI.Services
                     BusinessName=business.Name,
                     Adress=business.Address,
                     Phone=business.Phone,
-                    Services= business.Services.Select(x=> new ListServicesDto
+                    Services= business.Services.Where(x=>x.IsActive).Select(x=> new ListServicesDto
                     {
                         Id=x.Id,
                         Name=x.Name,
                         DurationMinutes=x.DurationMinutes,
-                        Price=x.Price
-                    }).ToList()
+                        Price=x.Price,
+                        Description=x.Description,
+                    }).ToList(),
+                    Staff=business.Staff.Where(x=>x.IsActive).Select(x=> new StaffSharedDto
+                    {
+                        Id= x.Id,
+                        FullName= x.FullName,
+                        Title=x.Title,
+                        Color=x.Color,
+                        ServiceIds = x.StaffServices.Select(ss => ss.ServiceId).ToList(),
+                        Service=x.StaffServices.Select(ss => new StaffServiceDto
+                        {
+                            ServiceId=ss.ServiceId,
+                            Price=ss.Price?? ss.Services.Price
+                        }).ToList(),
+                        WorkingDays = x.WorkingHours.Select(w => (int)w.DayOfWeek).Distinct().ToList(),
+                        TimeOffDays = timeOffsService.GetOffDates(x.TimeOffs, DateTime.UtcNow.ToLocal(business.TimeZone).Date, business.TimeZone)
+                    }).ToList(),
                     
                 };
             }
             
-            throw new NotImplementedException("İşletme sayfası bulunamadı");
+            throw new KeyNotFoundException("İşletme sayfası bulunamadı");
+        }
+        public async Task<List<string>> BusinessAppointmentHour(string url_adi,int serviceId,int? staffId,DateOnly date)
+        {
+            var timeSlot= new List<string>();
+
+            var business= await  _context.Businesses.FirstOrDefaultAsync(x=>x.Slug==url_adi&& x.IsActive)?? throw new KeyNotFoundException("İşletme sayfası bulunamadı");
+
+            var service=await _context.Services.FirstOrDefaultAsync(x=>x.Id==serviceId && x.BusinessId==business.Id && x.IsActive) ?? throw new KeyNotFoundException("İşletmeye ait hizmet bulunamadı.");
+
+            var dayStart = date.ToDateTime(TimeOnly.MinValue).ToUtc(business.TimeZone);
+            var dayEnd = dayStart.AddDays(1);
+            var staffList= await _context.Staff.Where(x=>x.BusinessId==business.Id && x.IsActive
+                 && x.StaffServices.Any(ss => ss.ServiceId == serviceId))
+                 .WhereIf(staffId>0, x=>x.Id==staffId)
+                 .Include(x=>x.WorkingHours.Where(w=>w.DayOfWeek==date.DayOfWeek))
+                 .Include(x => x.TimeOffs.Where(t => t.StartAt < dayEnd && t.EndAt > dayStart))
+                 .Include(x => x.Appointments.Where(a => a.StartAt < dayEnd && a.EndAt > dayStart && a.Status != appointmentStatus.cancelled && a.Status!=appointmentStatus.notComing))
+                 .ToListAsync();
+
+            if (staffList.Count == 0)
+                throw new KeyNotFoundException("Çalışan bulunamadı");
+            
+            var slotMinutes= business.SlotMinutes;
+            var serviceMinutes=service.DurationMinutes+service.BufferMinutes;
+            var now= TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow,business.TimeZone);
+
+            foreach(var staff in staffList)
+            {
+                foreach(var workingHour in staff.WorkingHours)
+                {
+                    var workStart = date.ToDateTime(workingHour.StartTime);
+                    var workEnd = date.ToDateTime(workingHour.EndTime);
+                    for(var start=workStart; start.AddMinutes(serviceMinutes)<=workEnd ; start = start.AddMinutes(slotMinutes))
+                    {
+                        var end= start.AddMinutes(serviceMinutes);
+                        var startUtc=start.ToUtc(business.TimeZone);
+                        var endUtc=end.ToUtc(business.TimeZone);
+                        if(start<now)
+                            continue;
+                        if(staff.Appointments.Any(x=>x.StartAt<endUtc && x.EndAt>startUtc)) 
+                            continue;
+                        if(staff.TimeOffs.Any(x=>x.StartAt<endUtc && x.EndAt>startUtc))
+                            continue;
+                        
+                        timeSlot.Add(start.ToString("HH:mm"));
+
+                    }
+                }
+            }
+            return timeSlot.ToList();
+            
+
         }
     }
 }

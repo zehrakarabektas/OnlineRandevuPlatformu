@@ -59,37 +59,7 @@ namespace RandevuPlatformuAPI.Services
                 throw new InvalidOperationException("E-posta gönderilemedi.", ex);
             }
         }
-        /*
-        public async Task SendMailAsyncs(string userMail, string subject, string businessName, string cancelToken)
-        {
-            try
-            {
-                using var smtp=CreateSmtpClient();
-                var mail =new MailMessage(_senderEmail,userMail)
-                {
-                    Subject= subject,
-                    IsBodyHtml=true,
-                    Body=$@"
-                <html>          //body olarak eklenebilir ayrı  ayrı yazmak yerine
-                    <body>
-                        <h3 style='text-align:center;'>{businessName} İşletme Randevu İşlemi</h3>
-                        <p style='text-align:center;'>Online Randevu Platformu  sitesinde {businessName} işletmesinden oluşturduğunuz {cancelToken} numaralı randevunuz başarılı şekilde oluşturuldu. Web sitesi üzerinden randevu numaranızla iptal/güncelleme işlemleri gerçekleştirebilirsiniz.</p>
-                       
-                        <p style='text-align:center; font-size: 24px; color:  #430202; font-weight: bold;'> Sayfaya gitmek için tıklayınız.</p> // yonlendirme butonu 
-                    </body>
-                </html>"
-                };
-                await smtp.SendMailAsync(mail);
-                
-            }
-            catch (System.Exception)
-            {
-                
-                throw new NotImplementedException("Eposta gönderilemedi!");
-            }
-           
-            
-        }*/
+       
 
         public Task SendMailAsync(string[] usersMail, string subject, string body)
         {
@@ -97,32 +67,5 @@ namespace RandevuPlatformuAPI.Services
         }
 
 
-        /*public async Task SendPasswordMailAsync(string userMail, string password)
-        {
-            try
-            {
-                using var smtp= CreateSmtpClient();
-
-                var mail= new MailMessage(_senderEmail, userMail)
-                {
-                    Subject="Kullanıcı oluşturma",
-                    IsBodyHtml=true,
-                    Body=$@"
-                <html>
-                    <body>
-                        <h3 style='text-align:center;'>Kullanıcı Açma İşlemi</h3>
-                        <p style='text-align:center;'>Online Randevu Platformu  sitesinde şirketiniz tarafından kullanıcı girişiniz oluşturuldu</p>
-                        <p style='text-align:center; font-size: 24px; color:  #430202; font-weight: bold;'>Yeni şifreniz: {password}</p>
-                    </body>
-                </html>"
-                };
-                await smtp.SendMailAsync(mail);
-            }
-            catch (System.Exception)
-            {
-                
-                throw new NotImplementedException("Eposta gönderilemedi.");
-            }
-        }*/
     }
 }

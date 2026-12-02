@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using RandevuPlatformuAPI.Data;
+using RandevuPlatformuAPI.Dto.AppointmentDto;
 using RandevuPlatformuAPI.Dto.ServicesDto;
 using RandevuPlatformuAPI.Dto.StaffDto;
 using RandevuPlatformuAPI.Dto.TimeOffsDto;
@@ -13,6 +14,7 @@ using RandevuPlatformuAPI.Dto.Users;
 using RandevuPlatformuAPI.Dto.WorkingHoursDto;
 using RandevuPlatformuAPI.Entities;
 using RandevuPlatformuAPI.Services.Interfaces;
+using RandevuPlatformuAPI.Templates;
 
 namespace RandevuPlatformuAPI.Services
 {
@@ -117,18 +119,44 @@ namespace RandevuPlatformuAPI.Services
 
         }
 
-        public async Task<StaffDetailDto> GetStaffDetail(int id)
+        public async Task<GetStaffCalendarDto> GetStaffDetail(int businessId,int userId)
         {
-            var staff = await _context.Staff.FindAsync(id);
-            if (staff == null)
-                throw new NotImplementedException("İlgili çalışan bulunamadı.");
-            return new StaffDetailDto
+            var staff = await _context.Staff.Include(x=>x.Business).Include(x => x.WorkingHours).Include(x => x.TimeOffs)
+                    .Include(x => x.StaffServices).ThenInclude(ss => ss.Services)
+                    .Where(x => x.BusinessId == businessId && x.IsActive == true &&x.UserId==userId).AsSplitQuery().FirstOrDefaultAsync();
+            var response = new GetStaffCalendarDto();
+            if (staff != null)
             {
-                Id = staff.Id,
-                //WorkingHours = staff.WorkingHours.Select{},
-                //TimeOffs=staff.TimeOffs.Select
-
-            };
+                response=new GetStaffCalendarDto
+                {
+                    Id = staff.Id,
+                    FullName = staff.FullName,
+                    Color = staff.Color,
+                    Service = staff.StaffServices.Where(x => x.Services.IsActive).Select(x => new ServiceDto
+                    {
+                        Id = x.ServiceId,
+                        Name = x.Services.Name
+                    }).ToList(),
+                    WorkingHours = staff.WorkingHours.Select(x => new GetStaffWorkingHoursDto
+                    {
+                        DayOfWeek = x.DayOfWeek,
+                        StartTime = x.StartTime,
+                        EndTime = x.EndTime
+                    }).ToList(),
+                    TimeOffs = staff.TimeOffs.Select(x => new GetTimeOffsDto
+                    {
+                        Id=x.Id,
+                        StaffId=x.StaffId,
+                        StartAt = x.StartAt.ToLocal(staff.Business.TimeZone),
+                        EndAt = x.EndAt.ToLocal(staff.Business.TimeZone),
+                        Reason=x.Reason,
+                        Status=x.Status
+                    }).ToList(),
+                    TimeZone=staff.Business.TimeZone
+                };
+                return response;
+            }
+            throw new KeyNotFoundException("Giriş yapan çalışan bulunamadı.");
         }
 
         public async Task UpdateStaffAsync(int businessId, UpdateStaffDto updateStaff)
@@ -172,14 +200,14 @@ namespace RandevuPlatformuAPI.Services
                     }
                 };
             }
-            throw new NotImplementedException("İşletmenin bu hizmetini sunan çalışan bulunamadı");
+            throw new KeyNotFoundException("İşletmenin bu hizmetini sunan çalışan bulunamadı");
         }
 
         public async Task IsActiveStaffAsync(int id)
         {
             var staff = await _context.Staff.FindAsync(id);
             if (staff == null)
-                throw new NotImplementedException("Hizmet bulunamadı");
+                throw new KeyNotFoundException("Hizmet bulunamadı");
 
             if (staff.IsActive == true)
             {
@@ -195,7 +223,7 @@ namespace RandevuPlatformuAPI.Services
 
         public async Task<List<GetStaffCalendarDto>> GetListStaffCalendarAsync(int businessId)
         {
-            var staffs = await _context.Staff.Include(x => x.WorkingHours).Include(x => x.TimeOffs)
+            var staffs = await _context.Staff.Include(x=>x.Business).Include(x => x.WorkingHours).Include(x => x.TimeOffs)
                     .Include(x => x.StaffServices).ThenInclude(ss => ss.Services)
                     .Where(x => x.BusinessId == businessId && x.IsActive == true).AsSplitQuery().ToListAsync();
             var response = new List<GetStaffCalendarDto>();
@@ -208,6 +236,7 @@ namespace RandevuPlatformuAPI.Services
                         Id = staff.Id,
                         FullName = staff.FullName,
                         Color = staff.Color,
+                        IsActive=staff.IsActive,
                         Service = staff.StaffServices.Where(x => x.Services.IsActive).Select(x => new ServiceDto
                         {
                             Id = x.ServiceId,
@@ -219,19 +248,25 @@ namespace RandevuPlatformuAPI.Services
                             StartTime = x.StartTime,
                             EndTime = x.EndTime
                         }).ToList(),
-                        TimeOffs = staff.TimeOffs.Select(x => new GetStaffTimeOffsDto
+                        TimeOffs = staff.TimeOffs.Select(x => new GetTimeOffsDto
                         {
-                            StartAt = x.StartAt,
-                            EndAt = x.EndAt
-                        }).ToList()
+                            Id=x.Id,
+                            StaffId=x.StaffId,
+                            StartAt = x.StartAt.ToLocal(staff.Business.TimeZone),
+                            EndAt = x.EndAt.ToLocal(staff.Business.TimeZone),
+                            Reason=x.Reason,
+                            Status=x.Status
+                        }).ToList(),
+                        
                     });
 
                 }
                 ;
                 return response;
             }
-            throw new NotImplementedException("İşletmeye ait çalışan bulunamadı.");
+            throw new KeyNotFoundException("İşletmeye ait çalışan bulunamadı.");
 
         }
+
     }
 }
