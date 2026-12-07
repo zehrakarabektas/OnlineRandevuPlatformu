@@ -37,13 +37,19 @@
     <div class="section-label lg:hidden">İşletme bilgileri</div>
 
     <div class="grid gap-x-4 lg:grid-cols-2">
-        <div class="mb-5 lg:mb-4">
+        <div class="mb-5 lg:mb-4" data-field>
             <label for="businessName" class="form-label">İşletme adı</label>
             <input type="text" id="businessName" name="Name" class="form-input" placeholder="Örn. Kuaför Ayşe"
                    required />
         </div>
-
-        <div class="mb-6 lg:mb-4">
+        <div class="mb-5 lg:mb-4" data-field>
+            <label for="phone" class="form-label">Telefon</label>
+            <input type="tel" id="phone" name="User.Phone" class="form-input" placeholder="05xx xxx xx xx"
+                   autocomplete="tel" inputmode="tel"/>
+        </div>
+        
+    </div>
+    <div class="mb-5 lg:mb-4" data-field>
             <label for="slug" class="form-label">URL adı</label>
             <div
                 class="flex h-[52px] lg:h-11 overflow-hidden rounded-xl border-[1.5px] border-transparent bg-field transition
@@ -59,32 +65,25 @@
                 <span class="text-[13px] text-muted">Öneriler:</span>
             </div>
         </div>
-    </div>
 
     <div class="section-label lg:hidden">Yetkili bilgileri</div>
 
-    <div class="mb-5 lg:mb-4">
+    <div class="mb-5 lg:mb-4" data-field>
         <label for="fullName" class="form-label">Ad soyad</label>
         <input type="text" id="fullName" name="User.FullName" class="form-input" placeholder="Ayşe Yılmaz"
                autocomplete="name" required />
     </div>
 
-    <div class="grid gap-x-4 sm:grid-cols-2">
-        <div class="mb-5 lg:mb-4">
-            <label for="email" class="form-label">E-posta</label>
-            <input type="email" id="email" name="User.Email" class="form-input" placeholder="ornek@isletme.com"
-                   autocomplete="email" inputmode="email" required />
-            <p class="form-hint" id="emailHint"></p>
-        </div>
-        <div class="mb-5 lg:mb-4">
-            <label for="phone" class="form-label">Telefon</label>
-            <input type="tel" id="phone" name="User.Phone" class="form-input" placeholder="05xx xxx xx xx"
-                   autocomplete="tel" inputmode="tel" required />
-        </div>
+    
+    <div class="mb-5 lg:mb-4" data-field>
+        <label for="email" class="form-label">E-posta</label>
+        <input type="email" id="email" name="User.Email" class="form-input" placeholder="ornek@isletme.com"
+               autocomplete="email" inputmode="email" required />
+        <p class="form-hint" id="emailHint"></p>
     </div>
-
+       
     <div class="grid gap-x-4 sm:grid-cols-2">
-        <div class="mb-5 lg:mb-4">
+        <div class="mb-5 lg:mb-4" data-field>
             <label for="password" class="form-label">Şifre</label>
             <div class="relative">
                 <input type="password" id="password" name="User.Password" class="form-input pr-14"
@@ -104,7 +103,7 @@
                 <span class="h-1 flex-1 rounded-full bg-line"></span>
             </div>
         </div>
-        <div class="mb-5 lg:mb-4">
+        <div class="mb-5 lg:mb-4" data-field>
             <label for="password2" class="form-label">Şifre tekrarı</label>
             <div class="relative">
                 <input type="password" id="password2" name="ConfirmPassword" class="form-input pr-14"
@@ -125,6 +124,12 @@
         Kaydolarak <a href="#" class="link">Kullanım Koşulları</a> ve
         <a href="#" class="link">Gizlilik Politikası</a>'nı kabul etmiş olursunuz.
     </p>
+
+    <!-- Kayıt hatası: alana bağlanamayan hatalar ve iş kuralı hataları (örn. e-posta kayıtlı) -->
+    <div id="regError" class="mb-4 flex gap-3 rounded-xl bg-red-50 p-4 text-[15px] text-red-900 ring-1 ring-red-200" role="alert" hidden>
+        <svg class="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>
+        <p id="regErrorText"></p>
+    </div>
 
     <button type="submit" class="btn-primary">
         Hesap Oluştur
@@ -210,22 +215,23 @@
                 box.hidden = !box.querySelector('button');
             }
 
-            // Kullanıcı URL'yi elle yazdıysa alana dokunmaz; öneriyi altta tıklanabilir düğme olarak gösterir.
-            // Alana yazdıysa true, düğme olarak gösterdiyse false döner.
-            window.setSlugSuggestion = function (value) {
+            // Öneri listesini alır: ilkini alana yazar, diğerlerini altta düğme olarak gösterir.
+            // Kullanıcı URL'yi elle yazdıysa alana dokunmaz, hepsini düğme olarak gösterir.
+            // Alana yazdıysa true, yazmadıysa false döner.
+            window.setSlugSuggestion = function (list) {
                 if (!slug) return false;
-                suggestions = value ? [value] : [];
-                if (slug.dataset.touched === '1') {
+                if (typeof list === 'string') list = [list];
+                suggestions = (list || []).filter(Boolean);
+                if (slug.dataset.touched === '1' || !suggestions.length) {
                     renderSuggestions();
                     return false;
                 }
-                slug.value = value || '';
+                slug.value = suggestions[0];
                 showBrand();
                 renderSuggestions();
                 return true;
             };
 
-            // Alttaki tıklanabilir öneriler
             window.showSlugSuggestions = function (list) {
                 if (typeof list === 'string') list = [list];
                 suggestions = (list || []).filter(Boolean);
@@ -238,24 +244,62 @@
                     if (e.isTrusted) slug.dataset.touched = slug.value ? '1' : ''; // boşaltırsa öneri tekrar gelir
                     showBrand();
                     window.resetCheck('slug');
-                    renderSuggestions(); // değer değişince öneri tekrar görünür
+                    renderSuggestions(); 
                 });
             }
             if (F.email.input) F.email.input.addEventListener('input', function () { window.resetCheck('email'); });
 
-            // Alınmış URL ya da e-posta varken form gönderilmesin
+            // ---- Kaydol: fetch ile gönder, API'nin validator mesajlarını alanların altına yaz ----
             var form = $('registerForm');
             if (form) {
-                form.addEventListener('submit', function (e) {
-                    var bad = form.querySelector('[data-check="taken"]');
-                    if (!bad) return;
+                var regBox = $('regError');
+                var regBtn = form.querySelector('[type="submit"]');
+
+                function showRegError(message) {
+                    $('regErrorText').textContent = message;
+                    regBox.hidden = false;
+                    regBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+
+                form.addEventListener('submit', async function (e) {
                     e.preventDefault();
-                    bad.focus();
+                    regBox.hidden = true;
+                    clearFieldErrors(form);
+
+                    // URL ya da e-posta "kullanılıyor" diye işaretliyse göndermeden o alana git
+                    var bad = form.querySelector('[data-check="taken"]');
+                    if (bad) { bad.focus(); return; }
+
+                    // Şifre tekrarı API'ye gitmiyor; eşleşmeyi burada kontrol et
+                    if ($('password').value !== $('password2').value) {
+                        showFieldErrors(form, { ConfirmPassword: ['Şifreler eşleşmiyor.'] });
+                        $('password2').focus();
+                        return;
+                    }
+
+                    regBtn.disabled = true;
+                    try {
+                        var res = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+                        var data = await res.json().catch(function () { return {}; });
+                        if (res.ok) { location.href = data.redirect || '/'; return; }
+
+                        // Alan hataları ilgili input'un altına, eşleşmeyenler butonun üstündeki kutuya
+                        var rest = showFieldErrors(form, data.errors);
+                        var firstInvalid = form.querySelector('.is-invalid');
+                        if (firstInvalid && rest.length === 0) {
+                            firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        } else {
+                            showRegError(rest[0] || data.message || 'Kayıt tamamlanamadı, lütfen tekrar deneyin.');
+                        }
+                    } catch {
+                        showRegError('Sunucuya ulaşılamadı.');
+                    } finally {
+                        regBtn.disabled = false;
+                    }
                 });
             }
         })();
 
-        // ===== Senin fetch kodun buraya =====
         const businessName = document.getElementById("businessName");
         async function getSlug(slug) {
             if (!slug.trim()) return;
@@ -263,19 +307,20 @@
             setCheckLoading("slug");
             try {
                 const response = await fetch("/slug?businessName=" + encodeURIComponent(slug));
-                if (!response.ok) 
-                { 
-                    showCheckError('slug'); 
+                if (!response.ok)
+                {
+                    showCheckError('slug');
                     return;
                 }
 
                 const suggest = await response.json();
-                if (!suggest) { 
-                    showCheckError('slug'); 
-                    return; 
+                if (!suggest || !suggest.length) {
+                    resetCheck('slug');
+                    hideSlugSuggestions();
+                    return;
                 }
 
-                // Öneri alana yazıldıysa yeşil göster; kullanıcı elle yazdıysa onun yazdığına dokunma
+                // İlk öneri alana yazıldıysa yeşil göster; kullanıcı elle yazdıysa onun yazdığına dokunma
                 if (setSlugSuggestion(suggest)) {
                     showCheckResult('slug', { result: false, message: 'Bu url kullanılabilir' });
                 } else {
@@ -292,25 +337,34 @@
         }, 400));
 
         const slug=document.getElementById("slug");
+        // İşletme adı tamamen silinirse URL'yi de sıfırla; yeni ad yazılınca öneri tekrar alana yazılsın
+        businessName.addEventListener("input", function () {
+            if (businessName.value.trim()) return;
+            slug.dataset.touched = '';
+            slug.value = '';
+            document.getElementById('brandSlug').textContent = 'isletmeniz';
+            resetCheck('slug');
+            hideSlugSuggestions();
+        });
         async function checkSlug(slug) {
             if (!slug.trim()) return;
 
             setCheckLoading("slug");
             try {
                 const response = await fetch("/url-check?slug=" + encodeURIComponent(slug));
-                if (!response.ok) 
-                { 
-                    showCheckError('slug'); 
+                if (!response.ok)
+                {
+                    showCheckError('slug');
                     return;
                 }
                 const data = await response.json();
                 showCheckResult('slug', data);
-                // Müsaitse önerilere dokunma; alınmışsa yeni alternatif iste
+                // Müsaitse önerilere dokunma; alınmışsa yeni alternatifler iste
                 if (data.result === true || data.Result === true) {
                     const r = await fetch("/slug?businessName=" + encodeURIComponent(slug));
                     if (r.ok) {
                         const alternatif = await r.json();
-                        if (alternatif) showSlugSuggestions([alternatif]);
+                        if (alternatif) showSlugSuggestions(alternatif);
                     }
                 }
             }
@@ -330,9 +384,9 @@
             setCheckLoading("email");
             try {
                 const response = await fetch("/eposta-check?email=" + encodeURIComponent(email));
-                if (!response.ok) 
-                { 
-                    showCheckError('email'); 
+                if (!response.ok)
+                {
+                    showCheckError('email');
                     return;
                 }
                 const data = await response.json();
@@ -348,5 +402,5 @@
         }, 400));
     </script>
 
-    
+
 }

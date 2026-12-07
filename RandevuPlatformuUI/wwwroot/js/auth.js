@@ -9,29 +9,6 @@
             btn.setAttribute('aria-label', show ? 'Şifreyi gizle' : 'Şifreyi göster');
         });
     });
-
-    // URL adı önerisi API'den gelecek. İlgili alanlar: #businessName, #slug, #slugHint, #brandSlug
-    /*var slug = document.getElementById('slug');
-    var email = document.getElementById('email');
-    
-    try {
-        const response = fetch("/api/url-check", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ "result":,
-            "message":})
-        });
-
-        const slug = response.json(); 
-
-        form.classList.remove("gecerli", "gecersiz");
-        form.classList.add(slug.gecerli ? "gecerli" : "gecersiz");
-
-    } catch (hata) {
-        if (hata.name !== "AbortError") console.error(hata);
-    }*/
-
-
     // ---- Şifre güç göstergesi ve eşleşme (görsel) ----
     var pass = document.getElementById('password');
     var pass2 = document.getElementById('password2');
@@ -69,3 +46,32 @@
 
     if (pass2) pass2.addEventListener('input', checkMatch);
 })();
+window.showFieldErrors = function (form, errors) {
+    var unmatched = [];
+    Object.keys(errors || {}).forEach(function (key) {
+        var input = Array.from(form.elements).find(function (i) {
+            return i.name && i.name.toLowerCase() === key.toLowerCase();
+        });
+        if (!input) { unmatched = unmatched.concat(errors[key]); return; }
+        input.classList.add('is-invalid');
+        var host = input.closest('[data-field]') || input.closest('.field') || input.parentElement;
+        var p = document.createElement('p');
+        p.className = 'field-error';
+        p.textContent = errors[key][0];
+        host.appendChild(p);
+    });
+    return unmatched;
+};
+
+window.clearFieldErrors = function (form) {
+    form.querySelectorAll('.field-error').forEach(function (p) { p.remove(); });
+    form.querySelectorAll('.is-invalid').forEach(function (i) { i.classList.remove('is-invalid'); });
+};
+
+document.addEventListener('input', function (e) {
+    if (!e.target.classList || !e.target.classList.contains('is-invalid')) return;
+    e.target.classList.remove('is-invalid');
+    var host = e.target.closest('[data-field]') || e.target.closest('.field') || e.target.parentElement;
+    var p = host.querySelector('.field-error');
+    if (p) p.remove();
+});

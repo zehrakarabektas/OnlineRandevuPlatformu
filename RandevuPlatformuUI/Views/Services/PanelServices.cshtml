@@ -36,7 +36,6 @@
                             data-duration="@service.DurationMinutes"
                             data-price="@service.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                             data-active="@(service.IsActive ? "true" : "false")">@service.Name</button>
-                    @* <p class="truncate text-sm text-muted">@service.Description</p> *@
                     <p class="mt-1 text-sm md:hidden"><span class="num text-base">@service.DurationMinutes dk</span>, <span class="num text-base">₺@service.Price</span>, @service.totalStaff çalışan</p>
                 </div>
                 <p class="hidden md:block"><span class="num text-lg">@service.DurationMinutes dk</span></p>
@@ -67,13 +66,12 @@
 
 <!-- ================= HİZMET EKLE / DÜZENLE (sağdan açılan çekmece) ================= -->
 @{
-    // Controller kaydedemezse TempData["ServiceError"] içine mesaj koyar; çekmece hata mesajıyla açık gelir
-    var serviceError = TempData["ServiceError"] as string;
     // Çekmecede listelenecek çalışanlar (controller doldurur)
     var staffList = ViewData["StaffList"] as List<ListStaffDto> ?? new List<ListStaffDto>();
 }
-<dialog id="serviceForm" class="drawer sv-form" aria-labelledby="serviceFormTitle" @(serviceError != null ? "data-open-on-load" : "")>
+<dialog id="serviceForm" class="drawer sv-form" aria-labelledby="serviceFormTitle">
     @* Ekle ve güncelle aynı çekmeceyi kullanır. Route'larını değiştirirsen data-add-action ve data-edit-action değerlerini de değiştir. *@
+    @* Form fetch ile gönderilir (aşağıdaki submit dinleyicisi). Hata olursa çekmece açık kalır. *@
     <form method="post" action="/panel/hizmetler/ekle" asp-antiforgery="true"
           data-add-action="/panel/hizmetler/ekle" data-edit-action="/panel/hizmetler/hizmet">
         <input type="hidden" name="Id" id="svId" value="" />
@@ -103,16 +101,15 @@
                     <p class="mt-0.5 text-sm text-red-800" id="svLoadErrorText">Pencereyi kapatıp tekrar deneyin.</p>
                 </div>
             </div>
-            @if (serviceError != null)
-            {
-                <div class="mb-5 flex gap-3 rounded-xl bg-red-50 p-4 text-[15px] text-red-900 ring-1 ring-red-200" role="alert">
-                    <svg class="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>
-                    <div>
-                        <p class="font-semibold">Hizmet kaydedilemedi.</p>
-                        <p class="mt-0.5 text-sm text-red-800">@serviceError</p>
-                    </div>
+
+            <!-- Kaydetme hatası: alana bağlanamayan hatalar ve iş kuralı hataları (409) burada görünür -->
+            <div id="svSaveError" class="mb-5 flex gap-3 rounded-xl bg-red-50 p-4 text-[15px] text-red-900 ring-1 ring-red-200" role="alert" hidden>
+                <svg class="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>
+                <div>
+                    <p class="font-semibold">Hizmet kaydedilemedi.</p>
+                    <p class="mt-0.5 text-sm text-red-800" id="svSaveErrorText"></p>
                 </div>
-            }
+            </div>
 
             <!-- ===== BİLGİLER ===== -->
             <p class="sv-section">Bilgiler</p>
@@ -196,11 +193,6 @@
 
 @section Scripts {
     <script>
-        // Kaydetme başarısız döndüyse çekmeceyi sayfa açılınca aç
-        (function () {
-            var dlg = document.querySelector('dialog[data-open-on-load]');
-            if (dlg && !dlg.open) dlg.showModal();
-        })();
         (function () {
             var dlg = document.getElementById('serviceForm');
             if (!dlg) return;
@@ -209,9 +201,17 @@
             var activeBox = document.getElementById('serviceActiveBox');
             var submit = document.getElementById('svSubmit');
             var loadError = document.getElementById('svLoadError');
+            var saveError = document.getElementById('svSaveError');
             var currentId = null;
             function el(id) { return document.getElementById(id); }
             function set(id, v) { if (el(id)) el(id).value = v == null ? '' : v; }
+
+            // ---- Hata kutularını ve alan hatalarını temizle ----
+            function clearErrors() {
+                loadError.hidden = true;
+                saveError.hidden = true;
+                clearFieldErrors(form);
+            }
 
             // ---- Başlıktaki ad ve özet çipleri ----
             function updateHead() {
@@ -236,7 +236,6 @@
                     if (!cb.checked) price.value = '';
                     price.placeholder = general;
                     row.classList.toggle('is-custom', cb.checked && price.value !== '');
-                    
                 });
                 updateHead();
             }
@@ -270,7 +269,7 @@
                 currentId = null;
                 form.reset();
                 setLoading(false);
-                loadError.hidden = true;
+                clearErrors();
                 set('svId', '');
                 form.action = form.dataset.addAction;
                 title.textContent = 'Hizmet ekle';
@@ -283,7 +282,7 @@
             function editMode(d) {
                 currentId = d.serviceId;
                 form.reset();
-                loadError.hidden = true;
+                clearErrors();
                 set('svId', d.serviceId);
                 form.querySelectorAll('input:not([type=hidden]), textarea').forEach(function (i) {
                     if (i.type === 'checkbox') i.checked = false; else i.value = '';
@@ -301,16 +300,16 @@
                 document.dispatchEvent(new CustomEvent('service:edit', { detail: { id: d.serviceId } }));
             }
 
-            async function getbyId(id){
-                try{
-                    const response= await fetch("/panel/hizmetler/hizmet/detail?serviceId="+id);
-                    if(!response.ok){
-                        console.log("Hata: ",response.status);
+            async function getbyId(id) {
+                try {
+                    const response = await fetch("/panel/hizmetler/hizmet/detail?serviceId=" + id);
+                    if (!response.ok) {
+                        console.log("Hata: ", response.status);
                         showServiceLoadError();
                         return;
                     }
-                    const service=await response.json();
-                    fillServiceForm(service)
+                    const service = await response.json();
+                    fillServiceForm(service);
                 }
                 catch {
                     console.log("Sunucuya ulaşılamadı.");
@@ -356,6 +355,39 @@
                 loadError.hidden = false;
             };
 
+            // ---- Kaydet: fetch ile gönder, hata olursa çekmece açık kalsın ----
+            function showSaveError(message) {
+                el('svSaveErrorText').textContent = message;
+                saveError.hidden = false;
+                saveError.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                saveError.hidden = true;
+                clearFieldErrors(form);
+                submit.disabled = true;
+                try {
+                    var res = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+                    if (res.ok) { location.reload(); return; }
+                    var data = await res.json().catch(function () { return {}; });
+
+                    // Alan hataları ilgili input'un altına, eşleşmeyenler üstteki kutuya
+                    var rest = showFieldErrors(form, data.errors);
+                    var firstInvalid = form.querySelector('.is-invalid');
+
+                    if (firstInvalid && rest.length === 0) {
+                        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    } else {
+                        showSaveError(rest[0] || data.message || 'Lütfen tekrar deneyin.');
+                    }
+                } catch {
+                    showSaveError('Sunucuya ulaşılamadı.');
+                } finally {
+                    submit.disabled = false;
+                }
+            });
+
             // Çekmeceyi açan düğmeye göre mod seç (panel.js çekmeceyi açar, burası içini hazırlar)
             document.addEventListener('click', function (e) {
                 var opener = e.target.closest('[data-open="serviceForm"]');
@@ -369,8 +401,8 @@
                 if (!row || e.target.closest('[data-open], form, a, input, label')) return;
                 row.querySelector('[data-open="serviceForm"]').click();
             });
-            document.addEventListener('service:edit',function(e){
-                getbyId(e.detail.id)
+            document.addEventListener('service:edit', function (e) {
+                getbyId(e.detail.id);
             });
 
             syncRows();

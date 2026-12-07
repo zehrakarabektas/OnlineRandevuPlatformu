@@ -90,6 +90,24 @@
         </div>
 
         <div class="modal-body">
+            <!-- Düzenlerken çalışan bilgileri yüklenemezse -->
+            <div id="stLoadError" class="mb-5 flex gap-3 rounded-xl bg-red-50 p-4 text-[15px] text-red-900 ring-1 ring-red-200" role="alert" hidden>
+                <svg class="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>
+                <div>
+                    <p class="font-semibold">Çalışan bilgileri yüklenemedi.</p>
+                    <p class="mt-0.5 text-sm text-red-800">Pencereyi kapatıp tekrar deneyin.</p>
+                </div>
+            </div>
+
+            <!-- Kaydetme hatası: alana bağlanamayan hatalar ve iş kuralı hataları -->
+            <div id="stSaveError" class="mb-5 flex gap-3 rounded-xl bg-red-50 p-4 text-[15px] text-red-900 ring-1 ring-red-200" role="alert" hidden>
+                <svg class="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>
+                <div>
+                    <p class="font-semibold">Çalışan kaydedilemedi.</p>
+                    <p class="mt-0.5 text-sm text-red-800" id="stSaveErrorText"></p>
+                </div>
+            </div>
+
             <div class="grid gap-x-3 sm:grid-cols-2">
                 <div class="field">
                     <label class="field-label" for="stName">Ad soyad</label>
@@ -120,6 +138,11 @@
                     <label class="grid size-8 cursor-pointer place-items-center rounded-full ring-ink ring-offset-2 has-[:checked]:ring-2 has-[:focus-visible]:ring-2" style="background:#d9573b"><input type="radio" name="Color" value="#d9573b" class="sr-only" /><span class="sr-only">Kiremit</span></label>
                     <label class="grid size-8 cursor-pointer place-items-center rounded-full ring-ink ring-offset-2 has-[:checked]:ring-2 has-[:focus-visible]:ring-2" style="background:#2fa7a3"><input type="radio" name="Color" value="#2fa7a3" class="sr-only" /><span class="sr-only">Turkuaz</span></label>
                     <label class="grid size-8 cursor-pointer place-items-center rounded-full ring-ink ring-offset-2 has-[:checked]:ring-2 has-[:focus-visible]:ring-2" style="background:#8a8f98"><input type="radio" name="Color" value="#8a8f98" class="sr-only" /><span class="sr-only">Gri</span></label>
+                    <label id="stCustomSwatch" class="color-add" title="Özel renk">
+                        <input type="radio" name="Color" value="" id="stCustomRadio" class="sr-only" />
+                        <svg id="stCustomPlus" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                        <input type="color" id="stCustomColor" aria-label="Özel renk seç" />
+                    </label>
                 </div>
                 <p class="field-hint">Bu çalışanın randevuları takvimde bu renkte görünür.</p>
             </fieldset>
@@ -142,24 +165,100 @@
 </dialog>
 @section Scripts {
 <script>
-    async function getbyId(id){
-                try{
-                    setFormLoading('staffForm', true);
-                    const response= await fetch("/panel/calisanlar/calisan?staffId="+id);
-                    if(!response.ok){
-                        console.log("Hata: ",response.status);
-                        showServiceLoadError();
-                        return;
-                    }
-                    const staff=await response.json();
-                    fillForm('staffForm', staff);
-                    console.log(staff.FullName)
-                }
-                catch {
-                    console.log("Sunucuya ulaşılamadı.");
-                    showServiceLoadError();
-                }setFormLoading('staffForm', false);
+    var stForm = document.querySelector('#staffForm form');
+    var stSubmit = stForm.querySelector('[type="submit"]');
+    var stLoadError = document.getElementById('stLoadError');
+    var stSaveError = document.getElementById('stSaveError');
+
+    var customSwatch = document.getElementById('stCustomSwatch');
+    var customRadio = document.getElementById('stCustomRadio');
+    var customColor = document.getElementById('stCustomColor');
+    var customPlus = document.getElementById('stCustomPlus');
+
+    function setCustom(hex) {
+        customRadio.value = hex;
+        customRadio.checked = true;
+        customColor.value = hex;
+        customSwatch.style.background = hex;
+        customPlus.style.display = 'none';
+    }
+    function resetCustom() {
+        customRadio.value = '';
+        customSwatch.style.background = '';
+        customPlus.style.display = '';
+    }
+    customColor.addEventListener('input', function () { setCustom(customColor.value); });
+
+    function selectColor(hex) {
+        if (!hex) return;
+        var match = Array.from(stForm.querySelectorAll('input[name="Color"]'))
+            .find(function (r) { return r !== customRadio && r.value.toLowerCase() === hex.toLowerCase(); });
+        if (match) { match.checked = true; resetCustom(); }
+        else setCustom(hex);
     }
 
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('[data-open="staffForm"]')) return;
+        resetCustom();
+        stLoadError.hidden = true;
+        stSaveError.hidden = true;
+        stSubmit.disabled = false;
+        clearFieldErrors(stForm);
+    });
+
+    async function getbyId(id) {
+        var failed = false;
+        try {
+            setFormLoading('staffForm', true);
+            const response = await fetch("/panel/calisanlar/calisan?staffId=" + id);
+            if (!response.ok) {
+                console.log("Hata: ", response.status);
+                failed = true;
+            } else {
+                const staff = await response.json();
+                fillForm('staffForm', staff);
+                selectColor(staff.color || staff.Color);
+            }
+        }
+        catch {
+            console.log("Sunucuya ulaşılamadı.");
+            failed = true;
+        }
+        setFormLoading('staffForm', false);
+        if (failed) {
+            stLoadError.hidden = false;
+            stSubmit.disabled = true; // eksik veriyle kaydedilmesin
+        }
+    }
+
+    function stShowSaveError(message) {
+        document.getElementById('stSaveErrorText').textContent = message;
+        stSaveError.hidden = false;
+        stSaveError.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    stForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        stSaveError.hidden = true;
+        clearFieldErrors(stForm);
+        stSubmit.disabled = true;
+        try {
+            var res = await fetch(stForm.action, { method: 'POST', body: new FormData(stForm) });
+            if (res.ok) { location.reload(); return; }
+            var data = await res.json().catch(function () { return {}; });
+
+            var rest = showFieldErrors(stForm, data.errors);
+            var firstInvalid = stForm.querySelector('.is-invalid');
+            if (firstInvalid && rest.length === 0) {
+                firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else {
+                stShowSaveError(rest[0] || data.message || 'Lütfen tekrar deneyin.');
+            }
+        } catch {
+            stShowSaveError('Sunucuya ulaşılamadı.');
+        } finally {
+            stSubmit.disabled = false;
+        }
+    });
 </script>
 }

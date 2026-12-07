@@ -246,22 +246,22 @@
             </label>
             
             @foreach (var staff in Model.Staff)
-{
-    <label class="choice"
-           data-services=",@string.Join(",", staff.Service.Select(x => x.ServiceId)),"
-           data-prices=",@string.Join(",", staff.Service.Select(x => x.ServiceId + ":" + (x.Price ?? Model.Services.FirstOrDefault(s => s.Id == x.ServiceId)?.Price ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))),"
-           data-days=",@string.Join(",", staff.WorkingDays),"
-           data-off=",@string.Join(",", staff.TimeOffDays),">
-        <input type="radio" name="StaffId" value="@staff.Id" data-label="@staff.FullName" required />
-        <span class="avatar" style="--c:@(staff.Color ?? "#84cc16")">@staff.FullName?.Substring(0, 1)</span>
-        <span class="min-w-0 flex-1">
-            <span class="block text-[17px] font-semibold">@staff.FullName</span>
-            <span class="mt-0.5 block text-sm text-muted">@staff.Title</span>
-        </span>
-        <span class="num shrink-0 text-xl leading-none" data-staff-price></span>
-        <span class="choice-mark" aria-hidden="true"></span>
-    </label>
-}
+            {
+                <label class="choice"
+                       data-services=",@string.Join(",", staff.Service.Select(x => x.ServiceId)),"
+                       data-prices=",@string.Join(",", staff.Service.Select(x => x.ServiceId + ":" + (x.Price ?? Model.Services.FirstOrDefault(s => s.Id == x.ServiceId)?.Price ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))),"
+                       data-days=",@string.Join(",", staff.WorkingDays),"
+                       data-off=",@string.Join(",", staff.TimeOffDays),">
+                    <input type="radio" name="StaffId" value="@staff.Id" data-label="@staff.FullName" required />
+                    <span class="avatar" style="--c:@(staff.Color ?? "#84cc16")">@staff.FullName?.Substring(0, 1)</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-[17px] font-semibold">@staff.FullName</span>
+                        <span class="mt-0.5 block text-sm text-muted">@staff.Title</span>
+                    </span>
+                    <span class="num shrink-0 text-xl leading-none" data-staff-price></span>
+                    <span class="choice-mark" aria-hidden="true"></span>
+                </label>
+            }
             </div>
         </section>
         
@@ -505,7 +505,7 @@
 
             async function sendAppointment(){
                 errorBox.hidden=true;
-
+                clearFieldErrors(form);
                 var data= new FormData(form);
                 data.set('StartAt',data.get('Date')+ 'T' + data.get('Time'));
                 data.set('Phone',data.get('CustomerPhone')|| '');
@@ -536,6 +536,24 @@
                     if(response.status===409){
                         showSlotTaken();
                         getSlots();
+                        return;
+                    }
+                    // API alan adlarını bu formdaki input adlarına çevir
+                    var map = { Phone: 'CustomerPhone', Email: 'CustomerEmail', CustomerNote: 'Note' };
+                    var errs = {};
+                    Object.keys(result.errors || {}).forEach(function (k) { errs[map[k] || k] = result.errors[k]; });
+                    
+                    // Hata 5. adımdaki bir alanla ilgiliyse oraya dön ve alanın altına yaz
+                    var step5 = form.querySelector('section[data-step="5"]');
+                    var inStep5 = Object.keys(errs).some(function (k) { return step5.querySelector('[name="' + k + '"]'); });
+                    if (inStep5) {
+                        btn.disabled = false;
+                        btn.textContent = label;
+                        lastStep.querySelector('[data-goto="5"]').click();
+                        clearFieldErrors(form);
+                        showFieldErrors(form, errs);
+                        var first = form.querySelector('.is-invalid');
+                        if (first) first.focus();
                         return;
                     }
                     errorBox.textContent = result.message || 'Randevu oluşturulamadı. Tekrar deneyin.';

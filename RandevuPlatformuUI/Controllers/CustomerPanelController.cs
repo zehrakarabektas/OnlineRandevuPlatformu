@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
@@ -14,6 +15,7 @@ using RandevuPlatformuUI.Dto.PaginationDto;
 namespace RandevuPlatformuUI.Controllers
 {
     [Route("[controller]")]
+    [Authorize]
     public class CustomerPanelController : Controller
     {
         private readonly ILogger<CustomerPanelController> _logger;
@@ -26,6 +28,7 @@ namespace RandevuPlatformuUI.Controllers
         }
 
         [HttpGet("/{url_adi}")]
+        [AllowAnonymous]
         public async Task<IActionResult> Appointment(string url_adi)
         {
             var client =_httpClientFactory.CreateClient("RandevuApi");
@@ -39,6 +42,7 @@ namespace RandevuPlatformuUI.Controllers
             return View(business);
         }
         [HttpGet("/{url_adi}/randevusaati")]
+        [AllowAnonymous]
         public async Task<IActionResult> ChoseAppointmentHour(string url_adi, int serviceId,int? staffId,DateOnly date)
         {
             var client= _httpClientFactory.CreateClient("RandevuApi");
@@ -57,6 +61,7 @@ namespace RandevuPlatformuUI.Controllers
         }
         [HttpPost("/{url_adi}/randevu/olustur")]
         [EnableRateLimiting("TokenBucket")]
+        [AllowAnonymous]
         public async Task<IActionResult> CreateAppointment(string url_adi,CreateAppointmentDto createAppointmentDto)
         {
             var client = _httpClientFactory.CreateClient("RandevuApi");
@@ -71,12 +76,13 @@ namespace RandevuPlatformuUI.Controllers
                     ContentType = "application/json"
                 };
             }
-            var json= await response.Content.ReadFromJsonAsync<JsonElement>();
+            var json= JsonDocument.Parse(body).RootElement;
             var cancelToken = json.GetProperty("cancelToken").GetString();
             return Json(new { redirect = Url.Action(nameof(ResultAppointment), new { url_adi, cancelToken }) });
         }
 
         [HttpGet("/{url_adi}/randevu/{cancelToken}")]
+        [AllowAnonymous]
         public async Task<IActionResult> ResultAppointment(string url_adi, string cancelToken)
         {
             var client= _httpClientFactory.CreateClient("RandevuApi");
@@ -89,16 +95,19 @@ namespace RandevuPlatformuUI.Controllers
             return View(appointmentDetail);
         }
         [HttpGet("/{url_adi}/notfound")]
+        [AllowAnonymous]
         public IActionResult NotFound(int url_adi)
         {
             return View();
         }
         [HttpGet("/ratelimiting")]
+        [AllowAnonymous]
         public IActionResult RateLimitingPage(int url_adi)
         {
             return View();
         }
         [HttpGet("/panel/musteriler")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> PanelCustomer(int pageNumber= 1)
         {
             var client = _httpClientFactory.CreateClient("RandevuApi");
@@ -111,19 +120,20 @@ namespace RandevuPlatformuUI.Controllers
             return View(customer);
         }
         [HttpGet("/panel/musteriler/musteri")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> GetCustomerById(int customerId)
         {
             var client=_httpClientFactory.CreateClient("RandevuApi");
-            var customer=new CustomerDetailDto();
-            var response=await client.GetAsync($"/panel/musteriler/detay?customerId={customerId}");
-            if (response.IsSuccessStatusCode)
-            {
-                customer= await response.Content.ReadFromJsonAsync<CustomerDetailDto>()?? new CustomerDetailDto();
-            }
+            var response = await client.GetAsync($"/panel/musteriler/detay?customerId={customerId}");
+            if (!response.IsSuccessStatusCode)
+                return StatusCode((int)response.StatusCode);
+            
+            var customer = await response.Content.ReadFromJsonAsync<CustomerDetailDto>();
             return Json(customer);
             
         }
         [HttpPost("/panel/musteriler/musteri/noteguncelle")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> UpdateCustomerNote(UpdateCustomerNotesDto updateCustomerNotes)
         {
             var client=_httpClientFactory.CreateClient("RandevuApi");
@@ -136,6 +146,7 @@ namespace RandevuPlatformuUI.Controllers
             
         }
         [HttpPost("/{url_adi}/randevu/{cancelToken:guid}/iptal")]
+        [AllowAnonymous]
         public async Task<IActionResult> CancelledAppointment(string url_adi,Guid cancelToken)
         {
             var client=_httpClientFactory.CreateClient("RandevuApi");
@@ -153,11 +164,5 @@ namespace RandevuPlatformuUI.Controllers
             return Ok("Randevu iptal edildi.");
         }
 
-
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View("Error!");
-        }
     }
 }

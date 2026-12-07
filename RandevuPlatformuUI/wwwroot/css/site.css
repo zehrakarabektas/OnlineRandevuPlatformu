@@ -5153,3 +5153,36 @@ dialog.drawer.sv-form { max-width: 32rem; }
     #booking > .fixed > div { max-width: 60rem; }       /* alttaki Geri / Devam çubuğu da aynı genişlikte */
     #servicesList .svc-short { -webkit-line-clamp: 1; line-clamp: 1; }   /* açıklama tek satır */
 }
+
+/* ===== Müşteri detayı paneli (İzinlerim ile aynı görünüm) ===== */
+.drawer.cd-modal{width:min(420px,100vw);border-radius:22px 0 0 22px;overflow:hidden;padding:0}
+.drawer.cd-modal[open]{display:flex;flex-direction:column}
+
+.cd-modal .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;background:#0e0e10;color:#f3efe4;padding:22px 24px 20px;border:0}
+.cd-modal #customerName{color:#f3efe4}
+.cd-modal #cdSince{color:rgba(243,239,228,.6)}
+
+.cd-modal .modal-head [data-close]{width:32px;height:32px;min-width:32px;padding:0;border:0;border-radius:10px;display:grid;place-items:center;background:rgba(243,239,228,.1);color:#f3efe4}
+.cd-modal .modal-head [data-close]:hover{background:#d9f99d;color:#0e0e10}
+.cd-modal .modal-head [data-close] svg{width:16px;height:16px}
+
+.cd-modal .modal-body{flex:1;min-height:0;overflow-y:auto}
+/* ===== Takvim: randevu kaynağı (müşteri paneli / panelden elle) ===== */
+.appt-src{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:500;line-height:1.35;color:color-mix(in srgb,var(--c) 55%,#0e0e10);white-space:nowrap}
+.appt-src svg{width:16px;height:16px;stroke-width:1.8}
+/* Uzun ve orta bloklar: sağ alt köşe */
+.cal-event:not(.is-short) .appt-src,.wk-ev:not(.is-short) .appt-src,.sc-we:not(.is-short) .appt-src{position:absolute;right:8px;bottom:6px}
+/* Kısa bloklar: aynı satırda, en sağda */
+.is-short .appt-src{margin-left:auto;align-self:center}
+/* Çalışan listesi (gün görünümü): hizmetin altında */
+.appt-src.is-inline{margin-top:2px}
+.is-cancelled .appt-src,.is-done .appt-src,.is-noshow .appt-src{opacity:.7}
+/*hata mesajları*/
+.input.is-invalid,.input-group:has(.is-invalid){border-color:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.12)}
+.field-error{margin-top:6px;font-size:13px;font-weight:500;color:#b91c1c}
+.form-input.is-invalid,[data-field]>div:has(>.is-invalid){border-color:#dc2626!important;background:#fff}
+/*staff color ekleme*/
+.color-add{position:relative;display:grid;place-items:center;width:2rem;height:2rem;border-radius:9999px;border:2px dashed #d4d4d0;color:#71717a;cursor:pointer;overflow:hidden;transition:border-color .15s,color .15s}
+.color-add:hover{border-color:#a1a1aa;color:#18181b}
+.color-add input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.color-add:has(input[type=radio]:checked){border:0;box-shadow:0 0 0 2px #fff,0 0 0 4px #18181b}

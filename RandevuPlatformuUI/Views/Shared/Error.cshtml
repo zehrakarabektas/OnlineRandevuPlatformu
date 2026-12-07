@@ -1,0 +1,25 @@
+@{
+    Layout = null;  
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bir sorun oluştu</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="bg-field text-ink">
+    <main class="mx-auto flex min-h-[78dvh] max-w-md flex-col items-center justify-center px-6 pt-12 text-center">
+        <p class="num text-[104px] leading-none tracking-tight">500</p>
+        <h1 class="page-title mt-6">Bir sorun oluştu</h1>
+        <p class="mt-5 text-lg leading-relaxed text-muted">
+            İsteğiniz şu anda tamamlanamadı. Lütfen biraz sonra tekrar deneyin.
+        </p>
+        <div class="mt-8 flex flex-wrap justify-center gap-3">
+            <a href="/" class="btn btn-dark">Ana sayfaya dön</a>
+            <button type="button" class="btn btn-light" onclick="history.back()">Geri git</button>
+        </div>
+    </main>
+</body>
+</html>

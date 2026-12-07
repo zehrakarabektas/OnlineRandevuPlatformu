@@ -227,15 +227,16 @@ namespace RandevuPlatformuUI.Controllers
         public async Task<IActionResult> UpdatePanelSettings(UpdateBusinessSettingsDto updateBusinessSettings)
         {
             var client = _httpClientFactory.CreateClient("RandevuApi");
-            await client.PutAsJsonAsync("/panel/ayarlar/guncelle", updateBusinessSettings);
-            return RedirectToAction("PanelSettings");
-        }
-
-
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View("Error!");
+            var response=await client.PutAsJsonAsync("/panel/ayarlar/guncelle", updateBusinessSettings);
+            if(response.IsSuccessStatusCode)
+                return Ok();
+            var body = await response.Content.ReadAsStringAsync();
+            return new ContentResult
+            {
+                Content = body,
+                ContentType = "application/json",
+                StatusCode = (int)response.StatusCode
+            };
         }
     }
 }

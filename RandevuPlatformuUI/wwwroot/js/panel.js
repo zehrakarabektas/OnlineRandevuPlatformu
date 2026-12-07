@@ -283,3 +283,33 @@ document.addEventListener('click', function (e) {
   var box = e.target.closest('[data-lock-if-checked][aria-disabled="true"]');
   if (box) e.preventDefault();
 }, true);
+
+window.showFieldErrors = function (form, errors) {
+    var unmatched = [];
+    Object.keys(errors || {}).forEach(function (key) {
+        var input = Array.from(form.elements).find(function (i) {
+            return i.name && i.name.toLowerCase() === key.toLowerCase();
+        });
+        if (!input) { unmatched = unmatched.concat(errors[key]); return; }
+        input.classList.add('is-invalid');
+        var host = input.closest('.field') || input.parentElement;
+        var p = document.createElement('p');
+        p.className = 'field-error';
+        p.textContent = errors[key][0];
+        host.appendChild(p);
+    });
+    return unmatched;
+};
+
+window.clearFieldErrors = function (form) {
+    form.querySelectorAll('.field-error').forEach(function (p) { p.remove(); });
+    form.querySelectorAll('.is-invalid').forEach(function (i) { i.classList.remove('is-invalid'); });
+};
+
+document.addEventListener('input', function (e) {
+    if (!e.target.classList || !e.target.classList.contains('is-invalid')) return;
+    e.target.classList.remove('is-invalid');
+    var host = e.target.closest('.field') || e.target.parentElement;
+    var p = host.querySelector('.field-error');
+    if (p) p.remove();
+});

@@ -8,10 +8,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using RandevuPlatformuUI.Dto.Service;
 using RandevuPlatformuUI.Dto.Staff;
+using RandevuPlatformuUI.Helpers;
 
 namespace RandevuPlatformuUI.Controllers
 {
     [Route("[controller]")]
+    [Authorize(Roles ="1")]
     public class ServicesController : Controller
     {
         private readonly ILogger<ServicesController> _logger;
@@ -29,7 +31,6 @@ namespace RandevuPlatformuUI.Controllers
         }
         
         [HttpGet("/panel/hizmetler")]
-        [Authorize(Roles ="1")]
         public async Task<IActionResult> PanelServices()
         {
             var client= _httpClientFactory.CreateClient("RandevuApi");
@@ -59,14 +60,15 @@ namespace RandevuPlatformuUI.Controllers
             var client=_httpClientFactory.CreateClient("RandevuApi");
             var response=await client.PostAsJsonAsync("/panel/hizmetler/ekle",createService);
             if (response.IsSuccessStatusCode)
+                return Ok();
+        
+            var body = await response.Content.ReadAsStringAsync();
+            return new ContentResult
             {
-                return RedirectToAction("PanelServices");
-            }
-            // fetch ile yapılıp modal kapanmadan yapılmaya calıscam
-            var error = await response.Content.ReadAsStringAsync();
-            Console.WriteLine("API HATASI: " + error);
-            TempData["Error"] = "Hizmet kaydedilemedi, lütfen tekrar deneyin.";
-            return RedirectToAction("PanelServices");
+                Content = body,
+                ContentType = "application/json",
+                StatusCode = (int)response.StatusCode
+            };
         }
         [HttpPost("/panel/hizmetler/durum")]
         public async Task<IActionResult> ServiceStatus(int serviceId)
@@ -96,15 +98,20 @@ namespace RandevuPlatformuUI.Controllers
         [HttpPost("/panel/hizmetler/hizmet")]
         public async Task<IActionResult> UpdateService(UpdateServiceDto updateServiceDto)
         {
-            var client=_httpClientFactory.CreateClient("RandevuApi");
-            await client.PutAsJsonAsync("/panel/hizmetler/guncelle",updateServiceDto);
-
-            return RedirectToAction("PanelServices");
+            var client = _httpClientFactory.CreateClient("RandevuApi");
+            var response = await client.PutAsJsonAsync("/panel/hizmetler/guncelle", updateServiceDto);
+        
+            if (response.IsSuccessStatusCode)
+                return Ok();
+        
+            var body = await response.Content.ReadAsStringAsync();
+            return new ContentResult
+            {
+                Content = body,
+                ContentType = "application/json",
+                StatusCode = (int)response.StatusCode
+            };
         }
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View("Error!");
-        }
+        
     }
 }

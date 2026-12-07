@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Net;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -68,7 +69,12 @@ namespace RandevuPlatformuUI.Controllers
             var timeOffsResponse=await timeOffsRequest;
 
             var staffDetail= new GetStaffByIdDetailViweModel();
-            if (staffResponse.IsSuccessStatusCode)
+            if (staffResponse.StatusCode == HttpStatusCode.NotFound)
+            {
+                Response.StatusCode = 404;
+                return View("NotFound404");
+            }
+            else 
             {
                 staffDetail.Staff= await staffResponse.Content.ReadFromJsonAsync<GetStaffByIdDto>() ?? new GetStaffByIdDto();
             }
@@ -102,11 +108,15 @@ namespace RandevuPlatformuUI.Controllers
         {
             var client =_httpClientFactory.CreateClient("RandevuApi");
             var response=await client.PostAsJsonAsync("/panel/calisanlar/ekle",createStaff);
-            if (!response.IsSuccessStatusCode)
+            if (response.IsSuccessStatusCode)
+                return RedirectToAction("PanelStaff");
+            var body = await response.Content.ReadAsStringAsync();
+            return new ContentResult
             {
-                TempData["Error"]="Çalışan eklenemedi!";
-            }
-            return RedirectToAction("PanelStaff");
+                Content = body,
+                ContentType = "application/json",
+                StatusCode = (int)response.StatusCode
+            };
         }
         [HttpGet("/panel/calisanlar/calisan")]
         [Authorize(Roles ="1")]
@@ -127,8 +137,17 @@ namespace RandevuPlatformuUI.Controllers
         public async Task<IActionResult> UpdateStaff(UpdateStaffDto updateStaff)
         {
             var client=_httpClientFactory.CreateClient("RandevuApi");
-            await client.PutAsJsonAsync("/panel/calisanlar/guncelle",updateStaff);
-            return RedirectToAction("PanelStaff");
+            var response=await client.PutAsJsonAsync("/panel/calisanlar/guncelle",updateStaff);
+            if (response.IsSuccessStatusCode)
+                return Ok();//return RedirectToAction("PanelStaff");
+            var body = await response.Content.ReadAsStringAsync();
+            return new ContentResult
+            {
+                Content = body,
+                ContentType = "application/json",
+                StatusCode = (int)response.StatusCode
+            };
+            
         }
         [HttpPost("/panel/calisanlar/calisan/detay/calismasaatleri/düzenle")]
         [Authorize(Roles ="1")]
@@ -154,6 +173,7 @@ namespace RandevuPlatformuUI.Controllers
             };
         }
         [HttpPatch("/calisan/izin/durumguncelle")]
+        [Authorize(Roles ="1")]
         public async Task<IActionResult> UpdateTimeOffStatus(UpdateTimeOffStatusDto updateTimeOffStatusDto)
         {
             var client=_httpClientFactory.CreateClient("RandevuApi");
@@ -171,11 +191,5 @@ namespace RandevuPlatformuUI.Controllers
             return Ok("İzin durumu güncellendi.");
         }
 
-
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View("Error!");
-        }
     }
 }
