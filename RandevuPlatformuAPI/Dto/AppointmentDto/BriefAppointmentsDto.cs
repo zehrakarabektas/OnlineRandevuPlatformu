@@ -6,13 +6,14 @@ using RandevuPlatformuAPI.Entities;
 
 namespace RandevuPlatformuAPI.Dto.AppointmentDto
 {
-    public class BriefAppointmentsdTO
+    public class BriefAppointmentsDto
     {
-        public DateTime Date{get; set;}
-        public string Customer {get;set;}
-        public int Phone{get; set;}
-        public string Service{get;set;}
-        public string Staff{get; set;}
+        public string Date{get; set;}
+        public string? Customer {get;set;}
+        public string? Phone{get; set;}
+        public string? Service{get;set;}
+        public string? Staff{get; set;}
+        public decimal Price{get;set;}
         public appointmentStatus Status {get;set;}
         
 

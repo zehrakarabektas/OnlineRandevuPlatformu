@@ -7,12 +7,12 @@ namespace RandevuPlatformuAPI.Dto.ServicesDto
 {
     public class ListServicesDto
     {
+        public int Id{get;set;}
         public required string ServicesName {get;set;}
         public int DurationMinutes{get;set;}
-        public int Price {get;set;}
+        public decimal Price {get;set;}
         public int totalStaff{get;set;}
         public bool IsActive{get;set;}
-
 
     }
 }

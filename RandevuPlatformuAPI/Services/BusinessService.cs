@@ -4,6 +4,10 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using RandevuPlatformuAPI.Data;
+using RandevuPlatformuAPI.Dto.AppointmentDto;
+using RandevuPlatformuAPI.Dto.BusinessDto;
+using RandevuPlatformuAPI.Dto.ServicesDto;
+using RandevuPlatformuAPI.Entities;
 using RandevuPlatformuAPI.Services.Interfaces;
 
 namespace RandevuPlatformuAPI.Services
@@ -17,10 +21,68 @@ namespace RandevuPlatformuAPI.Services
             _context = context;
         }
 
+        public async Task<BusinessSettingsDto> GetBusinessAsync(int id)
+        {
+            var business= await _context.Businesses.FindAsync(id);
+            if(business!=null)
+            {
+                return new BusinessSettingsDto
+                {
+                    Name=business.Name,
+                    Phone=business.Phone,
+                    Eposta=business.Email,
+                    Adress=business.Address,
+                    Slug=business.Slug,
+                    SlotMinutes=business.SlotMinutes,
+                    CancelLimitHours=business.CancelLimitHours
+                    
+                };
+            }
+            throw new NotImplementedException("İşletme bulunamadı.");
+        }
+
         public async Task<bool> IsBusinessAsync(string slug)
         {
             var result= await _context.Businesses.AnyAsync(x=>x.Slug==slug);
             return result;
+        }
+
+        public async Task UpdateBusinessAsync(BusinessSettingsDto updatebusiness)
+        {
+            var business=await _context.Businesses.FindAsync(updatebusiness.Id);
+            if (business != null)
+            {
+                _context.Entry(business).CurrentValues.SetValues(updatebusiness);
+                await _context.SaveChangesAsync();
+
+            }
+            throw new NotImplementedException("Güncellenecek işletme bulunamadı.");
+        }
+
+        public async Task<AppointmentPageDto> BusinessAppointmentPage(string url_adi)
+        {
+            var business= await  _context.Businesses
+                .Include(x=>x.Services)
+                .FirstOrDefaultAsync(x=>x.Slug==url_adi);
+            if(business!=null&& business.IsActive!=false)
+            {
+                return new AppointmentPageDto
+                {
+                    BusinessName=business.Name,
+                    Adress=business.Address,
+                    Phone=business.Phone,
+                    Services= business.Services.Select(x=> new ListServicesDto
+                    {
+                        Id=x.Id,
+                        ServicesName=x.Name,
+                        DurationMinutes=x.DurationMinutes,
+                        Price=x.Price
+                    }).ToList()
+                    
+                };
+            }
+            
+            throw new NotImplementedException("İşletme sayfası bulunamadı");
         }
     }
 }
