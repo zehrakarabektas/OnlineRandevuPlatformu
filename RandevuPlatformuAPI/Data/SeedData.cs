@@ -175,6 +175,7 @@ namespace RandevuPlatformuAPI.Data
                                 ServiceId = s.Id,
                                 CustomerId = bCustomers[rnd.Next(bCustomers.Count)].Id,
                                 StartAt = start,
+                                Source= (SourceType)rnd.Next(1, 3),
                                 EndAt = end,
                                 Status = DurumSec(end),
                                 Price = s.Price,

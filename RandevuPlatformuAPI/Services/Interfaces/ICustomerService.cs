@@ -14,6 +14,6 @@ namespace RandevuPlatformuAPI.Services.Interfaces
         Task<CustomerDetailDto> GetCustomerDetailAsync(int businessId,int customerId);
         Task UpdateCustomerNoteAsyc(int businessId,UpdateCustomerNotesDto updateCustomerNotesDto);
         Task<int?> IsBusinessCustomer(int businessId,string phone);
-
+    
     }
 }

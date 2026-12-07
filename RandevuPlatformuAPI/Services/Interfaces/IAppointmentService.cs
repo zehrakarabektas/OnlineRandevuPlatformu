@@ -14,7 +14,7 @@ namespace RandevuPlatformuAPI.Services.Interfaces
         Task<AppointmentDetailDto> AppointmentDetail(int businessId,int appointId,int? userId);
         Task<AppointmentSummaryDto> BusinessSummary(int businessid);
         Task<List<BusinessAppointmentDto>> ListBusinessAppointment(int businessId, DateTime? date, int? filterType, int? staffId);
-        Task<List<StafAppointmentDto>> ListStaffAppointment(int businessId,int staffId,DateTime? date,int? filterType);
+        Task<List<StaffAppointmentDto>> ListStaffAppointment(int businessId,int staffId,DateTime? date,int? filterType);
         Task<PageResultDto<BusinessAppointmentDto>> BusinessAppoinment(int businessId,DateTime? datestart,DateTime? dateend,int? staffId,int? serviceId,appointmentStatus? status,int pageNumber);
         Task<CustomerAppointmentResultDto> CustomerAppointmentResult(string slug,Guid cancelToken);
         Task<List<TodayAppointmentDto>> TodayBusinessAppoinment(int businessId);

@@ -83,6 +83,7 @@
             <dl class="rs-meta">
                 <div><dt>Hizmet</dt><dd>@Model.Service, @Model.Minutes dk</dd></div>
                 <div><dt>Çalışan</dt><dd>@Model.Staff</dd></div>
+                <div><dt>Ücret</dt><dd class="num">@Model.Price</dd></div>
                 @if (!string.IsNullOrWhiteSpace(Model.Adress))
                 {
                     <div><dt>Adres</dt><dd>@Model.Adress</dd></div>

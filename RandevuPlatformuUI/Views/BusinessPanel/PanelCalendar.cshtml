@@ -1,5 +1,6 @@
 @using System.Globalization
 @using System.Text.Json
+@using RandevuPlatformuUI.Dto
 @using RandevuPlatformuUI.Dto.StaffDto
 @using RandevuPlatformuUI.Models.BusinessPanel
 @using static RandevuPlatformuUI.Dto.Appointment.AppointmentBaseDto
@@ -100,11 +101,6 @@
     ViewData["Title"] = "Takvim";
     ViewData["Nav"] = "takvim";
 
-    // ================= VARSAYIMLAR: sende farklıysa sadece burayı düzelt =================
-    // - Business.SlotMinutes (int) ve Business.TimeZone (string, örn. "Europe/Istanbul")
-    // - Randevu StartAt/EndAt işletmenin YEREL saatinde (UTC ise çevrilmesi gerekir)
-    // - WorkingHours.StartTime/EndTime TimeSpan (TimeOnly ise .ToTimeSpan() ekle)
-    // - WorkingHours.DayOfWeek: Pazar = 0, Pazartesi = 1 ... (System.DayOfWeek ile aynı)
     const int CancelledStatus = 2;            // İptal durumunun sayısal değeri (1 Onaylandı, 2 İptal, 3 Tamamlandı, 4 Gelmedi)
     var slotMinutes = Model.Business?.SlotMinutes ?? 30;
     var timeZone = Model.Business?.TimeZone ?? "Europe/Istanbul";
@@ -129,10 +125,6 @@
         .OrderBy(x => x.Name)
         .ToList();
 
-    // Takvimi calendar.js çizer (günlük ızgara + haftalık görünüm). Sayfadan gelenler:
-    //   staff.open : haftanın gününe göre mesai (0 = Pazar … 6 = Cumartesi), ondalık saat (13.5 = 13:30)
-    //   staff.offs : onaylı izinler [başlangıç, bitiş]  (TimeOffStatus 2 = Onaylandı)
-    //   appts      : sayfayla gelen günün randevuları. Başka gün/hafta lazım olunca getWeekAppointments ile istenir.
     var calJson = JsonSerializer.Serialize(new
     {
         today = today.ToString("yyyy-MM-dd"),
@@ -164,15 +156,11 @@
             endAt = a.EndAt.ToString(Iso),
             customer = a.Customer,
             service = a.Service,
-            status = (int)a.Status
+            status = (int)a.Status,
+            source = (int)a.Source
         })
     });
 }
-@*
-    Takvimi calendar.js çizer: günlük ızgara (#dayGrid) ve haftalık görünüm (#weekRoot).
-    Önceki / Bugün / Sonraki sayfayı yenilemez: günlükte 1 gün, haftalıkta 7 gün kayar.
-    Başka bir haftanın randevuları sayfa altındaki getWeekAppointments ile bir kere istenir.
-*@
 
 <div class="cal-page mx-auto max-w-[1280px] px-4 pt-6 lg:px-10 lg:pt-7">
 
@@ -361,7 +349,10 @@
                     <input id="newPhone" name="Phone" type="tel" inputmode="tel" class="input" placeholder="05xx xxx xx xx" required />
                 </div>
             </div>
-
+            <div class="field">
+                <label class="field-label" for="newEmail">E-posta <span class="font-normal text-muted">(isteğe bağlı onay ve hatırlatma e-postası gönderilir.)</span></label>
+                <input id="newEmail" name="Email" type="email" inputmode="email" class="input" placeholder="ornek@mail.com" />
+            </div>
             <div class="grid gap-x-3 sm:grid-cols-2">
                 <div class="field">
                     <label class="field-label" for="newStaff">Çalışan</label>
@@ -410,6 +401,7 @@
 </dialog>
 
 @section Scripts {
+    <script>window.APPT_SOURCE_CUSTOMER = @((int)SourceType.customerPage);</script>
     <script src="~/js/calendar.js" asp-append-version="true"></script>
     <script>
         // Hizmet listesini seçili çalışanın verdiği hizmetlere göre süzer.
@@ -445,6 +437,7 @@
             form.addEventListener('submit', async function (e) {
                 e.preventDefault();
                 errorBox.hidden = true;
+                clearFieldErrors(form);
         
                 var data = new FormData(form);
                 data.set('StartAt', data.get('Date') + 'T' + data.get('Time'));
@@ -456,12 +449,12 @@
                         location.reload();
                         return;
                     }
-                    const text = await response.text();
-                    let message = 'Randevu oluşturulamadı.';
-                    try { message = JSON.parse(text).message || message; }
-                    catch { if (text && text.length < 200) message = text; }
-                    errorBox.textContent = message;
-                    errorBox.hidden = false;
+                    const result = await response.json().catch(function () { return {}; });
+                    var rest = showFieldErrors(form, result.errors);
+                    if (!form.querySelector('.is-invalid') || rest.length) {
+                        errorBox.textContent = rest[0] || result.message || 'Randevu oluşturulamadı.';
+                        errorBox.hidden = false;
+                    }
                 } catch {
                     errorBox.textContent = 'Sunucuya ulaşılamadı.';
                     errorBox.hidden = false;

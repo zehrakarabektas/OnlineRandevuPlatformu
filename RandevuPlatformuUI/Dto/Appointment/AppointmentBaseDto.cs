@@ -14,7 +14,8 @@ namespace RandevuPlatformuUI.Dto.Appointment
             public DateTime EndAt { get; set; }
             public string? Customer { get; set; }
             public string? Service { get; set; }
-            public int Status { get; set; }
+            public appointmentStatus Status { get; set; }
+            
         }
 
         public class BusinessAppointmentDto : AppointmentsBaseDto
@@ -24,6 +25,7 @@ namespace RandevuPlatformuUI.Dto.Appointment
             public string? Phone { get; set; }
             public decimal Price { get; set; }
             public string? StaffColor { get; set; }
+            public SourceType Source{get;set;}
         }
         public class StaffAppointmentDto : AppointmentsBaseDto
         {

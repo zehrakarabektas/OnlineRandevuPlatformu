@@ -24,9 +24,17 @@ namespace RandevuPlatformuAPI.Templates
             if(string.IsNullOrWhiteSpace(slug)) return listSlug;
 
             listSlug.Add(slug);                 // - li
+           
             listSlug.Add(slug.Replace("-","")); // iki ad ortasındaki silinsin meslea  
-            listSlug.Add(slug.Split("-")[1]+slug.Split("-")[0]);  // yer degisme
-            return listSlug;
+            var word=slug.Split("-");
+            if (word.Length >= 2)
+                listSlug.Add(slug.Split("-")[1]+slug.Split("-")[0]);  // yer degisme
+            else
+            {
+                listSlug.Add(slug+"-randevu");
+                listSlug.Add(slug+"-online");
+            }
+            return listSlug.Distinct().Take(3).ToList();
         }
 
     }

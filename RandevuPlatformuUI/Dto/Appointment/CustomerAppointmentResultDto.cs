@@ -11,6 +11,7 @@ namespace RandevuPlatformuUI.Dto.Appointment
         public DateTime StartAt{get;set;}
         public DateTime EndAt{get;set;}
         public string? Service{get;set;}
+        public decimal? Price{get;set;}
         public int Minutes{get;set;}
         public string? Staff{get;set;}
         public string? Adress{get;set;}

@@ -38,6 +38,8 @@ namespace RandevuPlatformuAPI.Services
                     Email=customer.Email,
                     Phone=customer.Phone,
                     Notes=customer.Notes,
+                    TotalCount= customer.Appointments.Count(),
+                    CancelledCount= customer.Appointments.Count(a=>a.Status==appointmentStatus.cancelled),
                     NotComingCount=customer.Appointments.Count(a=>a.Status==appointmentStatus.notComing),
                     LastAppointment = customer.Appointments.Where(x => x.EndAt <= DateTime.UtcNow)
                         .Select(x => new BusinessAppointmentDto //daha iyi hali ile dondurmem gerekiyor 
@@ -55,7 +57,7 @@ namespace RandevuPlatformuAPI.Services
                     // gecmis randevuları eklencek liste seklinde cagırılcak
                 };
             }
-            throw new NotImplementedException("İşletmeye ait müşteri bulunamadı.");
+            throw new KeyNotFoundException("İşletmeye ait müşteri bulunamadı.");
         }
 
         public async Task<PageResultDto<BusinessCustomerDto>> GetListBusinessCustomerAsync(int businessId,int pageNumber)
@@ -86,20 +88,19 @@ namespace RandevuPlatformuAPI.Services
 
                 };
             }
-            throw new NotImplementedException("İşletme müşterisi bulunamadı.");
+            throw new KeyNotFoundException("İşletme müşterisi bulunamadı.");
         }
         public async Task UpdateCustomerNoteAsyc(int businessId,UpdateCustomerNotesDto updateCustomerNotesDto)
         {
             var customer=await _context.Customers.Where(x=>x.BusinessId==businessId&& x.Id==updateCustomerNotesDto.CustomerId).FirstOrDefaultAsync();
             if (customer == null)
             {
-                throw new NotImplementedException("İşletme müşterisi bulunamadı.");
+                throw new KeyNotFoundException("İşletme müşterisi bulunamadı.");
             }
             customer.Notes= updateCustomerNotesDto.Notes;
             await _context.SaveChangesAsync();
 
         }
-
         public async Task<int?> IsBusinessCustomer(int businessId,string phone)
         {
             var customer= await _context.Customers.Where(x=>x.BusinessId==businessId&& x.Phone==phone).FirstOrDefaultAsync();

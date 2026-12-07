@@ -96,7 +96,7 @@ namespace RandevuPlatformuAPI.Services
                         }
                         else
                         {
-                            (subject, body) = MailTemplates.AppointmentReminder(emailLog.Appointment, emailLog.Appointment.CancelToken.ToString());
+                            (subject, body) = MailTemplates.AppointmentReminder(emailLog.Appointment, emailLog.Appointment.Business.Slug);
                         }
                         await _mailService.SendMailAsync(emailLog.ToEmail, subject, body);
                         emailLog.Status = EmailLogStatus.sent;

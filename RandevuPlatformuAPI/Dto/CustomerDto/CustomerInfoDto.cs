@@ -18,6 +18,8 @@ namespace RandevuPlatformuAPI.Dto.CustomerDto
     {
         public List<BusinessAppointmentDto> LastAppointment{get;set;} =new();
         public int NotComingCount{get;set;}
+        public int TotalCount{get;set;}
+        public int CancelledCount{get;set;}
         
     }
 }

@@ -193,7 +193,7 @@
 <!-- ================= MÜŞTERİ DETAYI (sağdan açılır) =================
      Satıra tıklanınca açılır. İçini senin fetch kodun doldurur: fillCustomerDetail(json)
      Hata olursa: showCustomerError("mesaj"). Yükleniyor görünümü tıklayınca kendiliğinden başlar. -->
-<dialog id="customerDetail" class="drawer" aria-labelledby="customerName">
+<dialog id="customerDetail" class="drawer cd-modal" aria-labelledby="customerName">
     <div class="modal-head">
         <div class="min-w-0">
             <h2 id="customerName" class="truncate text-2xl font-bold tracking-tight" data-cd-loads>Müşteri</h2>
@@ -380,15 +380,10 @@
                 $('customerNote').value = c.notes || '';
 
                 var list = Array.isArray(c.lastAppointment) ? c.lastAppointment : [];
-                $('cdTotal').textContent = list.length;
+                $('cdTotal').textContent = c.totalCount || 0;
                 $('cdNoShow').textContent = c.notComingCount || 0;
                 $('cdNoShow').classList.toggle('text-red-600', (c.notComingCount || 0) > 0);
-
-                // İptal sayısı: API ayrıca gönderiyorsa onu, yoksa listedeki iptalleri say
-                var cancelled = c.cancelledCount != null ? c.cancelledCount
-                    : c.canceledCount != null ? c.canceledCount
-                    : list.filter(function (a) { var st = statusOf(pick(a, F.status)); return st && st[1] === 'status-cancelled'; }).length;
-                $('cdCancelled').textContent = cancelled;
+                $('cdCancelled').textContent = c.cancelledCount || 0;
 
                 var since = sinceText(c, list);
                 $('cdSince').textContent = since;
