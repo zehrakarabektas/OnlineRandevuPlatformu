@@ -24,7 +24,7 @@ namespace RandevuPlatformuAPI.Services
         {
             if(createWorkingHoursDto==null||businessId==0)
             {
-                throw new NotImplementedException("Oluşturulcak çalışma saati bulunamadı.");
+                throw new KeyNotFoundException("Oluşturulcak çalışma saati bulunamadı.");
             
             }
             var workingHour= new WorkingHour
@@ -58,7 +58,7 @@ namespace RandevuPlatformuAPI.Services
                         EndTime=x.EndTime
                     }).OrderBy(x => x.DayOfWeek).ThenBy(x => x.StartTime).ToListAsync();
             }
-            throw new NotImplementedException("Çalışana ait çalışma saatleri bulunamadı!");
+            throw new KeyNotFoundException("Çalışana ait çalışma saatleri bulunamadı!");
         }
 
         public async Task UpdateWorkingHoursAsync(int businessId, UpdateWorkingHoursDto updateWorkingHoursDto)
@@ -66,7 +66,7 @@ namespace RandevuPlatformuAPI.Services
             var workingHour=await _context.WorkingHours.FindAsync(updateWorkingHoursDto.Id);
             if(workingHour==null || workingHour.StaffId != updateWorkingHoursDto.StaffId)
             {
-                throw new NotImplementedException("Çalışana ait güncellenecek çalışma saati bulunamadı!");
+                throw new KeyNotFoundException("Çalışana ait güncellenecek çalışma saati bulunamadı!");
             }
             
             _context.Entry(workingHour).CurrentValues.SetValues(updateWorkingHoursDto);
@@ -77,7 +77,7 @@ namespace RandevuPlatformuAPI.Services
             var staff= await _context.Staff.FirstOrDefaultAsync(x=>x.Id==listworkingHours.First().StaffId&& x.BusinessId==businessId);
             if(staff == null)
             {
-                throw new NotImplementedException("Çalışan veya çalışana ait güncellenecek bilgi bulunamadı.");
+                throw new KeyNotFoundException("Çalışan veya çalışana ait güncellenecek bilgi bulunamadı.");
             
             }
             var workingHours= await _context.WorkingHours.Where(x=>x.StaffId==staff.Id).ToListAsync();

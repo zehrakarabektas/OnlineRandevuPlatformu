@@ -13,7 +13,5 @@ namespace RandevuPlatformuUI.Models.StaffViewModel
         public GetStaffByIdDto Staff{get;set;}=new GetStaffByIdDto();
         public List<GetWorkingHoursDto> WorkingHours{get;set;}=new ();
         public List<GetTimeOffsDto> TimeOffs{get;set;}=new ();
-
-    
     }
 }

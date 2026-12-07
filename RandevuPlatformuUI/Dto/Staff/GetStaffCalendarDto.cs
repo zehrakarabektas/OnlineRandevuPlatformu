@@ -13,5 +13,6 @@ namespace RandevuPlatformuUI.Dto.StaffDto
         public List<GetStaffWorkingHoursDto> WorkingHours{get;set;}=new List<GetStaffWorkingHoursDto>();
         public List<GetTimeOffsDto> TimeOffs{get;set;}=new List<GetTimeOffsDto>();
         public string? TimeZone{get;set;}
+        public double? UsedTimeOffsInYear{get;set;}
     }
 }

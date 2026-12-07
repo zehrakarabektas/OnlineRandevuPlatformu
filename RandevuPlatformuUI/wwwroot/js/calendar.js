@@ -1,3 +1,19 @@
+// ===== Randevu kaynağı: müşteri paneli / panelden elle =====
+// Müşteri paneli değeri sayfadan gelir: window.APPT_SOURCE_CUSTOMER (SourceType enum'u)
+var APPT_SRC_ICON_CUSTOMER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21h-6a2 2 0 0 1-2-2v-12a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4.5"/><path d="M16 3v4M8 3v4M4 11h16"/><circle cx="19" cy="17" r="2"/><path d="M22 22a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2"/></svg>';
+var APPT_SRC_ICON_PANEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 21h-6.5a2 2 0 0 1-2-2v-12a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5"/><path d="M16 3v4M8 3v4M4 11h16M16 19h6M19 16v6"/></svg>';
+
+// mode: 'line' (çizgili alt satır), 'icon' (sadece ikon), 'inline' (listede ikon + yazı)
+// mode: 'line' (uzun blok: tam yazı), 'icon' (kısa/orta blok: kısa yazı), 'inline' (listede)
+function apptSourceHtml(source, mode) {
+    if (source == null || source === '') return '';
+    var isCustomer = Number(source) === Number(window.APPT_SOURCE_CUSTOMER);
+    var icon = isCustomer ? APPT_SRC_ICON_CUSTOMER : APPT_SRC_ICON_PANEL;
+    var full = isCustomer ? 'Müşteri paneli' : 'Panelden elle';
+    //var text = mode === 'icon' ? (isCustomer ? 'Müşteri' : 'Panel') : full;
+    return '<span class="appt-src' + (mode === 'inline' ? ' is-inline' : '') + '" title="' + full + '">' + icon + '</span>';
+}
+
 // Takvim — yalnızca arayüz: boş saat düğmeleri, çalışan filtresi, boş saate tıklayınca formu açma
 (function () {
     function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -140,6 +156,7 @@
                         '<span class="cal-a-name cal-event-title">' + esc(customer) + '</span>' +
                         (isShort ? '<span class="cal-a-meta">' + String(sa).slice(11, 16) + '</span>'
                             : '<span class="cal-a-meta">' + range + '</span>' + (dur >= 1 && service ? '<span class="cal-a-meta">' + esc(service) + '</span>' : '')) +
+                        apptSourceHtml(pick(a, 'source', 'Source'), dur >= 1.5 ? 'line' : 'icon') +
                         '</button>';
                 });
                 h += '</div>';
@@ -478,6 +495,7 @@
                             ? '<span class="m">' + esc(a.from + '–' + a.to) + '</span>' +
                               (withService ? '<span class="m">' + esc(a.service) + '</span>' : '')   // hizmet ayrı satırda, kesilmez
                             : '<span class="m">' + esc(a.from) + '</span>') +
+                        apptSourceHtml(a.source, dur >= 1.5 ? 'line' : 'icon') +
                         '</button>';
                 });
                 html += slotButtons(id, d, day);
@@ -707,7 +725,8 @@
                     from: st.slice(11, 16),
                     to: en.slice(11, 16),
                     customer: pick(a, 'customer', 'Customer'),
-                    service: pick(a, 'service', 'Service')
+                    service: pick(a, 'service', 'Service'),
+                    source: pick(a, 'source', 'Source')
                 };
             }).filter(Boolean);
         }
@@ -1225,7 +1244,7 @@ var Takvim = (function () {
                     h += '<li><button type="button" class="sc-item is-appt ' + statusClass(st) + '" style="--c:' + esc(C.color) + '" data-open="apptDetail" data-appt-id="' + esc(a.id) + '">' +
                         '<span class="sc-time">' + hm(it.s) + '</span>' +
                         '<span class="sc-main"><span class="sc-title">' + esc(a.customer) + '</span>' +
-                        '<span class="sc-meta">' + (a.service ? esc(a.service) + ' · ' : '') + dur(it.e - it.s) + '</span></span>' +
+                        '<span class="sc-meta">' + (a.service ? esc(a.service) + ' · ' : '') + dur(it.e - it.s) + '</span>' + apptSourceHtml(a.source, 'inline') + '</span>' +
                         (txt ? '<span class="sc-badge">' + txt + '</span>' : '') +
                         '</button></li>';
                 } else {
@@ -1292,7 +1311,7 @@ var Takvim = (function () {
                     var a = it.a, short = e - s < 0.75;
                     h += '<button type="button" class="sc-we ' + statusClass(+a.status) + (short ? ' is-short' : '') + '" style="' + pos(s, e) + ';--c:' + esc(C.color) + '"' +
                         ' data-open="apptDetail" data-appt-id="' + esc(a.id) + '" title="' + hm(it.s) + '–' + hm(it.e) + ' · ' + esc(a.customer) + (a.service ? ' · ' + esc(a.service) : '') + '">' +
-                        '<span class="n">' + esc(a.customer) + '</span><span class="m">' + hm(it.s) + (short ? '' : '<span class="to">–' + hm(it.e) + '</span>') + '</span></button>';
+                        '<span class="n">' + esc(a.customer) + '</span><span class="m">' + hm(it.s) + (short ? '' : '<span class="to">–' + hm(it.e) + '</span>') + '</span>' + apptSourceHtml(a.source, (e - s) >= 1.5 ? 'line' : 'icon') + '</button>';
                 }
             });
 
@@ -1368,13 +1387,6 @@ var Takvim = (function () {
         return st === LV_PENDING ? 'pending' : st === LV_APPROVED ? 'approved' : 'rejected';
     }
     var LV_PILL = { pending: ['is-pending', 'Bekliyor'], approved: ['is-approved', 'Onaylı'], rejected: ['is-rejected', 'Reddedildi'] };
-    // Bu yıl kullanılan izin: onaylı, başlamış, tam günlük izinlerin gün sayısı
-    function lvUsedThisYear() {
-        var year = C.today.slice(0, 4);
-        return leaves.filter(function (l) {
-            return +l.status === LV_APPROVED && lvFull(l) && lvDay(l.startAt).slice(0, 4) === year && lvDay(l.startAt) <= C.today;
-        }).reduce(function (t, l) { return t + lvDays(l); }, 0);
-    }
 
     function renderLeaves() {
         var counts = { pending: 0, approved: 0, rejected: 0 };
@@ -1398,7 +1410,11 @@ var Takvim = (function () {
             if (n) n.textContent = counts[b.dataset.lvTab] || '';
         });
         var used = document.getElementById('lvUsed');
-        if (used) used.textContent = 'Bu yıl kullanılan: ' + lvUsedThisYear() + ' gün';
+        if (used) {
+            var uh = C.usedHours || 0;
+            var gun = Math.floor(uh / 24), saat = Math.round((uh % 24) * 100) / 100;
+            used.textContent = 'Bu yıl kullanılan: ' + gun + ' gün' + (saat > 0 ? ' ' + String(saat).replace('.', ',') + ' saat' : '');
+        }
 
         var list = leaves.filter(function (l) { return lvGroup(l) === lvTab; })
             .sort(function (x, y) { return lvTab === 'rejected' ? (x.startAt < y.startAt ? 1 : -1) : (x.startAt > y.startAt ? 1 : -1); });

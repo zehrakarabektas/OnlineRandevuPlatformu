@@ -24,8 +24,53 @@ namespace RandevuPlatformuAPI.Services
             _context = context;
             _timeoffs = timeoffs;
         }
-
         public async Task<AvailabilityResult> CreateTimeOffsAsync(int businessId, CreateTimeOffsDto createTimeOffsDto,int? userId)
+        {
+            var staff= await _context.Staff.Include(x=>x.Business)
+                    .WhereIf(userId.HasValue,x=>x.UserId==userId)
+                    .WhereIf(!userId.HasValue, x => x.Id == createTimeOffsDto.StaffId)
+                    .FirstOrDefaultAsync(x=>x.BusinessId==businessId);
+            if (staff == null || staff.Business==null)
+            {
+                throw new KeyNotFoundException("İzin oluşturulacak çalışan bulunamadı.");
+            }
+            var availability= new AvailabilityContext
+            {
+                BusinessId=businessId,
+                StaffId=staff.Id,
+                StartAt=createTimeOffsDto.StartAt.ToUtc(staff.Business.TimeZone),
+                EndAt=createTimeOffsDto.EndAt.ToUtc(staff.Business.TimeZone),
+                TimeZone=staff.Business.TimeZone, 
+            };
+            using var transaction=await _context.Database.BeginTransactionAsync();
+            try
+            {
+                await _context.Staff.FromSqlInterpolated($"Select * From Staff with (UPDLOCK,HOLDLOCK,NoWait) Where Id={availability.StaffId}").FirstAsync();
+                var availabilityResult=await _timeoffs.TimeOffAsync(availability);
+                if (availabilityResult.IsSuccess == false)
+                {
+                    return availabilityResult;
+                }
+                var timeOffs=new TimeOff
+                {
+                    StaffId=staff.Id,
+                    StartAt=availability.StartAt,
+                    EndAt=availability.EndAt,
+                    Reason=createTimeOffsDto.Reason,
+                    Status=createTimeOffsDto.Status
+                };
+                await _context.TimeOffs.AddAsync(timeOffs);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return AvailabilityResult.Success();
+                
+            }catch(Exception ex) when (ex.GetBaseException() is SqlException { Number: 1205 or 1222})
+            {
+                return AvailabilityResult.Fail("TIME_OFF_CONFLICT", "Bu sırada takvimde bir değişiklik oldu, tekrar deneyin.");
+            }
+           
+        }
+        public async Task<AvailabilityResult> CreateTimeOffsAsync2(int businessId, CreateTimeOffsDto createTimeOffsDto,int? userId)
         {
             var staff= await _context.Staff.Include(x=>x.Business)
                     .WhereIf(userId.HasValue,x=>x.UserId==userId)
@@ -106,7 +151,7 @@ namespace RandevuPlatformuAPI.Services
             var staff= await _context.Staff.Include(x=>x.Business).FirstOrDefaultAsync(x=>x.Id==staffId && x.BusinessId==businessId);
             if (staff == null || staff.Business==null)
             {
-                throw new NotImplementedException("İşletmeye ait çalışan bulunamadı.");
+                throw new KeyNotFoundException("İşletmeye ait çalışan bulunamadı.");
             }
             var localToday = DateTime.UtcNow.ToLocal(staff.Business.TimeZone).Date;   
             var cutoffUtc = localToday.ToUtc(staff.Business.TimeZone);          
@@ -126,7 +171,7 @@ namespace RandevuPlatformuAPI.Services
             var timeOff= await _context.TimeOffs.FirstOrDefaultAsync(x=>x.Staff.BusinessId==businessId && x.Id==updateTimeOffsDto.Id);
             if (timeOff == null)
             {
-                throw new NotImplementedException("Çalışana ait izin bulunamadı.");
+                throw new KeyNotFoundException("Çalışana ait izin bulunamadı.");
             }
             _context.Entry(timeOff).CurrentValues.SetValues(updateTimeOffsDto);
             await _context.SaveChangesAsync();

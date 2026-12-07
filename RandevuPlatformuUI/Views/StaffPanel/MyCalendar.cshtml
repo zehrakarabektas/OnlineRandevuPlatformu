@@ -21,6 +21,7 @@
     var color = string.IsNullOrWhiteSpace(Model.Staff?.Color) ? "#4a90d9" : Model.Staff.Color;
     var workingHours = Model.Staff?.WorkingHours ?? new List<GetStaffWorkingHoursDto>();
     var timeOffs = Model.Staff?.TimeOffs ?? new List<GetTimeOffsDto>();
+    var h = Model.Staff?.UsedTimeOffsInYear ?? 0; 
     const string Iso = "yyyy-MM-dd'T'HH:mm:ss";
 
     // Takvimi calendar sayfasındaki JS çizer. Model'den gelenler:
@@ -35,6 +36,7 @@
         nowText = now.ToString("HH:mm"),
         color,
         monday = weekStart.ToString("yyyy-MM-dd"),
+        usedHours = h,
         open = Enumerable.Range(0, 7).ToDictionary(
             i => i.ToString(),
             i => workingHours
@@ -64,6 +66,7 @@
             status = (int)a.Status
         })
     });
+    
 }
 @*
     Çalışanın kendi takvimi (gün akışı + haftalık ızgara).
@@ -139,7 +142,9 @@
         </div>
         <ul class="lv-list" id="lvList"></ul>
         <p id="lvListError" class="field-error lv-error" role="alert" hidden></p>
-        <p class="lv-used" id="lvUsed"></p>
+        <p class="lv-used" id="lvUsed">
+            Bu yıl kullanılan: <strong>@((int)(h / 24)) gün@(h % 24 > 0 ? $" {h % 24:0.##} saat" : "")</strong>
+        </p>
         <button type="button" class="btn btn-light w-full lv-new" data-lv-new>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             Yeni izin iste
@@ -377,7 +382,7 @@
                 try {
                     const response = await fetch(form.action, { method: 'POST', body: data });
                     if (response.ok) {
-                        sessionStorage.setItem('lvOpenAfterReload', '1');   // yenilenince çekmece açık gelsin
+                        sessionStorage.setItem('lvOpenAfterReload', '1');  
                         location.reload();
                         return;
                     }

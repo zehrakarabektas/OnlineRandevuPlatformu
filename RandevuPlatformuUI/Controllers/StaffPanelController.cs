@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using RandevuPlatformuUI.Dto.Appointment;
@@ -16,6 +17,7 @@ using static RandevuPlatformuUI.Dto.Appointment.AppointmentBaseDto;
 namespace RandevuPlatformuUI.Controllers
 {
     [Route("[controller]")]
+    [Authorize(Roles ="2")]
     public class StaffPanelController : Controller
     {
         private readonly ILogger<StaffPanelController> _logger;
@@ -118,11 +120,6 @@ namespace RandevuPlatformuUI.Controllers
             }
             return Ok("İzin başarılı bir şekilde silindi.");
         }
-        
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View("Error!");
-        }
+    
     }
 }
