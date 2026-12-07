@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "/Users/zela/stajProjesi/RandevuPlatformuUI/RandevuPlatformuUI.csproj": {}
+    "/Users/zela/stajprojesi/RandevuPlatformuUI/RandevuPlatformuUI.csproj": {}
   },
   "projects": {
-    "/Users/zela/stajProjesi/RandevuPlatformuUI/RandevuPlatformuUI.csproj": {
+    "/Users/zela/stajprojesi/RandevuPlatformuUI/RandevuPlatformuUI.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/zela/stajProjesi/RandevuPlatformuUI/RandevuPlatformuUI.csproj",
+        "projectUniqueName": "/Users/zela/stajprojesi/RandevuPlatformuUI/RandevuPlatformuUI.csproj",
         "projectName": "RandevuPlatformuUI",
-        "projectPath": "/Users/zela/stajProjesi/RandevuPlatformuUI/RandevuPlatformuUI.csproj",
+        "projectPath": "/Users/zela/stajprojesi/RandevuPlatformuUI/RandevuPlatformuUI.csproj",
         "packagesPath": "/Users/zela/.nuget/packages/",
-        "outputPath": "/Users/zela/stajProjesi/RandevuPlatformuUI/obj/",
+        "outputPath": "/Users/zela/stajprojesi/RandevuPlatformuUI/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "/Users/zela/.nuget/NuGet/NuGet.Config"
