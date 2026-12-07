@@ -32,8 +32,8 @@ namespace RandevuPlatformuAPI.Services
         public async Task CreateStaffAsync(int businessId, CreateStaffDto createStaff)
         {
 
-            if (createStaff == null) //businessıd koruması eklencek
-                throw new NotImplementedException("Oluşturulcak çallışan bulunamadı.");
+            if (createStaff == null) 
+                throw new KeyNotFoundException("Oluşturulcak çallışan bulunamadı.");
             var staff = new Staff
             {
                 FullName = createStaff.FullName,
@@ -66,7 +66,7 @@ namespace RandevuPlatformuAPI.Services
             var staff = await _context.Staff.FirstOrDefaultAsync(x => x.BusinessId == businessId && x.Id == staffId);
             if (staff == null)
             {
-                throw new NotImplementedException("İşletmeye ait çalışan bilgisine ulaşılamadı.");
+                throw new KeyNotFoundException("İşletmeye ait çalışan bilgisine ulaşılamadı.");
             }
             staff.IsActive = false;
             await _context.SaveChangesAsync();
@@ -94,7 +94,7 @@ namespace RandevuPlatformuAPI.Services
                         Color = x.Color
                     }).ToListAsync();
             }
-            throw new NotImplementedException("İşletmeye ait çalışan bulunamadı.");
+            throw new KeyNotFoundException("İşletmeye ait çalışan bulunamadı.");
         }
 
         public async Task<GetStaffByIdDto> GetStaffById(int businessId, int staffId)
@@ -115,7 +115,7 @@ namespace RandevuPlatformuAPI.Services
 
                 };
             }
-            throw new NotImplementedException("İşletmeye ait çalışan bulunamadı.");
+            throw new KeyNotFoundException("İşletmeye ait çalışan bulunamadı.");
 
         }
 
@@ -143,16 +143,18 @@ namespace RandevuPlatformuAPI.Services
                         StartTime = x.StartTime,
                         EndTime = x.EndTime
                     }).ToList(),
-                    TimeOffs = staff.TimeOffs.Select(x => new GetTimeOffsDto
+                    TimeOffs = staff.TimeOffs.Where(x => x.EndAt >= DateTime.UtcNow).Select(x => new GetTimeOffsDto
                     {
                         Id=x.Id,
                         StaffId=x.StaffId,
-                        StartAt = x.StartAt.ToLocal(staff.Business.TimeZone),
-                        EndAt = x.EndAt.ToLocal(staff.Business.TimeZone),
+                        StartAt = x.StartAt.ToLocal(staff.Business?.TimeZone),
+                        EndAt = x.EndAt.ToLocal(staff.Business?.TimeZone),
                         Reason=x.Reason,
                         Status=x.Status
                     }).ToList(),
-                    TimeZone=staff.Business.TimeZone
+                    TimeZone=staff.Business?.TimeZone,
+                    UsedTimeOffsInYear = staff.TimeOffs.Where(x => x.Status == TimeOffStatus.approved && x.StartAt.Year == DateTime.UtcNow.Year)
+                        .Sum(x => Math.Round((x.EndAt - x.StartAt).TotalHours * 4) / 4)
                 };
                 return response;
             }
@@ -163,7 +165,7 @@ namespace RandevuPlatformuAPI.Services
         {
             var staff = await _context.Staff.FirstOrDefaultAsync(x => x.BusinessId == businessId && x.Id == updateStaff.Id);
             if (staff == null)
-                throw new NotImplementedException("Güncellenecek çalışan bulunamadı!");
+                throw new KeyNotFoundException("Güncellenecek çalışan bulunamadı!");
 
             staff.FullName = updateStaff.FullName ?? staff.FullName;
             staff.Title = updateStaff.Title ?? staff.Title;
@@ -252,8 +254,8 @@ namespace RandevuPlatformuAPI.Services
                         {
                             Id=x.Id,
                             StaffId=x.StaffId,
-                            StartAt = x.StartAt.ToLocal(staff.Business.TimeZone),
-                            EndAt = x.EndAt.ToLocal(staff.Business.TimeZone),
+                            StartAt = x.StartAt.ToLocal(staff.Business?.TimeZone),
+                            EndAt = x.EndAt.ToLocal(staff.Business?.TimeZone),
                             Reason=x.Reason,
                             Status=x.Status
                         }).ToList(),

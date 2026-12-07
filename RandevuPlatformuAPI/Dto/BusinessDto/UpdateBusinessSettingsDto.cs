@@ -15,6 +15,6 @@ namespace RandevuPlatformuAPI.Dto.BusinessDto
         public string? Slug{get;set;}
         public string? TimeZone{get;set;}
         public int SlotMinutes{get;set;}
-        public int CancelLimitHours{get;set;}
+        public int? CancelLimitHours{get;set;}
     }
 }

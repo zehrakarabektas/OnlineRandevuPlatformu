@@ -8,6 +8,6 @@ namespace RandevuPlatformuApi.Dto.CustomerDto
     public class UpdateCustomerNotesDto
     {
         public int CustomerId{get;set;}
-        public string Notes{get;set;}
+        public string? Notes{get;set;}
     }
 }

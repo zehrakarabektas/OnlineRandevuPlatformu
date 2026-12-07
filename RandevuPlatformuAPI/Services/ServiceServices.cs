@@ -26,7 +26,7 @@ namespace RandevuPlatformuAPI.Services
         {
             if(createServiceDto==null&& businessId==0)
             {
-                throw new NotImplementedException("Oluşturulcak hizmet bulunamadı.");
+                throw new KeyNotFoundException("Oluşturulcak hizmet bulunamadı.");
             }
             var service=new Service
             {
@@ -49,7 +49,7 @@ namespace RandevuPlatformuAPI.Services
         {
             var service=await _context.Services.FindAsync(id);
             if(service==null)
-                throw new NotImplementedException("Hizmet bulunamadı");
+                throw new KeyNotFoundException("Hizmet bulunamadı");
 
             if (service.IsActive == true)
             {
@@ -83,11 +83,10 @@ namespace RandevuPlatformuAPI.Services
                 ).ToListAsync();
             }
             
-            throw new NotImplementedException("İşletmeye ait kayıtlı hizmet bulunamadı.");
+            throw new KeyNotFoundException("İşletmeye ait kayıtlı hizmet bulunamadı.");
         }
 
-       
-
+    
         public async Task<GetServiceByIdDto> GetServiceByIdAsync(int serviceId,int businessId)
         {
             var service=await _context.Services.Include(x=>x.Business).Include(x=>x.StaffServices).ThenInclude(x=>x.Staff)
@@ -111,7 +110,7 @@ namespace RandevuPlatformuAPI.Services
                     IsActive=service.IsActive
                 };
             }
-            throw new NotImplementedException("Hizmet bulunamadı!");
+            throw new KeyNotFoundException("Hizmet bulunamadı!");
         }
 
 
@@ -121,10 +120,13 @@ namespace RandevuPlatformuAPI.Services
 
             if(service==null )
             {
-                throw new NotImplementedException("İşletmeye ait güncellenecek hizmet bulunamadı!");
+                throw new KeyNotFoundException("İşletmeye ait güncellenecek hizmet bulunamadı!");
             }
-
-            _context.Entry(service).CurrentValues.SetValues(updateServiceDto);
+            service.Name = updateServiceDto.Name ?? service.Name;
+            service.Description = updateServiceDto.Description?? service.Description;
+            service.DurationMinutes = updateServiceDto.DurationMinutes ?? service.DurationMinutes;
+            service.BufferMinutes = updateServiceDto.BufferMinutes ?? service.BufferMinutes;
+            service.Price = updateServiceDto.Price ?? service.Price;
             updateServiceDto.StaffServices??= new List<StaffServiceDto>();
             var deleteStaffs= service.StaffServices.Where(x=> !updateServiceDto.StaffServices.Select(s=>s.StaffId).Contains(x.StaffId)).ToList();
             foreach(var d in deleteStaffs)

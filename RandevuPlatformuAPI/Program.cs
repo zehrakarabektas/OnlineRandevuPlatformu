@@ -12,6 +12,10 @@ using RandevuPlatformuAPI.Services.Availability;
 using RandevuPlatformuAPI.Services.Availability.AvailabilityRules;
 using RandevuPlatformuAPI.Hubs;
 using RandevuPlatformuAPI.Background;
+using RandevuPlatformuAPI.Templates;
+using FluentValidation;
+using FluentValidation.AspNetCore;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -53,6 +57,7 @@ builder.Services.AddAuthentication(options =>
         ValidateAudience=true,
         ValidateLifetime=true,
         ValidateIssuerSigningKey=true,
+        LifetimeValidator=(notBefore,expires,securityToken,tokenValidationParameters) => expires!=null ? expires> DateTime.UtcNow :false
     };
     options.Events = new JwtBearerEvents
     {
@@ -67,9 +72,24 @@ builder.Services.AddAuthentication(options =>
 }
 );
 
-
 builder.Services.AddAuthorization();//kimlik için eklendim entegre etmedin daha
 builder.Services.AddControllers();
+builder.Services.AddControllers();
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+builder.Services.AddFluentValidationAutoValidation();
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var errors = context.ModelState
+            .Where(x => x.Value!.Errors.Count > 0)
+            .ToDictionary(x => x.Key, x => x.Value!.Errors.Select(e => e.ErrorMessage).ToArray());
+
+        var first = errors.Values.SelectMany(v => v).FirstOrDefault() ?? "Gönderilen bilgiler geçersiz.";
+
+        return new BadRequestObjectResult(new { message = first, errors });
+    };
+});
 
 
 builder.Services.AddScoped<IAuthService,AuthService>();
@@ -114,12 +134,14 @@ builder.Services.AddCors(option=>
     });
 });
 builder.Services.AddSignalR();
-var app = builder.Build();
 
+builder.Services.AddExceptionHandler<ExceptionHandler>();
+builder.Services.AddProblemDetails();
+MailTemplates.UiBaseUrl = builder.Configuration["UiBaseUrl"]!.TrimEnd('/');
+var app = builder.Build();
 
 using(var scope=app.Services.CreateAsyncScope())
 {
-    
     var services=scope.ServiceProvider;
     try
     {
@@ -149,6 +171,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 app.UseCors("CorsPolicy");
+app.UseExceptionHandler();
 //app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();

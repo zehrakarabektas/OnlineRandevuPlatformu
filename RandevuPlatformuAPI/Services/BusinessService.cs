@@ -45,7 +45,7 @@ namespace RandevuPlatformuAPI.Services
                     
                 };
             }
-            throw new NotImplementedException("İşletme bulunamadı.");
+            throw new KeyNotFoundException("İşletme bulunamadı.");
         }
 
         public async Task<bool> IsBusinessAsync(string slug)
@@ -68,9 +68,24 @@ namespace RandevuPlatformuAPI.Services
             var business=await _context.Businesses.FindAsync(businessId);
             if (business == null || businessId!=updatebusiness.Id)
             { 
-                throw new NotImplementedException("Güncellenecek işletme bulunamadı.");
+                throw new KeyNotFoundException("Güncellenecek işletme bulunamadı.");
             }
-            _context.Entry(business).CurrentValues.SetValues(updatebusiness);
+            if (!string.IsNullOrWhiteSpace(updatebusiness.Slug) && updatebusiness.Slug != business.Slug)
+            {
+                var isSlug = await _context.Businesses
+                    .AnyAsync(b => b.Slug == updatebusiness.Slug && b.Id != businessId);
+                if (isSlug)
+                    throw new InvalidOperationException("Bu URL adı başka bir işletme tarafından kullanılıyor.");
+        
+                business.Slug = updatebusiness.Slug;
+            }
+            business.Name = updatebusiness.Name ?? business.Name;
+            business.Phone = updatebusiness.Phone ?? business.Phone;
+            business.Email = updatebusiness.Eposta ?? business.Email;
+            business.Address = updatebusiness.Adress ?? business.Address;
+            business.TimeZone = updatebusiness.TimeZone ?? business.TimeZone;
+            business.SlotMinutes = updatebusiness.SlotMinutes;
+            business.CancelLimitHours = updatebusiness.CancelLimitHours ?? business.CancelLimitHours;
             await _context.SaveChangesAsync();
 
         }
@@ -168,7 +183,7 @@ namespace RandevuPlatformuAPI.Services
                     }
                 }
             }
-            return timeSlot.ToList();
+            return timeSlot.Distinct().ToList();
             
 
         }
