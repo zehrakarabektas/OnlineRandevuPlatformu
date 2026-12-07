@@ -7,7 +7,7 @@ namespace RandevuPlatformuAPI.Services.Interfaces
 {
     public interface IMailService
     {
-        Task SendPasswordMailAsync(string userMail,string password);
+        //Task SendPasswordMailAsync(string userMail,string password);
         Task SendMailAsync(string userMail, string subject,string body);
         Task SendMailAsync(string[] usersMail, string subject, string body);
     }

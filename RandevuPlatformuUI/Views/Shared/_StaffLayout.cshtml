@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0e0e10" />
+    <title>@ViewData["Title"] · Randevu</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap"
+          rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/takvimim.css" asp-append-version="true" />
+</head>
+
+<body class="min-h-dvh bg-field font-panel text-ink antialiased">
+
+    <!-- Çalışan üst çubuğu: menü yok, sadece işletme adı ve hesap -->
+    <header class="sticky top-0 z-30 bg-night text-white">
+        <div class="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-4 pb-3 pt-[max(env(safe-area-inset-top),14px)] lg:px-10 lg:py-4">
+            @await Component.InvokeAsync("UserInfo", new { part = "StaffHeader" })
+        </div>
+    </header>
+
+    <main class="pb-[max(env(safe-area-inset-bottom),32px)]">
+        @RenderBody()
+    </main>
+
+    <!-- Hesap menüsü -->
+    <dialog id="staffMenu" class="modal">
+        <div class="modal-body pb-[max(env(safe-area-inset-bottom),20px)]">
+            <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-line sm:hidden"></div>
+    
+            @await Component.InvokeAsync("UserInfo", new { part = "StaffMenu" })
+    
+            <div class="mt-5 overflow-hidden rounded-xl ring-1 ring-line">
+                <a href="#" class="flex items-center gap-3 px-4 py-3 text-[15px] font-semibold hover:bg-field">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-muted" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                    Şifremi değiştir
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ml-auto shrink-0 text-muted" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                </a>
+                <form method="post" action="/cikis" class="border-t border-line">
+                    <button type="submit" class="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-[15px] font-semibold text-red-600 hover:bg-red-50">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+                        Çıkış yap
+                    </button>
+                </form>
+            </div>
+    
+            <button type="button" class="btn btn-light mt-4 w-full" data-close>Kapat</button>
+        </div>
+    </dialog>
+
+        <script src="~/js/panel.js" asp-append-version="true"></script>
+        @await RenderSectionAsync("Scripts", required: false)
+    </body>
+
+</html>

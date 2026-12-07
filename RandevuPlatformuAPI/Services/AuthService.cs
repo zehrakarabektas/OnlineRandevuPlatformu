@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.EntityFrameworkCore;
 using RandevuPlatformuAPI.Data;
+using RandevuPlatformuAPI.Dto;
 using RandevuPlatformuAPI.Dto.BusinessDto;
 using RandevuPlatformuAPI.Dto.HomeDto;
 using RandevuPlatformuAPI.Dto.Login;
@@ -34,25 +35,50 @@ namespace RandevuPlatformuAPI.Services
         //ard arda 5 hatalı tıklama kontrolu sonucu 15 dk bekleme suresi
         public async Task<LoginResponseDto> Login(LoginRequestDto login)
         {
-            var user = await _context.Users.FirstOrDefaultAsync(x => x.Email == login.Email);
-
-            if (user != null)
+            var user = await _context.Users.Include(x=>x.Business).FirstOrDefaultAsync(x => x.Email == login.Email);
+            
+            if (user != null && user.IsActive)
             {
-                if (_hasher.PasswordVerify(user, login.Password, user.PasswordHash) == true && user.IsActive)
+
+                if (user.LockoutEnd != null && user.LockoutEnd > DateTime.UtcNow)
+                    throw new InvalidOperationException("Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.");   
+
+                if (_hasher.PasswordVerify(user, login.Password, user.PasswordHash) == true )
                 {
                     var accessToken=_tokenService.AccessToken(user);
-                    
+                    user.FailedLoginCount=0;
+                    user.LastLogInAt=DateTime.UtcNow;
+                    user.LockoutEnd=null;
+                    _context.RefreshTokens.Add(new RefreshToken
+                    {
+                        UserId= user.Id,
+                        TokenHash= _hasher.TokenHasher(accessToken.refreshToken),
+                        ExpiresAt=DateTime.UtcNow.AddHours(2)
+                    });
+                    await _context.SaveChangesAsync();
                     return new LoginResponseDto
                     {
                         Token=accessToken.token,
                         FullName=user.FullName,
-                        TokenTimeMinute=accessToken.minute
-                    };
-                    //basarılı giriste tarih guncellemesi olcak
+                        TokenTimeMinute=accessToken.minute,
+                        RefreshToken=accessToken.refreshToken
+                    }; 
                 }
+                else
+                {
+                    user.FailedLoginCount+=1;
+                    if (user.FailedLoginCount >= 5)
+                    {
+                        user.LockoutEnd = DateTime.UtcNow.AddMinutes(15);
+                        user.FailedLoginCount = 0;
+                    }
+                    await _context.SaveChangesAsync();
+                    throw new UnauthorizedAccessException("E-posta veya şifre hatalı.");
+                }
+                
 
             }
-            throw new Exception("Eposta veya şifre hatalı...");
+            throw new UnauthorizedAccessException("Kullanıcı bulunamadı!");
 
         }
 
@@ -78,7 +104,6 @@ namespace RandevuPlatformuAPI.Services
                             PasswordHash="",
                             Role=UserRole.manager,
                             CreatedAt=DateTime.UtcNow,
-                            //RefreshTokens=
                         }
 
                     }
@@ -91,11 +116,19 @@ namespace RandevuPlatformuAPI.Services
                 await _context.SaveChangesAsync();
                 //token doncekki sayfa yonlendirmesi olsun
                 var accessToken=_tokenService.AccessToken(user);
+                _context.RefreshTokens.Add(new RefreshToken
+                {
+                    UserId= user.Id,
+                    TokenHash= _hasher.TokenHasher(accessToken.refreshToken),
+                    ExpiresAt=DateTime.UtcNow.AddHours(2)
+                });
+                await _context.SaveChangesAsync();
                 return new LoginResponseDto
                 {
                     Token=accessToken.token,
                     FullName=user.FullName,
-                    TokenTimeMinute=accessToken.minute
+                    TokenTimeMinute=accessToken.minute,
+                    RefreshToken=accessToken.refreshToken
                 };
 
             }
@@ -103,6 +136,39 @@ namespace RandevuPlatformuAPI.Services
             {
                 throw new Exception("İşletme oluşturulamadı!");
             }
+        }
+
+        public async Task<LoginResponseDto> RefreshAuth(RefreshTokenDto refreshToken)
+        {
+            var hash=_hasher.TokenHasher(refreshToken.Token);
+            var response= await _context.RefreshTokens.Include(x=>x.User).ThenInclude(x=>x.Business).Where(x=> x.TokenHash==hash && x.User.IsActive && x.User.Business.IsActive).FirstOrDefaultAsync();
+
+            if(response==null || response.ExpiresAt< DateTime.UtcNow|| response.RevokedAt!=null)
+            {
+                throw new UnauthorizedAccessException("Oturum kapatıldı.Tekrar giriş yapınız.");
+            }
+
+            var accessToken= _tokenService.AccessToken(response.User);
+            return new LoginResponseDto
+            {
+                Token=accessToken.token,
+                FullName=response.User.FullName,
+                TokenTimeMinute=accessToken.minute,
+                RefreshToken=refreshToken.Token
+            };
+        }
+
+        public async Task LogOut(RefreshTokenDto refreshToken)
+        {
+            var hash=_hasher.TokenHasher(refreshToken.Token);
+            var response= await _context.RefreshTokens.Where(x=> x.TokenHash==hash ).FirstOrDefaultAsync();
+            if(response==null || response.ExpiresAt< DateTime.UtcNow)
+            {
+                return;
+            }
+            response.RevokedAt= DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
         }
     }
 }

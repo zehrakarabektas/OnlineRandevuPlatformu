@@ -1,10 +1,14 @@
 using System.Globalization;
+using System.Security.Claims;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RandevuPlatformuAPI.Dto;
 using RandevuPlatformuAPI.Dto.BusinessDto;
 using RandevuPlatformuAPI.Dto.HomeDto;
 using RandevuPlatformuAPI.Dto.Login;
 using RandevuPlatformuAPI.Services.Interfaces;
+using RandevuPlatformuAPI.Templates;
 
 namespace RandevuPlatformuAPI.Controllers.Home
 {
@@ -15,18 +19,31 @@ namespace RandevuPlatformuAPI.Controllers.Home
         private readonly IAuthService _authService;
         private readonly IBusinessService _businessService;
         private readonly IUserService _userService;
-
-        public AuthController(IAuthService authService,IBusinessService businesService,IUserService userService)
+        public AuthController(IAuthService authService, IBusinessService businessService, IUserService userService)
         {
             _authService = authService;
-            _businessService=businesService;
-            _userService=userService;
+            _businessService = businessService;
+            _userService = userService;
         }
+
         [HttpPost("/giris")]
         public async Task<ActionResult<LoginResponseDto>> Login(LoginRequestDto logindto)
         {
-            var result =await _authService.Login(logindto);
-            return Ok(result);
+            try
+            {
+                var result =await _authService.Login(logindto);
+                return Ok(result);
+            }
+            catch (UnauthorizedAccessException ex)      
+            {
+                return Unauthorized(new { message = ex.Message });          
+            }
+            catch (InvalidOperationException ex)     
+            {
+                return StatusCode(429, new { message = ex.Message });       
+            }
+            
+            
 
         }
         [HttpPost("/kayit")]
@@ -51,13 +68,37 @@ namespace RandevuPlatformuAPI.Controllers.Home
             return Ok(new{result, message= !result? "Bu eposta kullanılabilir" : "Bu eposta zaten kullanılmakta"});
         }
         [HttpGet("/slug")]
-        public static string SuggestionToSlug(string text)
+        public async Task<IActionResult> UrlSuggest(string businessName)
         {
-            var slug=text.ToLower(new CultureInfo("tr"))
-                .Replace("ı","i").Replace("ü","u").Replace("ö","o")
-                .Replace("ş","s").Replace("ğ","g").Replace("ç","c");
-            slug=Regex.Replace(slug, "[^a-zA-Z0-9_.]+","");
-            return slug.Trim('-');
+            var slugs=SuggestionToSlug.SuggestionListSlug(businessName);
+            var suggestSlugs=new List<string>();
+            foreach(var s in slugs)
+            {
+                var result=await _businessService.IsBusinessAsync(s);
+                if (result == false)
+                {
+                    suggestSlugs.Add(s);
+                }
+            }
+            return Ok(suggestSlugs);
+        }
+        [HttpPost("/refresh")]
+        public async Task<IActionResult> RefreshAuth(RefreshTokenDto refreshToken)
+        {
+            try
+            {
+                var result=await _authService.RefreshAuth(refreshToken);
+                return Ok(result);
+            }catch(UnauthorizedAccessException e)
+            {
+                return Unauthorized(new {message= e.Message});
+            }
+        }
+        [HttpPost("/logout")]
+        public async Task<IActionResult> Logout(RefreshTokenDto refreshToken)
+        {
+            await _authService.LogOut(refreshToken);
+            return Ok("Çıkış başarılı şekilde gerçekleştirildi.");
         }
         
     }

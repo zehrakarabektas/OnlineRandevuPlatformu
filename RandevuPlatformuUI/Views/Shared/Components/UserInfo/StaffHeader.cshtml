@@ -1,0 +1,18 @@
+@using System.Globalization
+@model RandevuPlatformuUI.Dto.User.GetUserDto
+@{
+    var tr = new CultureInfo("tr-TR");
+    var initials = string.Concat((Model.UserName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                                 .Take(2).Select(p => char.ToUpper(p[0], tr)));
+    
+}
+<a href="/takvimim" class="inline-flex min-w-0 items-center gap-2.5">
+    <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-accent font-bold text-ink">R</span>
+    <span class="clamp-2 text-[15px] font-bold lg:text-[17px]">@(Model.BusinessName ?? "Takvimim")</span>
+    
+</a>
+
+<div class="flex shrink-0 items-center gap-3">
+    <button type="button" class="grid size-9 cursor-pointer place-items-center rounded-full bg-white/10 text-sm font-semibold text-white hover:bg-white/15" data-open="staffMenu" aria-label="Hesabım">@(string.IsNullOrEmpty(initials) ? "?" : initials)</button>
+    <span class="hidden max-w-48 truncate text-sm text-white/60 sm:inline">@Model.UserName</span>
+</div>

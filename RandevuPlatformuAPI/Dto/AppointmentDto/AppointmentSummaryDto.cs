@@ -7,6 +7,7 @@ namespace RandevuPlatformuAPI.Dto.AppointmentDto
 {
     public class AppointmentSummaryDto
     {
+        public string? TimeZoneInfo{get;set;}
         public int TodayAppointmentTotal{get;set;}
         public int WeekAppointmentTotal{get;set;}
         public int WeekCanceledAppointmentTotal{get;set;}

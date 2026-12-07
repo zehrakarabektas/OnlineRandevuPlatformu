@@ -18,5 +18,6 @@ namespace RandevuPlatformuAPI.Entities
         [MaxLength(200)]
         public string? Reason { get; set; }
         public DateTime CreatedAt { get; set; }=DateTime.UtcNow;
+        public TimeOffStatus Status{get;set;}
     }
 }

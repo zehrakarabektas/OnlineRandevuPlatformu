@@ -1,0 +1,19 @@
+@model RandevuPlatformuUI.Dto.User.GetUserDto
+<div class="mb-9 px-3">
+    <a href="/panel" class="flex items-start gap-3">
+        <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-accent font-bold text-ink">R</span>
+        <span class="clamp-2 min-w-0 font-bold">@(Model.BusinessName ?? "Panel")</span>
+    </a>
+
+    @if (!string.IsNullOrEmpty(Model.Slug))
+    {
+        <a href="/@Model.Slug" target="_blank" rel="noopener" title="Müşteri sayfanı yeni sekmede aç"
+           class="mt-4 flex items-center gap-2.5 rounded-xl bg-white/[0.06] px-3 py-2.5 hover:bg-white/10">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span class="min-w-0 flex-1">
+                <span class="block truncate text-[13px] text-white/45">/@Model.Slug</span>
+            </span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0 text-white/45"><path d="M7 17 17 7M8 7h9v9" /></svg>
+        </a>
+    }
+</div>

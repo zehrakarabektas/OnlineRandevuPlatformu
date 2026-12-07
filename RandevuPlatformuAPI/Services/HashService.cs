@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
 using RandevuPlatformuAPI.Entities;
@@ -30,6 +32,10 @@ namespace RandevuPlatformuAPI.Services
                 return false;
             }
             return true;
+        }
+        public string TokenHasher(string token)
+        {
+            return Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
         }
     }
 }

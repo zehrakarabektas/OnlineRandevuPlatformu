@@ -11,12 +11,14 @@ namespace RandevuPlatformuAPI.Services.Interfaces
     public interface IStaffServices
     {
         Task<List<ListStaffDto>> GetAllStaffAsync(int businessId);
-        Task<GetStaffDto> GetStaffById(int id);
-        Task<StaffDetailDto> GetStaffDetail(int id);
-        Task CreateStaffAsync(CreateStaffDto createStaff);
-        Task UpdateStaffAsync(UpdateStaffDto updateStaff);
-        Task DeleteStaffAsync(int staffId);
+        Task<GetStaffByIdDto> GetStaffById(int businessId,int staffId);
+        Task<GetStaffCalendarDto> GetStaffDetail(int businessId,int userId);
+        Task CreateStaffAsync(int businessId,CreateStaffDto createStaff);
+        Task UpdateStaffAsync(int businessId,UpdateStaffDto updateStaff);
+        Task DeleteStaffAsync(int businessId,int staffId);
         Task<List<ListServiceStaffDto>> GetServiceStaffAsync(string url_adi,int serviceId);
+        Task IsActiveStaffAsync(int id);
+        Task<List<GetStaffCalendarDto>> GetListStaffCalendarAsync(int businessId);
        
 
 

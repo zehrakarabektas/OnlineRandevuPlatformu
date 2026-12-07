@@ -12,7 +12,7 @@ namespace RandevuPlatformuAPI.Data
     public class SeedData
     {
 
-        public static async Task DatabaseAddSeed(ApiContext context,IHashService hashService)
+        public static async Task DatabaseAddSeed(ApiContext context, IHashService hashService)
         {
             if (await context.Businesses.AnyAsync()) // diğer kontrolleri eklemem lazım
             {
@@ -20,15 +20,17 @@ namespace RandevuPlatformuAPI.Data
                 return;
             }
 
+            // ---------------- İŞLETMELER ----------------
             var business = new List<Business>(){
                 new Business{Name="Elite Güzellik Salonu",Slug="elite-kuafor",Phone="05327882877",Email="elitekuafor@gmail.com",Address="İstanbul/Etiler",TimeZone="Europe/Istanbul",SlotMinutes=30},
 
-                new Business{Name="Maya Clinic",Slug="clinic-maya",Phone="532782977",Email="mayaclinic@gmail.com",Address="London",TimeZone="Europe/London",SlotMinutes=30},
+                new Business{Name="Maya Clinic",Slug="clinic-maya",Phone="532782977",Email="mayaclinic@gmail.com",Address="London",TimeZone="Europe/London",SlotMinutes=15},
             };
             await context.AddRangeAsync(business);
             Console.WriteLine("business kaydediliyor mu?");
             await context.SaveChangesAsync();
 
+            // ---------------- KULLANICILAR (şifre hepsinde: test.123) ----------------
             var users = new List<User>()
             {
                 new User{BusinessId=business[0].Id,FullName="Elit Kayalar",Email="elitkayalar@gmail.com",PasswordHash="",Role=UserRole.manager},
@@ -37,13 +39,14 @@ namespace RandevuPlatformuAPI.Data
                 new User{BusinessId=business[1].Id,FullName="Fırat Bayrak",Email="bayrakfirat12@gmail.com",PasswordHash="",Role=UserRole.staff},
             };
 
-            foreach(var user in users)
+            foreach (var user in users)
             {
-                user.PasswordHash=hashService.PasswordHasher(user,"test.123");
+                user.PasswordHash = hashService.PasswordHasher(user, "test.123");
             }
             await context.AddRangeAsync(users);
             await context.SaveChangesAsync();
 
+            // ---------------- ÇALIŞANLAR ----------------
             var staff = new List<Staff>()
             {
                 new Staff{BusinessId=business[0].Id,UserId=users[0].Id,FullName="Elit Kayalar",Title="Uzman Kuaför",Color="#50b8de"},
@@ -57,6 +60,7 @@ namespace RandevuPlatformuAPI.Data
             await context.AddRangeAsync(staff);
             await context.SaveChangesAsync();
 
+            // ---------------- HİZMETLER ----------------
             var service = new List<Service>()
             {
                 new Service{BusinessId=business[0].Id,Name="Saç Boyama",DurationMinutes=160,Price=3050},
@@ -75,43 +79,117 @@ namespace RandevuPlatformuAPI.Data
             Console.WriteLine("service kaydediliyor mu?");
             await context.SaveChangesAsync();
 
+            // ---------------- MÜŞTERİLER ----------------
             var customer = new List<Customer>()
             {
-                new Customer{BusinessId=business[1].Id,FullName="Ali Veli",Phone="02625739221"},
+                // Elite Güzellik müşterileri
                 new Customer{BusinessId=business[0].Id,FullName="Zeynep Yalçın",Phone="02625233421"},
                 new Customer{BusinessId=business[0].Id,FullName="Nil Eva",Phone="02625731121"},
+                new Customer{BusinessId=business[0].Id,FullName="Selin Yıldız",Phone="05321112233"},
+                new Customer{BusinessId=business[0].Id,FullName="Deniz Aydın",Phone="05324445566"},
+                new Customer{BusinessId=business[0].Id,FullName="Ece Çelik",Phone="05327778899"},
+                new Customer{BusinessId=business[0].Id,FullName="Buse Er",Phone="05331234567"},
+                new Customer{BusinessId=business[0].Id,FullName="Pınar Ay",Phone="05332345678"},
+                new Customer{BusinessId=business[0].Id,FullName="Melis Can",Phone="05333456789"},
+                new Customer{BusinessId=business[0].Id,FullName="İrem Tan",Phone="05334567890"},
+                new Customer{BusinessId=business[0].Id,FullName="Ceren Su",Phone="05335678901"},
+                new Customer{BusinessId=business[0].Id,FullName="Gül Er",Phone="05336789012"},
+                new Customer{BusinessId=business[0].Id,FullName="Sena Uçar",Phone="05337890123"},
+
+                // Maya Clinic müşterileri
+                new Customer{BusinessId=business[1].Id,FullName="Ali Veli",Phone="02625739221"},
                 new Customer{BusinessId=business[1].Id,FullName="Ali Arslan",Phone="02625739220"},
-                new Customer{BusinessId=business[1].Id,FullName="Tuana Arslan",Phone="02625277276"}
+                new Customer{BusinessId=business[1].Id,FullName="Tuana Arslan",Phone="02625277276"},
+                new Customer{BusinessId=business[1].Id,FullName="Kaan Polat",Phone="05329990011"},
+                new Customer{BusinessId=business[1].Id,FullName="Onur Ak",Phone="05341112233"},
+                new Customer{BusinessId=business[1].Id,FullName="Emre Işık",Phone="05342223344"},
+                new Customer{BusinessId=business[1].Id,FullName="Nil Ateş",Phone="05343334455"},
+                new Customer{BusinessId=business[1].Id,FullName="Burak Demir",Phone="05344445566"},
             };
             await context.AddRangeAsync(customer);
-            Console.WriteLine("service kaydediliyor mu?");
+            Console.WriteLine("customer kaydediliyor mu?");
             await context.SaveChangesAsync();
 
-            var appointment = new List<Appointment>()               //CUSTOMER ID EKLENMEK ZORUNDAYIM
-            {
-                new Appointment { BusinessId=business[0].Id, StaffId=staff[0].Id, ServiceId=service[0].Id,CustomerId = customer[1].Id,StartAt = new DateTime(2026, 12, 1, 10, 0, 0), EndAt = new DateTime(2026, 12, 1, 12, 40, 0), Status = appointmentStatus.approved, Price = 3050,CancelToken = Guid.NewGuid() },
-                new Appointment { BusinessId=business[0].Id, StaffId=staff[2].Id, ServiceId=service[3].Id,CustomerId = customer[2].Id,StartAt = new DateTime(2026, 12, 1, 13, 0, 0), EndAt = new DateTime(2026, 12, 1, 13, 30, 0), Status = appointmentStatus.completed, Price = 2000,CancelToken = Guid.NewGuid() },
-                new Appointment { BusinessId=business[0].Id, StaffId=staff[5].Id, ServiceId=service[3].Id,CustomerId = customer[1].Id,StartAt = new DateTime(2026, 11, 1, 14, 0, 0), EndAt = new DateTime(2026, 11, 1, 14, 30, 0), Status = appointmentStatus.notComing, Price = 2000,CancelToken = Guid.NewGuid()},
-                new Appointment { BusinessId=business[0].Id, StaffId=staff[0].Id, ServiceId=service[1].Id, CustomerId = customer[2].Id,StartAt = new DateTime(2026, 12, 2, 9, 30, 0), EndAt = new DateTime(2026, 12, 2, 9, 50, 0), Status = appointmentStatus.cancelled, Price = 1000,CancelToken = Guid.NewGuid()},
-                new Appointment { BusinessId=business[0].Id, StaffId=staff[2].Id, ServiceId=service[4].Id, CustomerId = customer[1].Id,StartAt = new DateTime(2026, 12, 2, 11, 0, 0), EndAt = new DateTime(2026, 12, 2, 11, 45, 0), Status = appointmentStatus.completed, Price = 2500 ,CancelToken = Guid.NewGuid()},
-                new Appointment { BusinessId=business[0].Id, StaffId=staff[5].Id, ServiceId=service[3].Id, CustomerId = customer[2].Id,StartAt = new DateTime(2026, 12, 2, 15, 0, 0), EndAt = new DateTime(2026, 12, 2, 15, 30, 0), Status = appointmentStatus.approved, Price = 2000 ,CancelToken = Guid.NewGuid()},
-                new Appointment { BusinessId=business[0].Id, StaffId=staff[0].Id, ServiceId=service[2].Id, CustomerId = customer[1].Id,StartAt = new DateTime(2026, 11, 3, 10, 0, 0), EndAt = new DateTime(2026, 11, 3, 11, 0, 0), Status = appointmentStatus.approved, Price = 800 ,CancelToken = Guid.NewGuid()},                    
-                new Appointment { BusinessId=business[0].Id, StaffId=staff[2].Id, ServiceId=service[4].Id, CustomerId = customer[2].Id, StartAt = new DateTime(2026, 12, 3, 12, 0, 0), EndAt = new DateTime(2026, 12, 3, 12, 45, 0), Status = appointmentStatus.notComing, Price = 2500 ,CancelToken = Guid.NewGuid()},
-                new Appointment { BusinessId=business[0].Id, StaffId=staff[5].Id, ServiceId=service[3].Id, CustomerId = customer[2].Id,StartAt = new DateTime(2026, 12, 3, 14, 0, 0), EndAt = new DateTime(2026, 12, 3, 14, 30, 0), Status = appointmentStatus.completed, Price = 2000 ,CancelToken = Guid.NewGuid()},
-                new Appointment { BusinessId=business[0].Id, StaffId=staff[0].Id, ServiceId=service[1].Id, CustomerId = customer[1].Id,StartAt = new DateTime(2026, 12, 4, 16, 0, 0), EndAt = new DateTime(2026, 12, 4, 16, 20, 0), Status = appointmentStatus.completed, Price = 1000 ,CancelToken = Guid.NewGuid()},
+            // ---------------- RANDEVULAR ----------------
+            // Tarihler seed'in çalıştığı güne göre üretilir:
+            // bugünden 7 gün öncesinden 7 gün sonrasına kadar.
+            // Bugün: her çalışana 2-3 randevu. Diğer günler: her çalışana 0-1 randevu.
+            // Saatler 09:00-19:00 arası, aynı çalışanın randevuları çakışmaz.
+            // Random sabit tohumla (42) çalışır: her seed'de aynı düzen oluşur.
+            var rnd = new Random(42);
+            var today = DateTime.Today;
+            var now = DateTime.Now;
+            var appointment = new List<Appointment>();
 
-                new Appointment { BusinessId=business[1].Id, StaffId=staff[1].Id, ServiceId=service[5].Id,CustomerId = customer[0].Id, StartAt = new DateTime(2026, 12, 1, 10, 0, 0), EndAt = new DateTime(2026, 12, 1, 10, 35, 0), Status = appointmentStatus.approved, Price = 4000 ,CancelToken = Guid.NewGuid()},
-                new Appointment { BusinessId=business[1].Id, StaffId=staff[3].Id, ServiceId=service[7].Id, CustomerId = customer[3].Id,StartAt = new DateTime(2026, 12, 1, 11, 0, 0), EndAt = new DateTime(2026, 12, 1, 11, 30, 0), Status = appointmentStatus.approved, Price = 3000 ,CancelToken = Guid.NewGuid()},                    
-                new Appointment { BusinessId=business[1].Id, StaffId=staff[4].Id, ServiceId=service[9].Id, CustomerId = customer[4].Id, StartAt = new DateTime(2026, 12, 1, 14, 0, 0), EndAt = new DateTime(2026, 12, 1, 14, 50, 0), Status = appointmentStatus.approved, Price = 1000 ,CancelToken = Guid.NewGuid()},
-                new Appointment { BusinessId=business[1].Id, StaffId=staff[1].Id, ServiceId=service[6].Id, CustomerId = customer[0].Id,StartAt = new DateTime(2026, 12, 2, 10, 0, 0), EndAt = new DateTime(2026, 12, 2, 11, 40, 0), Status = appointmentStatus.approved, Price = 5000 ,CancelToken = Guid.NewGuid()},
-                new Appointment { BusinessId=business[1].Id, StaffId=staff[3].Id, ServiceId=service[8].Id, CustomerId = customer[3].Id,StartAt = new DateTime(2026, 12, 2, 13, 0, 0), EndAt = new DateTime(2026, 12, 2, 13, 40, 0), Status = appointmentStatus.cancelled, Price = 2300 ,CancelToken = Guid.NewGuid()},
-                new Appointment { BusinessId=business[1].Id, StaffId=staff[4].Id, ServiceId=service[9].Id, CustomerId = customer[4].Id,StartAt = new DateTime(2026, 12, 2, 15, 0, 0), EndAt = new DateTime(2026, 12, 2, 15, 50, 0), Status = appointmentStatus.completed, Price = 1000 ,CancelToken = Guid.NewGuid()},
-                new Appointment { BusinessId=business[1].Id, StaffId=staff[1].Id, ServiceId=service[5].Id, CustomerId = customer[0].Id,StartAt = new DateTime(2026, 12, 3, 9, 30, 0), EndAt = new DateTime(2026, 12, 3, 10, 5, 0), Status = appointmentStatus.notComing, Price = 4000 ,CancelToken = Guid.NewGuid()},
-                new Appointment { BusinessId=business[1].Id, StaffId=staff[3].Id, ServiceId=service[7].Id, CustomerId = customer[3].Id,StartAt = new DateTime(2026, 12, 3, 11, 0, 0), EndAt = new DateTime(2026, 12, 3, 11, 30, 0), Status = appointmentStatus.completed, Price = 3000 ,CancelToken = Guid.NewGuid()},
-                new Appointment { BusinessId=business[1].Id, StaffId=staff[4].Id, ServiceId=service[9].Id, CustomerId = customer[4].Id,StartAt = new DateTime(2026, 12, 4, 10, 0, 0), EndAt = new DateTime(2026, 12, 4, 10, 50, 0), Status = appointmentStatus.cancelled, Price = 1000 ,CancelToken = Guid.NewGuid()},
-                new Appointment { BusinessId=business[1].Id, StaffId=staff[1].Id, ServiceId=service[6].Id, CustomerId = customer[0].Id,StartAt = new DateTime(2026, 12, 4, 14, 0, 0), EndAt = new DateTime(2026, 12, 4, 15, 40, 0), Status = appointmentStatus.approved, Price = 5000 ,CancelToken = Guid.NewGuid()}
-            };
-            Console.WriteLine("Seed içinde");
+            // Saati bir sonraki yarım saate yuvarlar (09:20 -> 09:30)
+            DateTime YarimSaateYuvarla(DateTime t)
+            {
+                var kalan = t.Minute % 30;
+                var temiz = new DateTime(t.Year, t.Month, t.Day, t.Hour, t.Minute, 0);
+                return kalan == 0 ? temiz : temiz.AddMinutes(30 - kalan);
+            }
+
+            // Bitişi geçmişte kalanlar: çoğu tamamlandı, bazıları gelmedi / iptal
+            // Gelecektekiler: çoğu onaylandı, bazıları iptal
+            appointmentStatus DurumSec(DateTime bitis)
+            {
+                var r = rnd.Next(100);
+                if (bitis <= now)
+                    return r < 75 ? appointmentStatus.completed
+                         : r < 88 ? appointmentStatus.notComing
+                         : appointmentStatus.cancelled;
+                return r < 85 ? appointmentStatus.approved : appointmentStatus.cancelled;
+            }
+
+            foreach (var isletme in business)
+            {
+                var bStaff = staff.Where(x => x.BusinessId == isletme.Id).ToList();
+                var bServices = service.Where(x => x.BusinessId == isletme.Id).ToList();
+                var bCustomers = customer.Where(x => x.BusinessId == isletme.Id).ToList();
+
+                for (int gun = -7; gun <= 7; gun++)
+                {
+                    var day = today.AddDays(gun);
+
+                    // Pazar kapalı; ama bugün Pazar ise test edebilmek için bugünü atlama
+                    if (day.DayOfWeek == System.DayOfWeek.Sunday && gun != 0) continue;
+
+                    var gunSonu = day.AddHours(19);
+
+                    foreach (var st in bStaff)
+                    {
+                        var current = day.AddHours(9).AddMinutes(30 * rnd.Next(0, 4)); // 09:00 - 10:30 arası başlar
+                        var adet = gun == 0 ? rnd.Next(2, 4) : rnd.Next(0, 2); // bugün 2-3, diğer günler 0-1
+
+                        for (int i = 0; i < adet; i++)
+                        {
+                            var s = bServices[rnd.Next(bServices.Count)];
+                            var start = current;
+                            var end = start.AddMinutes(s.DurationMinutes);
+                            if (end > gunSonu) break;
+
+                            appointment.Add(new Appointment
+                            {
+                                BusinessId = isletme.Id,
+                                StaffId = st.Id,
+                                ServiceId = s.Id,
+                                CustomerId = bCustomers[rnd.Next(bCustomers.Count)].Id,
+                                StartAt = start,
+                                Source= (SourceType)rnd.Next(1, 3),
+                                EndAt = end,
+                                Status = DurumSec(end),
+                                Price = s.Price,
+                                CancelToken = Guid.NewGuid()
+                            });
+
+                            // Sonraki randevu: 0-90 dk boşluk, yarım saate yuvarlanmış
+                            current = YarimSaateYuvarla(end.AddMinutes(30 * rnd.Next(0, 4)));
+                        }
+                    }
+                }
+            }
+
+            Console.WriteLine($"Seed içinde: {appointment.Count} randevu ekleniyor");
             await context.AddRangeAsync(appointment);
             await context.SaveChangesAsync();
         }

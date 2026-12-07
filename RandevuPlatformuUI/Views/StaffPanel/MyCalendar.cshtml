@@ -1,0 +1,411 @@
+@using System.Globalization
+@using System.Text.Json
+@using RandevuPlatformuUI.Dto.TimeOffs
+@using RandevuPlatformuUI.Dto.WorkingHoursDto
+@using RandevuPlatformuUI.Models.StaffPanel
+@using static RandevuPlatformuUI.Dto.Appointment.AppointmentBaseDto
+@model MyCalendarViewModel
+@{
+    Layout = "_StaffLayout";
+    ViewData["Title"] = "Takvimim";
+
+    var tr = new CultureInfo("tr-TR");
+    var timeZone = Model.Staff?.TimeZone;   // modelde nerede tutuyorsan
+    if (string.IsNullOrWhiteSpace(timeZone)) timeZone = "Europe/Istanbul";
+    var tz = TimeZoneInfo.FindSystemTimeZoneById(timeZone);
+    var now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz);                   // Yayında sunucu UTC olabilir; o zaman işletme saat dilimine çevrilmeli
+    var today = now.Date;
+    var weekStart = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));     // bu haftanın Pazartesi'si
+    var startView = Context.Request.Query["gorunum"].ToString() == "hafta" ? "week" : "day";
+
+    var color = string.IsNullOrWhiteSpace(Model.Staff?.Color) ? "#4a90d9" : Model.Staff.Color;
+    var workingHours = Model.Staff?.WorkingHours ?? new List<GetStaffWorkingHoursDto>();
+    var timeOffs = Model.Staff?.TimeOffs ?? new List<GetTimeOffsDto>();
+    var h = Model.Staff?.UsedTimeOffsInYear ?? 0; 
+    const string Iso = "yyyy-MM-dd'T'HH:mm:ss";
+
+    // Takvimi calendar sayfasındaki JS çizer. Model'den gelenler:
+    //   open  : haftanın gününe göre mesai aralıkları (0 = Pazar … 6 = Cumartesi), ondalık saat (13.5 = 13:30)
+    //   offs  : izinler [başlangıç, bitiş]
+    //   appts : bugünün randevuları (Model.Appointment). Hafta lazım olunca /takvimim/haftalik?filter=1 ile gelir;
+    //           başka hafta için &tarih=yyyy-MM-dd (o haftanın Pazartesi'si) eklenir.
+    var calJson = JsonSerializer.Serialize(new
+    {
+        today = today.ToString("yyyy-MM-dd"),
+        nowH = (now - today).TotalHours,
+        nowText = now.ToString("HH:mm"),
+        color,
+        monday = weekStart.ToString("yyyy-MM-dd"),
+        usedHours = h,
+        open = Enumerable.Range(0, 7).ToDictionary(
+            i => i.ToString(),
+            i => workingHours
+                .Where(w => (int)w.DayOfWeek == i)
+                .Select(w => new[] { w.StartTime.ToTimeSpan().TotalHours, w.EndTime.ToTimeSpan().TotalHours })
+                .Where(x => x[1] > x[0])
+                .OrderBy(x => x[0])
+                .ToList()),
+        // Takvime sadece onaylı izinler çizilir (TimeOffStatus: 1 Bekliyor, 2 Onaylandı, 3 Reddedildi)
+        offs = timeOffs.Where(t => (int)t.Status == 2).Select(t => new[] { t.StartAt.ToString(Iso), t.EndAt.ToString(Iso) }),
+        // İzinlerim penceresi: bütün talepler
+        leaves = timeOffs.Select(t => new
+        {
+            id = t.Id,
+            startAt = t.StartAt.ToString(Iso),
+            endAt = t.EndAt.ToString(Iso),
+            status = (int)t.Status,
+            reason = t.Reason
+        }),
+        appts = (Model.Appointment ?? new List<StaffAppointmentDto>()).Select(a => new
+        {
+            id = a.Id,
+            startAt = a.StartAt.ToString(Iso),
+            endAt = a.EndAt.ToString(Iso),
+            customer = a.Customer,
+            service = a.Service,
+            status = (int)a.Status
+        })
+    });
+    
+}
+@*
+    Çalışanın kendi takvimi (gün akışı + haftalık ızgara).
+    İlk açılışta bugünün randevuları Model'den gelir. Hafta görünümüne ya da başka bir güne geçilince
+    /takvimim/haftalik?filter=1 bir kere çağrılır. Oklarla başka haftaya geçilince &tarih=yyyy-MM-dd
+    (o haftanın Pazartesi'si) eklenir; her hafta bir kere istenir.
+    Randevuya basınca detay penceresi açılır. "İzin iste" penceresi sadece arayüz.
+*@
+<div class="sc" id="scRoot" data-view="@startView" data-day="@today.ToString("yyyy-MM-dd")">
+
+    <!-- Başlık -->
+    <div class="sc-top">
+        <h1 class="page-title">Takvimim</h1>
+        <div class="seg" role="group" aria-label="Görünüm">
+            <button type="button" data-sc-view="day" aria-pressed="true">Gün</button>
+            <button type="button" data-sc-view="week" aria-pressed="false">Hafta</button>
+        </div>
+    </div>
+
+    <div class="sc-bar">
+        <div class="sc-nav">
+            <button type="button" class="btn btn-light btn-sm btn-icon" data-sc-nav="-1" aria-label="Önceki hafta">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+            </button>
+            <button type="button" class="btn btn-light btn-sm" data-sc-nav="0">Bugün</button>
+            <button type="button" class="btn btn-light btn-sm btn-icon" data-sc-nav="1" aria-label="Sonraki hafta">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+            </button>
+        </div>
+        <p class="num sc-label" id="calLabel">@today.ToString("dddd, d MMMM", tr)</p>
+        <button type="button" class="btn btn-light btn-sm sc-leave-btn" data-open="myLeaves">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h9a2 2 0 0 1 2 2v9m-.18 3.84A2 2 0 0 1 18 21H6a2 2 0 0 1-2-2V7a2 2 0 0 1 1.16-1.82" /><path d="M16 3v4M8 3v1M4 11h7m4 0h5M3 3l18 18" /></svg>
+            İzinlerim
+            <span class="lv-badge" id="lvBadge" hidden></span>
+        </button>
+    </div>
+
+    <!-- ================= GÜN ================= -->
+    <section id="scDayView" class="sc-view">
+        <div class="sc-strip" id="scStrip" role="tablist" aria-label="Haftanın günleri"></div>
+        <div id="scDay"></div>
+    </section>
+
+    <!-- ================= HAFTA ================= -->
+    <section id="scWeekView" class="sc-view" hidden>
+        <div class="sc-week" id="scWeek"></div>
+        <div class="sc-legend">
+            <span><i class="is-appt" style="--c:@color"></i>Randevu</span>
+            <span><i class="is-off"></i>Mesai dışı</span>
+            <span><i class="is-leave"></i>İzinli</span>
+        </div>
+    </section>
+
+    <script type="application/json" id="scData">@Html.Raw(calJson)</script>
+</div>
+
+
+<!-- ================= izinlerim ve izin isteme ================= -->
+<dialog id="myLeaves" class="drawer lv-modal" aria-labelledby="myLeavesTitle">
+
+    <!-- ===== Görünüm 1: izin listesi ===== -->
+    <div class="lv-view" data-lv-view="list">
+        <div class="lv-head">
+            <h2 id="myLeavesTitle" class="lv-h">İzinlerim</h2>
+            <button type="button" class="btn btn-light btn-sm btn-icon" data-close aria-label="Kapat">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+        </div>
+        <div class="seg lv-tabs" role="group" aria-label="İzin durumu">
+            <button type="button" data-lv-tab="pending">Bekleyen <span class="lv-count" data-lv-count></span></button>
+            <button type="button" data-lv-tab="approved">Onaylı <span class="lv-count" data-lv-count></span></button>
+            <button type="button" data-lv-tab="rejected">Red <span class="lv-count" data-lv-count></span></button>
+        </div>
+        <ul class="lv-list" id="lvList"></ul>
+        <p id="lvListError" class="field-error lv-error" role="alert" hidden></p>
+        <p class="lv-used" id="lvUsed">
+            Bu yıl kullanılan: <strong>@((int)(h / 24)) gün@(h % 24 > 0 ? $" {h % 24:0.##} saat" : "")</strong>
+        </p>
+        <button type="button" class="btn btn-light w-full lv-new" data-lv-new>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            Yeni izin iste
+        </button>
+    </div>
+
+    <!-- ===== Görünüm 2: izin iste formu (aynı çekmecede) ===== -->
+    <form id="leaveForm" class="lv-view lv-form" data-lv-view="form" method="post" novalidate action="/panel/calisanlar/calisan/izin" hidden>
+        <div class="lv-head lv-head-form">
+            <div class="min-w-0">
+                <button type="button" class="lv-back" data-lv-back>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
+                    İzinlerim
+                </button>
+                <h2 class="lv-h">İzin iste</h2>
+                <p class="lv-sub">Talebin işletme yöneticisine gider.</p>
+            </div>
+            <button type="button" class="btn btn-light btn-sm btn-icon" data-close aria-label="Kapat">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+        </div>
+
+        <div class="lv-form-body">
+            <div class="sc-two">
+                <div class="field">
+                    <label class="field-label" for="lvStart">Başlangıç</label>
+                    <input id="lvStart" name="StartDate" type="date" class="input" min="@today.ToString("yyyy-MM-dd")" required />
+                </div>
+                <div class="field">
+                    <label class="field-label" for="lvEnd">Bitiş</label>
+                    <input id="lvEnd" name="EndDate" type="date" class="input" min="@today.ToString("yyyy-MM-dd")" required />
+                </div>
+            </div>
+
+            <label class="sc-check">
+                <input type="checkbox" name="FullDay" value="true" id="lvFullDay" checked />
+                <span>Tam gün</span>
+            </label>
+
+            <div class="sc-two" id="lvHours" hidden>
+                <div class="field">
+                    <label class="field-label" for="lvFrom">Saat</label>
+                    <input id="lvFrom" name="StartTime" type="time" step="900" class="input" />
+                </div>
+                <div class="field">
+                    <label class="field-label" for="lvTo">Bitiş saati</label>
+                    <input id="lvTo" name="EndTime" type="time" step="900" class="input" />
+                </div>
+            </div>
+
+            <div class="field">
+                <label class="field-label" for="lvReason">Açıklama <span class="font-normal text-muted">(isteğe bağlı)</span></label>
+                <textarea id="lvReason" name="Reason" class="input" rows="3" placeholder="Doktor randevusu, yıllık izin…"></textarea>
+            </div>
+
+            <p id="lvError" class="field-error" role="alert" hidden></p>
+        </div>
+
+        <div class="lv-form-foot">
+            <button type="button" class="btn btn-light" data-lv-back>Vazgeç</button>
+            <button type="submit" class="btn btn-dark lv-submit" id="lvSubmit">Talep gönder</button>
+        </div>
+    </form>
+</dialog>
+
+
+
+
+<!-- ================= RANDEVU DETAYI (çalışan modu) =================
+     Düğmeler 'appt:mark' yayınlar: e.detail = { id, value: 3 (Tamamlandı) | 4 (Gelmedi) } -->
+<dialog id="apptDetail" class="modal ad-modal" data-mode="staff" aria-labelledby="apptDetailTitle">
+    <input type="hidden" id="adId" name="AppointmentId" />
+
+    <div class="ad-head">
+        <span class="ad-avatar" id="adInitials" aria-hidden="true"></span>
+        <div class="min-w-0 flex-1">
+            <h2 id="apptDetailTitle" class="ad-name">&nbsp;</h2>
+            <p id="adContact" class="ad-contact" hidden></p>
+            <p id="adSub" class="ad-sub" hidden></p>
+        </div>
+        <button type="button" class="btn btn-light btn-sm btn-icon" data-close aria-label="Kapat">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+    </div>
+
+    <div id="adLoading" class="ad-loading" hidden><span class="appt-spinner" aria-hidden="true"></span>Randevu bilgileri yükleniyor…</div>
+    <p id="adError" class="ad-error" role="alert" hidden></p>
+
+    <div id="adContent">
+        <div class="ad-quick">
+            <a id="adCall" class="ad-q">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
+                <span>Ara</span>
+            </a>
+            <a id="adMessage" class="ad-q">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+                <span>Mesaj</span>
+            </a>
+            <a id="adMail" class="ad-q">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-10 6L2 7" /></svg>
+                <span>E-posta</span>
+            </a>
+        </div>
+
+        <div class="ad-card">
+            <div class="ad-card-top">
+                <span id="adStatus" class="appt-status"></span>
+                <span id="adTime" class="ad-time num"></span>
+            </div>
+            <dl class="ad-rows">
+                <dt>Tarih</dt><dd id="adDate"></dd>
+                <dt>Hizmet</dt><dd id="adService"></dd>
+            </dl>
+        </div>
+
+        <div id="adNoteBox" class="ad-note" hidden>
+            <p class="ad-note-title">Müşterinin notu</p>
+            <p id="adNote"></p>
+        </div>
+
+        <p id="adHint" class="ad-hint" hidden>Randevu saati gelince “Tamamlandı” ya da “Gelmedi” olarak işaretleyebilirsin.</p>
+        <p id="adActionError" class="field-error ad-action-error" role="alert" hidden></p>
+    </div>
+
+    <div class="ad-foot" id="adFoot">
+        <button type="button" id="adNoShow" class="btn btn-light btn-sm ml-auto" data-appt-mark="4">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            Gelmedi
+        </button>
+        <button type="button" id="adDone" class="btn btn-dark btn-sm" data-appt-mark="3">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+            Tamamlandı
+        </button>
+    </div>
+</dialog>
+
+@section Scripts {
+    <script src="~/js/calendar.js" asp-append-version="true"></script>
+    <script>
+        // API bağlantıları 
+        async function getWeekAppointments(monday, isThisWeek) {
+            const response = await fetch('/takvimim/haftalik?filter=1' + (isThisWeek ? '' : '&date=' + monday));
+            if (!response.ok) {
+                console.log('Haftalık randevular alınamadı:', response.status);
+                return null;
+            }
+            return (await response.json()) || [];
+        }
+
+        async function getAppointmentDetail(appointmentId){
+            try{
+                const response = await fetch("/takvimim/randevu/detay?appointmentId=" + appointmentId);
+                if(!response.ok){
+                    console.log("Detay alınamadı:", response.status, await response.text());
+                    showAppointmentDetailError();
+                    return;
+                }
+                fillAppointmentDetail(await response.json());
+            }catch (e){
+                console.error(e);
+                showAppointmentDetailError();
+            }
+        }
+        document.addEventListener('click', function (e) {
+            var item = e.target.closest('[data-appt-id]');
+            if (!item) return;
+            getAppointmentDetail(item.dataset.apptId);
+        });
+        document.addEventListener('appt:mark', function (e) {
+            updateAppointment(e.detail.id, e.detail.value);
+        });
+
+        async function updateAppointment(appointmentId, status) {
+            try {
+                const response = await fetch('/takvimim/randevu/guncelle?appointmentId=' + appointmentId + '&status=' + status, {
+                    method: 'PATCH'
+                });
+        
+                if (!response.ok) {
+                    const text = await response.text();
+                    console.log('Güncellenemedi:', response.status, text);
+                    let message = 'Randevu güncellenemedi.';
+                    try { message = JSON.parse(text).message || message; }
+                    catch { if (text && text.length < 200) message = text; }
+                    ApptDetail.showActionError(message);
+                    return;
+                }
+                ApptDetail.setStatus(status);
+                if (window.Takvim) Takvim.setStatus(appointmentId, status);
+            } catch (e) {
+                console.error(e);
+                ApptDetail.showActionError('Sunucuya ulaşılamadı.');
+            }
+        }
+        document.addEventListener('leave:withdraw', function (e) {
+            deleteTimeOffs(e.detail.id);
+        });
+
+        async function deleteTimeOffs(timeOffsId) {
+            try {
+                const response = await fetch('/izin/sil?timeOffsId=' + timeOffsId, {
+                    method: 'DELETE'
+                });
+                if (!response.ok) {
+                    const text = await response.text();
+                    console.log('İzin silinemedi:', response.status, text);
+                    let message = 'İzin silinemedi.';
+                    try { message = JSON.parse(text).message || message; }
+                    catch { if (text && text.length < 200) message = text; }
+                    Takvim.leaveError(timeOffsId, message);
+                    return;
+                }
+                Takvim.removeLeave(timeOffsId);
+            } catch (e) {
+                console.error(e);
+                Takvim.leaveError(timeOffsId, 'Sunucuya ulaşılamadı.');
+            }
+        }
+        (function () {
+            var form = document.getElementById('leaveForm');
+            if (!form) return;
+            var errorBox = document.getElementById('lvError');
+            var submitBtn = form.querySelector('[type=submit]');
+        
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                errorBox.hidden = true;
+        
+                var data = new FormData(form);
+                var full = form.querySelector('#lvFullDay').checked;
+                data.set('StartAt', data.get('StartDate') + 'T' + (full ? '00:00' : data.get('StartTime')));
+                data.set('EndAt', data.get('EndDate') + 'T' + (full ? '23:59' : data.get('EndTime')));
+        
+                submitBtn.disabled = true;
+                try {
+                    const response = await fetch(form.action, { method: 'POST', body: data });
+                    if (response.ok) {
+                        sessionStorage.setItem('lvOpenAfterReload', '1');  
+                        location.reload();
+                        return;
+                    }
+                    const text = await response.text();
+                    let message = 'İzin talebi oluşturulamadı.';
+                    try { message = JSON.parse(text).message || message; }
+                    catch { if (text && text.length < 200) message = text; }
+                    errorBox.textContent = message;
+                    errorBox.hidden = false;
+                } catch {
+                    errorBox.textContent = 'Sunucuya ulaşılamadı.';
+                    errorBox.hidden = false;
+                } finally {
+                    submitBtn.disabled = false;
+                }
+            });
+        })();
+        // İzin talebinden sonra sayfa yenilendiyse İzinlerim çekmecesini tekrar aç
+        (function () {
+            if (sessionStorage.getItem('lvOpenAfterReload') !== '1') return;
+            sessionStorage.removeItem('lvOpenAfterReload');
+            var dlg = document.getElementById('myLeaves');
+            if (dlg && !dlg.open) dlg.showModal();
+        })();
+    </script>
+}

@@ -1,0 +1,13 @@
+@using System.Globalization
+@model RandevuPlatformuUI.Dto.User.GetUserDto
+@{
+    var tr = new CultureInfo("tr-TR");
+    var initials = string.Concat((Model.UserName ?? "")
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2)
+        .Select(p => char.ToUpper(p[0], tr)));
+}
+<button type="button" data-open="accountMenu" class="mt-auto flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-white/55 hover:bg-white/10 hover:text-white">
+    <span class="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-semibold text-white">@(string.IsNullOrEmpty(initials) ? "?" : initials)</span>
+    <span class="truncate">@Model.UserName</span>
+</button>

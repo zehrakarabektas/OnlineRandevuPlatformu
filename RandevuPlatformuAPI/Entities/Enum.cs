@@ -1,15 +1,5 @@
 namespace RandevuPlatformuAPI.Entities
 {
-        public enum DayOfWeek : byte
-        {
-                Sunday = 0,
-                Monday = 1,
-                Tuesday = 2,
-                Wednesday = 3,
-                Thursday = 4,
-                Friday = 5,
-                Saturday = 6
-        };
         public enum appointmentStatus : byte
         {
                 approved = 1,
@@ -39,5 +29,11 @@ namespace RandevuPlatformuAPI.Entities
         {
                 manager = 1,
                 staff = 2
+        };
+        public enum TimeOffStatus : byte
+        {
+                pending = 1,
+                approved = 2,
+                rejected=3
         };
 }

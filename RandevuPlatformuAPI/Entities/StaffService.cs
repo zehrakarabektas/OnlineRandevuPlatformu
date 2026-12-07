@@ -14,5 +14,8 @@ namespace RandevuPlatformuAPI.Entities
 
         public int ServiceId { get; set; }
         public Service Services { get; set; }=null!;
+        
+        [Column(TypeName = "decimal(10, 2)")]
+        public decimal? Price { get; set; }
     }
 }

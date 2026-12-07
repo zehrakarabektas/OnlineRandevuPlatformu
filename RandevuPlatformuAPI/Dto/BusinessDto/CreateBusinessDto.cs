@@ -14,7 +14,7 @@ namespace RandevuPlatformuAPI.Dto.BusinessDto
         public string? ePosta {get; set;}
         public string? Phone {get; set;}
 
-        public CreateUsersDto user{get;set;}
+        public required CreateUsersDto user{get;set;}
 
     }
 }

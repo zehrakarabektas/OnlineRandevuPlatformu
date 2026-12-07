@@ -1,0 +1,23 @@
+@using System.Globalization
+@model RandevuPlatformuUI.Dto.User.GetUserDto
+@{
+    var tr = new CultureInfo("tr-TR");
+    var initials = string.Concat((Model.UserName ?? "")
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2)
+        .Select(p => char.ToUpper(p[0], tr)));
+}
+<div class="flex min-w-0 items-start gap-2.5">
+    <a href="/panel" class="grid size-8 shrink-0 place-items-center rounded-lg bg-accent font-bold text-ink" aria-label="Panel">R</a>
+    <div class="min-w-0">
+        <a href="/panel" class="clamp-2 text-[15px] font-bold">@(Model.BusinessName ?? "Panel")</a>
+        @if (!string.IsNullOrEmpty(Model.Slug))
+        {
+            <a href="/@Model.Slug" target="_blank" rel="noopener" class="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-white/50">
+                <span class="live-dot" aria-hidden="true"></span>
+                <span class="truncate">/@Model.Slug</span>
+            </a>
+        }
+    </div>
+</div>
+<button type="button" data-open="accountMenu" class="ml-3 grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-white/10 text-sm font-semibold hover:bg-white/15" aria-label="Hesabım" title="@Model.UserName">@(string.IsNullOrEmpty(initials) ? "?" : initials)</button>

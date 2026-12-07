@@ -9,7 +9,7 @@ namespace RandevuPlatformuAPI.Entities
     {
         public int Id { get; set; }
 
-        public required string AppointmentId { get; set; }
+        public int AppointmentId { get; set; }
         public Appointment Appointment { get; set; }=null!;
 
         public EmailLogType Type { get; set; }

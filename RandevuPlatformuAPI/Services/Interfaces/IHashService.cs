@@ -6,6 +6,6 @@ namespace RandevuPlatformuAPI.Services.Interfaces
     {
         string PasswordHasher(User user,string password);
         bool PasswordVerify(User user,string password,string passwordhash);
-        
+        string TokenHasher(string token);
     }
 }

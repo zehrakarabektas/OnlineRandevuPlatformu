@@ -23,6 +23,7 @@ namespace RandevuPlatformuAPI.Data
         public DbSet<TimeOff> TimeOffs { get; set; }
         public DbSet<User> Users { get; set; }
         public DbSet<WorkingHour> WorkingHours { get; set; }
+        public DbSet<RefreshToken> RefreshTokens{get;set;}
    
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

@@ -10,7 +10,9 @@ namespace RandevuPlatformuAPI.Dto.AppointmentDto
     public class AppointmentDetailDto
     {
         public int Id{get;set;}
-        public CustomerInfoDto CustomerInfo{get;set;}
+        public required CustomerInfoDto CustomerInfo{get;set;}
+        public string? Staff{get;set;}
+        public string? StaffColor{get;set;}
         public required string ServiceInfo{get;set;}
         public string? CustomerNote{get;set;}
         public appointmentStatus Status{get;set;}

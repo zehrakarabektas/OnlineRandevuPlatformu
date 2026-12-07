@@ -195,11 +195,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("AppointmentId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("AppointmentId1")
+                    b.Property<int>("AppointmentId")
                         .HasColumnType("int");
 
                     b.Property<string>("Error")
@@ -226,7 +222,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AppointmentId1");
+                    b.HasIndex("AppointmentId");
 
                     b.ToTable("EmailLogs");
                 });
@@ -263,7 +259,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshToken");
+                    b.ToTable("RefreshTokens");
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.Service", b =>
@@ -366,6 +362,9 @@ namespace RandevuPlatformuAPI.Migrations
                     b.Property<int>("ServiceId")
                         .HasColumnType("int");
 
+                    b.Property<decimal?>("Price")
+                        .HasColumnType("decimal(10, 2)");
+
                     b.HasKey("StaffId", "ServiceId");
 
                     b.HasIndex("ServiceId");
@@ -397,6 +396,9 @@ namespace RandevuPlatformuAPI.Migrations
                     b.Property<DateTime>("StartAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
                     b.HasKey("Id");
 
                     b.HasIndex("StaffId");
@@ -423,6 +425,9 @@ namespace RandevuPlatformuAPI.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<int>("FailedLoginCount")
+                        .HasColumnType("int");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -432,6 +437,9 @@ namespace RandevuPlatformuAPI.Migrations
                         .HasColumnType("bit");
 
                     b.Property<DateTime?>("LastLogInAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LockoutEnd")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("PasswordHash")
@@ -460,16 +468,16 @@ namespace RandevuPlatformuAPI.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<byte>("DayOfWeek")
-                        .HasColumnType("tinyint");
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("int");
 
-                    b.Property<TimeSpan>("EndTime")
+                    b.Property<TimeOnly>("EndTime")
                         .HasColumnType("time");
 
                     b.Property<int?>("StaffId")
                         .HasColumnType("int");
 
-                    b.Property<TimeSpan>("StartTime")
+                    b.Property<TimeOnly>("StartTime")
                         .HasColumnType("time");
 
                     b.HasKey("Id");
@@ -529,7 +537,7 @@ namespace RandevuPlatformuAPI.Migrations
                 {
                     b.HasOne("RandevuPlatformuAPI.Entities.Appointment", "Appointment")
                         .WithMany("mailLogs")
-                        .HasForeignKey("AppointmentId1")
+                        .HasForeignKey("AppointmentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

@@ -27,6 +27,9 @@ namespace RandevuPlatformuAPI.Entities
         public DateTime? LastLogInAt { get; set; }
         public DateTime CreatedAt { get; set; }=DateTime.UtcNow;
 
+        public DateTime? LockoutEnd{get;set;}
+        public int FailedLoginCount{get;set;}=0;
+
         public IList<RefreshToken> RefreshTokens { get; set; }=new List<RefreshToken>();
         public IList<Staff> Staffs { get; set; }=new List<Staff>();
 
