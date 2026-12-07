@@ -259,7 +259,7 @@ namespace RandevuPlatformuAPI.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshToken");
+                    b.ToTable("RefreshTokens");
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.Service", b =>

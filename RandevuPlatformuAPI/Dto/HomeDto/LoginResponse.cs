@@ -11,5 +11,6 @@ namespace RandevuPlatformuAPI.Dto.Login
         public string? Token{get;set;}
         public string? FullName{get;set;}
         public int TokenTimeMinute{get;set;}
+        public string? RefreshToken{get;set;}
     }
 }

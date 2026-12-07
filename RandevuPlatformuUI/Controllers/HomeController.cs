@@ -66,13 +66,14 @@ public class HomeController : Controller
         var jwt = tokenHandler.ReadJwtToken(json.token);
         var claims = jwt.Claims.ToList();
         claims.Add(new Claim("access_token", json.token));   // token'ın kendisi de içeride
+        claims.Add(new Claim("refresh_token",json.refreshToken));
 
         var identity = new ClaimsIdentity(claims, "cookie", "name", "role");
         await HttpContext.SignInAsync("cookie", new ClaimsPrincipal(identity),
             new AuthenticationProperties
             {
                 IsPersistent = rememberMe,
-                ExpiresUtc = jwt.ValidTo        
+                ExpiresUtc = jwt.ValidTo.AddHours(1)     
             });
 
         var role = jwt.Claims.FirstOrDefault(c => c.Type == "role")?.Value;
@@ -87,9 +88,13 @@ public class HomeController : Controller
     [HttpPost("/cikis")]
     public async Task<IActionResult> Logout()
     {
+        var client = _httpClientFactory.CreateClient("RandevuApiRefresh");
+        var refreshToken= HttpContext.User.FindFirstValue("refresh_token");
+        await client.PostAsJsonAsync("/logout",new{Token=refreshToken});
         await HttpContext.SignOutAsync("cookie");
         return Redirect("/giris");
     }
+    
     
     [HttpGet("/kayit")]
     public IActionResult Register()
@@ -103,7 +108,13 @@ public class HomeController : Controller
         var response = await client.PostAsJsonAsync("/kayit", register);
         if (!response.IsSuccessStatusCode)
         {
-            return StatusCode((int)response.StatusCode);
+            var body = await response.Content.ReadAsStringAsync();
+            return new ContentResult
+            {
+                Content = body,
+                ContentType = "application/json",
+                StatusCode = (int)response.StatusCode
+            };
         }
         var jsonString = await response.Content.ReadAsStringAsync();
         var json = JsonSerializer.Deserialize<LoginResponseDto>(jsonString);
@@ -111,22 +122,24 @@ public class HomeController : Controller
         var jwt = tokenHandler.ReadJwtToken(json.token);
         var claims = jwt.Claims.ToList();
         claims.Add(new Claim("access_token", json.token));   // token'ın kendisi de içeride
+        claims.Add(new Claim("refresh_token",json.refreshToken));
 
         var identity = new ClaimsIdentity(claims, "cookie", "name", "role");
         await HttpContext.SignInAsync("cookie", new ClaimsPrincipal(identity),
             new AuthenticationProperties
             {
                 IsPersistent = false,
-                ExpiresUtc = jwt.ValidTo        
+                ExpiresUtc = jwt.ValidTo.AddHours(1)        
             });
 
         var role = jwt.Claims.FirstOrDefault(c => c.Type == "role")?.Value;
-        return role switch
+        var url = role switch
         {
-            "1" => Redirect("/panel/hizmetler"),
-            "2" => Redirect("/PanelStaff"),
-            _ => Redirect("/")
+            "1" => "/panel/hizmetler",
+            "2" => "/PanelStaff",
+            _ => "/"
         };
+return Json(new { redirect = url });
     }
     [HttpGet("/slug")]
     public async Task<IActionResult> SuggestionSlug(string businessName)
@@ -137,8 +150,8 @@ public class HomeController : Controller
         {
             return StatusCode((int)response.StatusCode);
         }
-        var slug=await response.Content.ReadAsStringAsync();
-        return Json(slug);
+        var slugList = await response.Content.ReadFromJsonAsync<List<string>>() ?? new List<string>();
+        return Json(slugList);
     }
     [HttpGet("/url-check")]
     public async Task<IActionResult> CheckSlug(string slug)
@@ -164,4 +177,11 @@ public class HomeController : Controller
         var result= await response.Content.ReadAsStringAsync();
         return Content(result, "application/json");
     }
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error()
+    {
+        return View("Error");
+    }
+    
+    
 }

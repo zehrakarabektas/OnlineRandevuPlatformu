@@ -1,6 +1,9 @@
 using System.Globalization;
+using System.Security.Claims;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RandevuPlatformuAPI.Dto;
 using RandevuPlatformuAPI.Dto.BusinessDto;
 using RandevuPlatformuAPI.Dto.HomeDto;
 using RandevuPlatformuAPI.Dto.Login;
@@ -68,15 +71,34 @@ namespace RandevuPlatformuAPI.Controllers.Home
         public async Task<IActionResult> UrlSuggest(string businessName)
         {
             var slugs=SuggestionToSlug.SuggestionListSlug(businessName);
+            var suggestSlugs=new List<string>();
             foreach(var s in slugs)
             {
                 var result=await _businessService.IsBusinessAsync(s);
                 if (result == false)
                 {
-                    return Ok(s);
+                    suggestSlugs.Add(s);
                 }
             }
-            return Ok();
+            return Ok(suggestSlugs);
+        }
+        [HttpPost("/refresh")]
+        public async Task<IActionResult> RefreshAuth(RefreshTokenDto refreshToken)
+        {
+            try
+            {
+                var result=await _authService.RefreshAuth(refreshToken);
+                return Ok(result);
+            }catch(UnauthorizedAccessException e)
+            {
+                return Unauthorized(new {message= e.Message});
+            }
+        }
+        [HttpPost("/logout")]
+        public async Task<IActionResult> Logout(RefreshTokenDto refreshToken)
+        {
+            await _authService.LogOut(refreshToken);
+            return Ok("Çıkış başarılı şekilde gerçekleştirildi.");
         }
         
     }

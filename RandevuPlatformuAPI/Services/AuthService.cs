@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.EntityFrameworkCore;
 using RandevuPlatformuAPI.Data;
+using RandevuPlatformuAPI.Dto;
 using RandevuPlatformuAPI.Dto.BusinessDto;
 using RandevuPlatformuAPI.Dto.HomeDto;
 using RandevuPlatformuAPI.Dto.Login;
@@ -48,12 +49,19 @@ namespace RandevuPlatformuAPI.Services
                     user.FailedLoginCount=0;
                     user.LastLogInAt=DateTime.UtcNow;
                     user.LockoutEnd=null;
+                    _context.RefreshTokens.Add(new RefreshToken
+                    {
+                        UserId= user.Id,
+                        TokenHash= _hasher.TokenHasher(accessToken.refreshToken),
+                        ExpiresAt=DateTime.UtcNow.AddHours(2)
+                    });
                     await _context.SaveChangesAsync();
                     return new LoginResponseDto
                     {
                         Token=accessToken.token,
                         FullName=user.FullName,
-                        TokenTimeMinute=accessToken.minute
+                        TokenTimeMinute=accessToken.minute,
+                        RefreshToken=accessToken.refreshToken
                     }; 
                 }
                 else
@@ -96,7 +104,6 @@ namespace RandevuPlatformuAPI.Services
                             PasswordHash="",
                             Role=UserRole.manager,
                             CreatedAt=DateTime.UtcNow,
-                            //RefreshTokens=
                         }
 
                     }
@@ -109,11 +116,19 @@ namespace RandevuPlatformuAPI.Services
                 await _context.SaveChangesAsync();
                 //token doncekki sayfa yonlendirmesi olsun
                 var accessToken=_tokenService.AccessToken(user);
+                _context.RefreshTokens.Add(new RefreshToken
+                {
+                    UserId= user.Id,
+                    TokenHash= _hasher.TokenHasher(accessToken.refreshToken),
+                    ExpiresAt=DateTime.UtcNow.AddHours(2)
+                });
+                await _context.SaveChangesAsync();
                 return new LoginResponseDto
                 {
                     Token=accessToken.token,
                     FullName=user.FullName,
-                    TokenTimeMinute=accessToken.minute
+                    TokenTimeMinute=accessToken.minute,
+                    RefreshToken=accessToken.refreshToken
                 };
 
             }
@@ -121,6 +136,39 @@ namespace RandevuPlatformuAPI.Services
             {
                 throw new Exception("İşletme oluşturulamadı!");
             }
+        }
+
+        public async Task<LoginResponseDto> RefreshAuth(RefreshTokenDto refreshToken)
+        {
+            var hash=_hasher.TokenHasher(refreshToken.Token);
+            var response= await _context.RefreshTokens.Include(x=>x.User).ThenInclude(x=>x.Business).Where(x=> x.TokenHash==hash && x.User.IsActive && x.User.Business.IsActive).FirstOrDefaultAsync();
+
+            if(response==null || response.ExpiresAt< DateTime.UtcNow|| response.RevokedAt!=null)
+            {
+                throw new UnauthorizedAccessException("Oturum kapatıldı.Tekrar giriş yapınız.");
+            }
+
+            var accessToken= _tokenService.AccessToken(response.User);
+            return new LoginResponseDto
+            {
+                Token=accessToken.token,
+                FullName=response.User.FullName,
+                TokenTimeMinute=accessToken.minute,
+                RefreshToken=refreshToken.Token
+            };
+        }
+
+        public async Task LogOut(RefreshTokenDto refreshToken)
+        {
+            var hash=_hasher.TokenHasher(refreshToken.Token);
+            var response= await _context.RefreshTokens.Where(x=> x.TokenHash==hash ).FirstOrDefaultAsync();
+            if(response==null || response.ExpiresAt< DateTime.UtcNow)
+            {
+                return;
+            }
+            response.RevokedAt= DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
         }
     }
 }

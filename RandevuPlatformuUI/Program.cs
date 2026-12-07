@@ -51,6 +51,12 @@ builder.Services.AddHttpClient("RandevuApi", client =>
 {
     client.BaseAddress=new Uri(builder.Configuration.GetConnectionString("ApiUrl")!);
 }).AddHttpMessageHandler<BaererTokenHelpers>();
+
+builder.Services.AddHttpClient("RandevuApiRefresh", client =>
+{
+    client.BaseAddress=new Uri(builder.Configuration.GetConnectionString("ApiUrl")!);
+});
+
 builder.Services.AddAuthentication("cookie")
     .AddCookie("cookie", options =>
     {

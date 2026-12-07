@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
 using RandevuPlatformuAPI.Data;
@@ -10,16 +11,14 @@ namespace RandevuPlatformuAPI.Services
 {
     public class TokenService : ITokenService
     {
-        private readonly ApiContext _context;
         private readonly IConfiguration _configuration;
 
-        public TokenService(ApiContext context,IConfiguration configuration)
+        public TokenService(IConfiguration configuration)
         {
-            _context=context;
             _configuration=configuration;
         }
 
-        public (string token,int minute) AccessToken(User user)
+        public (string token,int minute,string refreshToken) AccessToken(User user)
         {
             var issuer=_configuration["TokenSettings:Issuer"];
             var audience=_configuration["TokenSettings:Audience"];
@@ -38,7 +37,6 @@ namespace RandevuPlatformuAPI.Services
                      new Claim("businessName",user.Business.Name),
                      new Claim("slug",user.Business.Slug)
                 
-
                 }
                 ),
                 Expires=tokenExpireTimeStamp,
@@ -51,17 +49,22 @@ namespace RandevuPlatformuAPI.Services
             var tokenHandler=new JwtSecurityTokenHandler();
             var securityToken=tokenHandler.CreateToken(tokenDescriptor);
             var accessToken=tokenHandler.WriteToken(securityToken);
+            string refreshToken= RefreshToken();
+
             return (
                 token:accessToken,
-                minute:(int)tokenExpireTimeStamp.Subtract(DateTime.UtcNow).TotalMinutes
+                minute:(int)tokenExpireTimeStamp.Subtract(DateTime.UtcNow).TotalMinutes,
+                refreshToken: refreshToken
             );
         }
 
-       
-
-        public string RefresfhToken()
+    
+        public string RefreshToken()
         {
-            throw new NotImplementedException();
+            byte[] number= new byte[32];
+            using RandomNumberGenerator random=RandomNumberGenerator.Create();
+            random.GetBytes(number);
+            return Convert.ToBase64String(number);
         }
     }
 }

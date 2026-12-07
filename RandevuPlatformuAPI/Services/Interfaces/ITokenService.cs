@@ -8,8 +8,8 @@ namespace RandevuPlatformuAPI.Services.Interfaces
 {
     public interface ITokenService
     {
-        (string token,int minute) AccessToken(User user);
-        string RefresfhToken();
+        (string token,int minute,string refreshToken) AccessToken(User user);
+        string RefreshToken();
 
     }
 }
