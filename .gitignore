@@ -11,3 +11,5 @@ RandevuPlatformuUI/wwwroot/css/site[0-9]* *.css
 RandevuPlatformuUI/Views/BusinessPanel/PanelCalendar[0-9]*.cshtml
 RandevuPlatformuUI/Views/Staff/PanelStaffDetail[0-9]*.cshtml
 RandevuPlatformuUI/wwwroot/js/calendar[0-9]*.js
+appsettings.Development.json
+appsettings.Production.json

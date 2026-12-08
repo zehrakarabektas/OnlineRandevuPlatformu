@@ -48,9 +48,14 @@
             @await Component.InvokeAsync("UserInfo", new { part = "StaffMenu" })
 
             <div class="mt-5 overflow-hidden rounded-xl ring-1 ring-line">
-                <a href="#" class="flex items-center gap-3 px-4 py-3 text-[15px] font-semibold hover:bg-field">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-muted" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
-                    Şifremi değiştir
+                <a href="/takvimim" class="flex items-center gap-3 px-4 py-3 text-[15px] font-semibold hover:bg-field">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-muted" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
+                        Takvimim
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ml-auto shrink-0 text-muted" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                </a>
+                <a href="/profilim" class="flex items-center gap-3 border-t border-line px-4 py-3 text-[15px] font-semibold hover:bg-field">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-muted" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" /></svg>
+                        Profilim
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ml-auto shrink-0 text-muted" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
                 </a>
                 <form method="post" action="/cikis" class="border-t border-line">

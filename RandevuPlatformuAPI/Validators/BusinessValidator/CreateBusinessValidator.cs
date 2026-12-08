@@ -33,7 +33,7 @@ namespace RandevuPlatformuAPI.Validators
             
             RuleFor(x => x.user)
                 .NotNull().WithMessage("Yetkili bilgileri zorunlu.")
-                .SetValidator(new UserValidator());
+                .SetValidator(new CreateUserValidator());
 
 
         }

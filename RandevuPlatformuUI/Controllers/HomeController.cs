@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RandevuPlatformuUI.Dto;
+using RandevuPlatformuUI.Dto.User;
 
 
 namespace RandevuPlatformuUI.Controllers;
@@ -190,6 +191,57 @@ public class HomeController : Controller
         }   
         return Content(token);
     }
+    [HttpGet("/profilim")]
+    [Authorize]
+    public async Task<IActionResult> GetMyProfile()
+    {
+        var client=_httpClientFactory.CreateClient("RandevuApi");
+        var response=await client.GetAsync("/profilim");
+        if (!response.IsSuccessStatusCode)
+        {
+            return View("Error");
+        }
+        var profile= await response.Content.ReadFromJsonAsync<GetProfileDto>();
+        return View("MyProfile", profile);
+    }
+    [HttpPost("/profilim/guncelle")]
+    [Authorize]
+    public async Task<IActionResult> UpdateProfile(UpdateProfileDto updateProfileDto)
+    {
+        var client=_httpClientFactory.CreateClient("RandevuApi");
+        var response=await client.PostAsJsonAsync("/profilim/guncelle",updateProfileDto);
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            return new ContentResult
+            {
+                StatusCode = (int)response.StatusCode,
+                Content = string.IsNullOrWhiteSpace(body) ? "İzin silinemedi." : body,
+                ContentType = "text/plain; charset=utf-8"
+            };
+        }
+        return Ok();
+    }
+    [HttpPost("/profilim/sifre/guncelle")]
+    [Authorize]
+    public async Task<IActionResult> UpdatePassword(UpdatePasswordDto updatePasswordDto)
+    {
+        var client = _httpClientFactory.CreateClient("RandevuApi");
+        var response = await client.PatchAsJsonAsync("/profilim/sifre/guncelle", updatePasswordDto);
+         if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            return new ContentResult
+            {
+                StatusCode = (int)response.StatusCode,
+                Content = string.IsNullOrWhiteSpace(body) ? "İzin silinemedi." : body,
+                ContentType = "text/plain; charset=utf-8"
+            };
+        }
+        await HttpContext.SignOutAsync("cookie");
+        return Redirect("/giris");
+    }
+    
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {
