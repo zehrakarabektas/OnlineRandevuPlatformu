@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RandevuPlatformuUI.Dto;
 
@@ -139,7 +140,7 @@ public class HomeController : Controller
             "2" => "/PanelStaff",
             _ => "/"
         };
-return Json(new { redirect = url });
+        return Json(new { redirect = url });
     }
     [HttpGet("/slug")]
     public async Task<IActionResult> SuggestionSlug(string businessName)
@@ -176,6 +177,18 @@ return Json(new { redirect = url });
         }
         var result= await response.Content.ReadAsStringAsync();
         return Content(result, "application/json");
+    }
+
+    [HttpGet("/hub-token")]
+    [Authorize]
+    public IActionResult HubToken()
+    {
+        var token = User.FindFirstValue("access_token");
+        if (string.IsNullOrEmpty(token))
+        {
+            return Unauthorized();
+        }   
+        return Content(token);
     }
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()

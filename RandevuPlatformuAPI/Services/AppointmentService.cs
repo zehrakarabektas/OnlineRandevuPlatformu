@@ -383,6 +383,7 @@ namespace RandevuPlatformuAPI.Services
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
                 await _hub.Clients.Group($"business-{businessId}").SendAsync("SummaryChanged");
+                await _hub.Clients.Group($"staff-{appointment.StaffId}").SendAsync("MyAppointmentsChanged");
                 result.CancelToken=appointment.CancelToken;
                 return result;
             }

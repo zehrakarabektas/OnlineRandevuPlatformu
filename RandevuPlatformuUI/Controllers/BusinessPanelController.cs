@@ -60,18 +60,6 @@ namespace RandevuPlatformuUI.Controllers
 
         }
 
-        [Authorize]
-        [HttpGet("/hub-token")]
-        public IActionResult HubToken()
-        {
-            var token = User.FindFirstValue("access_token");
-            if (string.IsNullOrEmpty(token))
-            {
-                return Unauthorized();
-            }   
-            return Content(token);
-        }
-
         [HttpGet("/panel/takvim")]
         public async Task<IActionResult> PanelCalendar()
         {
