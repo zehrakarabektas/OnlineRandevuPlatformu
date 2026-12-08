@@ -43,7 +43,7 @@
                 <p class="col-span-2 mt-2 truncate pl-[52px] text-sm text-muted md:col-span-1 md:mt-0 md:pl-0 md:text-[15px] @(hizmetler == null ? "" : "md:text-ink")">@(hizmetler ?? "Henüz hizmet atanmadı")</p>
            
                 <!-- Durum anahtarı + düzenle düğmesi -->
-                <div class="keep flex items-center justify-between gap-2">
+                <div class="keep st-actions flex items-center justify-between gap-2">
                     <form method="post" action="/panel/calisanlar/durum" asp-antiforgery="true" class="keep">
                         <input type="hidden" name="staffId" value="@staff.Id" />
                         <label class="switch">
