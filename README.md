@@ -1,50 +1,48 @@
 # Online Randevu Platformu
 
 Kuaför, klinik ve danışmanlık gibi küçük işletmeler için geliştirilmiş, mobil uyumlu bir online randevu platformu.
-Her işletme kendi hesabını açarak hizmetlerini, çalışanlarını ve kampanyalarını tanımlayabilir. 
-Müşteriler işletmeye özel `randevuplanla.com.tr/isletme-adi` bağlantısı üzerinden hizmet, personel ve saat seçerek birkaç adımda randevu alır.
-İşletme sahibi ise takvimini, randevularını ve haftalık cirosunu tek bir panelden takip eder.
- 
 
-🔗 **Canlı demo:** https://randevuplanla.com.tr
+Her işletme kendi hesabını açarak hizmetlerini, çalışanlarını ve kampanyalarını tanımlayabilir. Müşteriler işletmeye özel `randevuplanla.com.tr/isletme-adi` bağlantısı üzerinden hizmet, personel ve saat seçerek birkaç adımda randevu alır. İşletme sahibi ise takvimini, randevularını ve haftalık cirosunu tek bir panelden takip eder.
+
+🔗 **Canlı demo:** [randevuplanla.com.tr](https://randevuplanla.com.tr)
+
+<!-- Ekran görüntüleri buraya -->
 
 ## Özellikler
 
-**İşletme paneli**
+### İşletme paneli
+
 - Özet ekranında günlük randevular ve haftalık ciro takibi
 - Günlük ve haftalık takvim görünümü
 - Hizmet, çalışan, müşteri ve kampanya yönetimi
 - Çalışan izinlerini görüntüleme ve onaylama
-- Randevu kuralları: iptal süresi, slot aralığı (15/30 dk) ve saat dilimi ayarı
+- Randevu kuralları: iptal süresi, slot aralığı (15/30 dk) ve saat dilimi
 - Müsaitlik hesabı ve çakışan randevuların engellenmesi
-- Kampanya tanımlanması
 - SignalR ile yeni randevularda anlık bildirim
 
-**Çalışan paneli**
+### Çalışan paneli
+
 - Kendi randevu takvimini görüntüleme
 - İzin talebi oluşturma ve takip etme
 - Profil yönetimi
 
-**Müşteri**
-- İşletmeye özel randevu sayfası (`/isletme-adi`)
+### Müşteri
+
+- İşletmeye özel randevu sayfası
 - Adım adım randevu alma: hizmet → personel → tarih → saat → bilgiler → onay
 - İndirimli hizmet fiyatlarını görme
 - İşletmenin belirlediği süreye kadar randevu iptali
-- E-posta ile randevu bildirimi(hatırlatma, onay, iptal)
+- E-posta bildirimleri (onay, hatırlatma, iptal)
 
 ## Kullanılan Teknolojiler
-| Alan | Teknoloji |
-|---|---|
-| Backend | ASP.NET Core Web API (.NET 10) |
-| Frontend | ASP.NET Core MVC, Tailwind CSS |
-| Veritabanı | SQL Server, Entity Framework Core |
-| Kimlik doğrulama | JWT (JSON Web Token) |
-| Doğrulama | FluentValidation |
-| Gerçek zamanlı bildirim | SignalR |
-| Arka plan işlemleri | BackgroundService (e-posta gönderimi) |
-| Yayın | Windows Hosting (Plesk, IIS), Let's Encrypt SSL |
+
+- **Backend:** ASP.NET Core Web API (.NET 10), Entity Framework Core, SQL Server
+- **Frontend:** ASP.NET Core MVC, Tailwind CSS
+- **Diğer:** JWT, SignalR, FluentValidation, BackgroundService
+- **Yayın:** Windows Hosting (Plesk, IIS), Let's Encrypt SSL
 
 ## Teknik Detaylar
+
 - **Chain of Responsibility:** Çalışma saati, izin ve çakışma kontrolleri ayrı kural sınıflarında sırayla çalışır.
 - **Eşzamanlılık kontrolü:** Aynı saate gelen randevularda çift kayıt, veritabanı kilidiyle engellenir.
 - **Rate limiting:** Token Bucket ile kısa sürede gelen aşırı istekler sınırlanır.
@@ -60,19 +58,18 @@ Müşteriler işletmeye özel `randevuplanla.com.tr/isletme-adi` bağlantısı �
 ### 1. Projeyi indirin
 
 ```bash
-git clone [https://github.com/zehrakarabektas/repo-adi.git](https://github.com/zehrakarabektas/OnlineRandevuPlatformu)
-cd repo-adi
+git clone https://github.com/zehrakarabektas/OnlineRandevuPlatformu.git
+cd OnlineRandevuPlatformu
 ```
 
-### 2. API ayarlarını yapın
+### 2. Ayarları yapın
 
-Örnek appsettings.json dosyasına göre `RandevuPlatformuAPI/appsettings.Development.json` dosyasını oluşturun veya axpsetting.json dosyasına bilgilerini girin
+Her iki projedeki `appsettings.json` dosyasında aşağıdaki alanları kendi bilgilerinize göre düzenleyin:
 
-### 3. Arayüz ayarlarını yapın
+- **RandevuPlatformuAPI:** `ConnectionStrings:ApiContext` (SQL Server bağlantısı), `TokenSettings:Key`, `UiBaseUrl` ve `EmailSettings`
+- **RandevuPlatformuUI:** `ConnectionStrings:ApiUrl` ve `ConnectionStrings:UiUrl`
 
-Örnek appsettings.json dosyasına göre `RandevuPlatformuUI/appsettings.Development.json` dosyasını oluşturun:
-
-### 4. Projeyi çalıştırın
+### 3. Projeyi çalıştırın
 
 API ve arayüz ayrı uygulamalar olduğu için iki ayrı terminalde çalıştırılmalıdır:
 
@@ -88,21 +85,27 @@ cd RandevuPlatformuUI
 dotnet run
 ```
 
-> Veritabanı ve tablolar API ilk çalıştığında otomatik oluşturulur, örnek veriler de seeddata.cs dosyasından otomatik olarak eklenir.
+> Veritabanı API ilk çalıştığında otomatik oluşturulur ve örnek veriler eklenir.
 
-### 5. Uygulamayı açın
+### 4. Uygulamayı açın
 
-| | Adres |
-|---|---|
-| Arayüz | http://localhost:5232 |
-| API (Swagger) | http://localhost:5234/swagger |
+- **Arayüz:** http://localhost:5232
+- **API (Swagger):** http://localhost:5234/swagger
 
-**Örnek giriş bilgileri:**
+**Örnek giriş bilgileri**
 
 | Rol | E-posta | Şifre |
 |---|---|---|
 | İşletme sahibi | `elitkayalar@gmail.com` | `test.123` |
-| Çalışan | `@gmail.com` | `` |
-| Müşteri | /elite-kuaför |
-  
+| Çalışan | `calisan@gmail.com` | `test.123` |
+| Müşteri | Giriş gerekmez | [Örnek sayfa](https://randevuplanla.com.tr/elite-kuafor) |
 
+## Planlanan Özellikler
+
+- [ ] Müşteri üyeliği ve girişi
+- [ ] Üyelere özel indirimler
+- [ ] Gelişmiş raporlama ekranı
+
+## Geliştirici
+
+**Zehra Karabektaş** · [GitHub](https://github.com/zehrakarabektas)
