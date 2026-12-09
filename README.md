@@ -14,7 +14,9 @@ Her işletme kendi hesabını açarak hizmetlerini, çalışanlarını ve kampan
 
 - Özet ekranında günlük randevular ve haftalık ciro takibi
 - Günlük ve haftalık takvim görünümü
-- Hizmet, çalışan, müşteri ve kampanya yönetimi
+- Hizmet, çalışan ve müşteri yönetimi
+- Genel ve hizmete özel kampanyalar
+- Düzenli müşterilere her N. randevuda otomatik indirim
 - Çalışan izinlerini görüntüleme ve onaylama
 - Randevu kuralları: iptal süresi, slot aralığı (15/30 dk) ve saat dilimi
 - Müsaitlik hesabı ve çakışan randevuların engellenmesi
