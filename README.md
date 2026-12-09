@@ -42,18 +42,22 @@ Müşteriler işletmeye özel `randevuplanla.com.tr/isletme-adi` bağlantısı �
 | Doğrulama | FluentValidation |
 | Gerçek zamanlı bildirim | SignalR |
 | Arka plan işlemleri | BackgroundService (e-posta gönderimi) |
-| API dokümantasyonu | Swagger |
-| Sürüm kontrolü | Git, GitHub |
 | Yayın | Windows Hosting (Plesk, IIS), Let's Encrypt SSL |
+## Kullanılan Teknolojiler
 
+![.NET](https://img.shields.io/badge/.NET_10-512BD4?logo=dotnet&logoColor=white)
+![ASP.NET Core](https://img.shields.io/badge/ASP.NET_Core-512BD4?logo=dotnet&logoColor=white)
+![SQL Server](https://img.shields.io/badge/SQL_Server-CC2927?logo=microsoftsqlserver&logoColor=white)
+![Entity Framework](https://img.shields.io/badge/EF_Core-512BD4?logo=dotnet&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
+![SignalR](https://img.shields.io/badge/SignalR-512BD4?logo=dotnet&logoColor=white)
+![JWT](https://img.shields.io/badge/JWT-000000?logo=jsonwebtokens&logoColor=white)
 
 ## Teknik Detaylar
-- **Katmanlı mimari:** Kod Controller, Service ve Data katmanlarına ayrılmıştır. Bağımlılıklar Dependency Injection ile yönetilir.
-- **Chain of Responsibility:** Randevu alınırken çalışma saati, izin ve çakışma kontrolleri ayrı kural sınıflarında sırayla çalışır. Yeni kural eklemek için mevcut kodu değiştirmek gerekmez.
-- **Eşzamanlılık kontrolü:** Aynı saate aynı anda gelen randevularda çift kayıt oluşmaması için personel kaydı veritabanında kilitlenir (`UPDLOCK, HOLDLOCK`).
-- **Saat dilimi:** Zamanlar veritabanında UTC olarak saklanır, işletmenin saat dilimine göre gösterilir.
-- **Otomatik veritabanı kurulumu:** Uygulama ilk açıldığında EF Core migration'ları çalışır ve örnek veriler eklenir.
-
+- **Chain of Responsibility:** Çalışma saati, izin ve çakışma kontrolleri ayrı kural sınıflarında sırayla çalışır.
+- **Eşzamanlılık kontrolü:** Aynı saate gelen randevularda çift kayıt, veritabanı kilidiyle engellenir.
+- **Rate limiting:** Token Bucket ile kısa sürede gelen aşırı istekler sınırlanır.
+- **Saat dilimi:** Zamanlar UTC olarak saklanır, işletmenin saat dilimine göre gösterilir.
 
   
 
