@@ -74,7 +74,6 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();//kimlik için eklendim entegre etmedin daha
 builder.Services.AddControllers();
-builder.Services.AddControllers();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.Configure<ApiBehaviorOptions>(options =>
@@ -107,6 +106,7 @@ builder.Services.AddScoped<ICustomerService,CustomerService>();
 builder.Services.AddScoped<IWorkingHoursService,WorkingHoursService>();
 builder.Services.AddScoped<ITimeOffsService,TimeOffsService>();
 builder.Services.AddScoped<IEmailLogsService,EmailLogsService>();
+builder.Services.AddScoped<IDiscountService, DiscountService>();
 
 builder.Services.AddScoped<AppointmentRules>();
 builder.Services.AddScoped<TimeOffRules>();

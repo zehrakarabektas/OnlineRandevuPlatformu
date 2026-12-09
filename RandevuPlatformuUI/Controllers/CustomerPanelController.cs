@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
 using RandevuPlatformuUI.Dto.Appointment;
 using RandevuPlatformuUI.Dto.Customer;
+using RandevuPlatformuUI.Dto.DiscountDto;
 using RandevuPlatformuUI.Dto.PaginationDto;
 
 namespace RandevuPlatformuUI.Controllers
@@ -37,8 +38,9 @@ namespace RandevuPlatformuUI.Controllers
             {
                 return View("NotFound");
             }
-
-            var business = await response.Content.ReadFromJsonAsync<AppointmentPageDto>();   
+            var business = await response.Content.ReadFromJsonAsync<AppointmentPageDto>(); 
+            var discountRes = await client.GetAsync($"/isletme/{Uri.EscapeDataString(url_adi)}/indirimler");
+            ViewBag.Discounts = discountRes.IsSuccessStatusCode? await discountRes.Content.ReadFromJsonAsync<List<GetDiscountDto>>() ?? new List<GetDiscountDto>(): new List<GetDiscountDto>();
             return View(business);
         }
         [HttpGet("/{url_adi}/randevusaati")]

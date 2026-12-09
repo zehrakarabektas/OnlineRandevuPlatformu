@@ -2,6 +2,7 @@
 @layer properties;
 @layer theme, base, components, utilities;
 @layer theme {
+  :root { color-scheme: light only; }
   :root, :host {
     --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
@@ -5210,3 +5211,8 @@ dialog.drawer.sv-form { max-width: 32rem; }
 .nm-drawer-in{display:flex;flex-direction:column;gap:24px;height:100%;padding:max(env(safe-area-inset-top),20px) 16px 24px}
 .nm-drawer-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .nm-drawer-in:focus{outline:none}
+/* ===== Kampanyalar ===== */
+.cp-num{-moz-appearance:textfield}
+.cp-num::-webkit-inner-spin-button,.cp-num::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.cp-flash{animation:cp-flash 1.4s ease-out}
+@keyframes cp-flash{0%,40%{box-shadow:0 0 0 3px #0e0e10}100%{box-shadow:0 0 0 3px transparent}}

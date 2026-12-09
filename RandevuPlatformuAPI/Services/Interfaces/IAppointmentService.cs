@@ -18,14 +18,13 @@ namespace RandevuPlatformuAPI.Services.Interfaces
         Task<PageResultDto<BusinessAppointmentDto>> BusinessAppoinment(int businessId,DateTime? datestart,DateTime? dateend,int? staffId,int? serviceId,appointmentStatus? status,int pageNumber);
         Task<CustomerAppointmentResultDto> CustomerAppointmentResult(string slug,Guid cancelToken);
         Task<List<TodayAppointmentDto>> TodayBusinessAppoinment(int businessId);
-
-        Task<AvailabilityResult> CreateAppointment(int businessId,CreateAppointmentDto createAppointmentDto);
+        Task<AvailabilityResult> CreateAppointment(int businessId,CreateAppointmentDto createAppointmentDto); //eskisi
         Task DeleteAppointment(int businessId,int appointmentId);
         Task UpdateStatusAppointment(int businessId,int appointmentId,appointmentStatus appointmentStatus);
         //Task<AvailabilityResult> UpdateApointment(int businessId,UpdateAppointmentDto updateAppointmentDto);
         Task CanceledBusinessAppointment(int businessId, int appointmentId);
         Task CanceledCustomerAppointment(string slug,Guid CancelToken);
-        Task<AvailabilityResult> CreateAppointment2(int businessId, CreateAppointmentDto createAppointmentDto); // silincek
+        Task<AvailabilityResult> CreateAppointment2(int businessId, CreateAppointmentDto createAppointmentDto); // denenen bu 
     
     }
 }

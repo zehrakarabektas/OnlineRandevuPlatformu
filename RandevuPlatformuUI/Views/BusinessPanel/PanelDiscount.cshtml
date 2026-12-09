@@ -1,0 +1,329 @@
+@model BusinessDiscountsViewModel
+@using System.Globalization
+@using RandevuPlatformuUI.Models.BusinessPanel
+@{
+    Layout = "_PanelLayout";
+    ViewData["Nav"] = "kampanya";
+    ViewData["Title"] = "Kampanyalar";
+
+    var tr = new CultureInfo("tr-TR");
+    var services = Model.Services.ToDictionary(s => s.Id);
+    var general = Model.Discounts.FirstOrDefault(x => x.ServiceId == null);
+    var perService = Model.Discounts.Where(x => x.ServiceId != null).ToList();
+}
+
+<div class="mx-auto max-w-[1080px] px-5 pt-6 lg:px-10 lg:pt-10">
+    <h1 class="page-title">Kampanyalar</h1>
+    <p class="mt-2 text-muted">Tüm hizmetlere ya da tek bir hizmete indirim tanımla.</p>
+
+    <!-- Yeni kampanya / düzenleme -->
+    <section class="mt-8 grid gap-6 border-t border-line pt-8 lg:grid-cols-[240px_1fr] lg:gap-8">
+        <div>
+            <h2 id="cpFormTitle" class="text-lg font-semibold">Yeni kampanya</h2>
+            <p class="mt-1 text-sm text-muted">Aynı kapsamda aktif kampanya varsa güncellenir.</p>
+        </div>
+
+        <div id="cpSheet" class="sheet p-5 lg:p-6">
+            <form id="campaignForm" method="post" novalidate>
+                @Html.AntiForgeryToken()
+                <div id="cpEditing" class="mb-4 flex items-center justify-between gap-3 rounded-xl bg-night px-4 py-3 text-sm text-white" hidden>
+                    <span>Düzenleniyor: <b id="cpEditingName" class="text-accent"></b></span>
+                    <button type="button" class="btn btn-light btn-sm" id="cpCancel">Vazgeç</button>
+                </div>
+
+                <div class="form-alert" id="cpError" hidden></div>
+
+                <div class="grid gap-x-4 sm:grid-cols-2">
+                    <div class="field">
+                        <label class="field-label" for="cpService">Kapsam</label>
+                        <select id="cpService" name="ServiceId" class="input">
+                            <option value="">Tüm hizmetler</option>
+                            @foreach (var s in Model.Services)
+                            {
+                                <option value="@s.Id" data-price="@(((decimal)s.Price).ToString(CultureInfo.InvariantCulture))">@s.Name</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label class="field-label" for="cpPercent">İndirim oranı (%)</label>
+                        <input id="cpPercent" name="Percent" type="number" min="1" max="100" class="input cp-num" placeholder="20">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="cpDesc">Açıklama</label>
+                    <input id="cpDesc" name="Description" maxlength="100" class="input" placeholder="Yılbaşı kampanyası">
+                </div>
+
+                <div class="grid gap-x-4 sm:grid-cols-2">
+                    <div class="field">
+                        <label class="field-label" for="cpEnd">Bitiş zamanı</label>
+                        <input id="cpEnd" name="EndAt" type="datetime-local" class="input">
+                        <p class="field-hint">Boş bırakırsan süresiz olur.</p>
+                    </div>
+
+                    <div class="field">
+                        <span class="field-label">Kimler yararlanır</span>
+                        <div class="seg">
+                            <label><input type="radio" name="Type" value="1" checked> Herkes</label>
+                            <label class="opacity-30"><input type="radio" name="Type" value="2" disabled> Üyelere özel <span class="ml-1.5 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-ink">Yakında</span></label>
+                        </div>
+                    </div>
+                </div>
+
+                <p id="cpPreview" class="note-info mb-4" hidden></p>
+
+                <button type="submit" class="btn btn-dark" id="cpSubmit">Kaydet</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="mt-8 grid gap-6 border-t border-line pt-8 pb-10 lg:grid-cols-[240px_1fr] lg:gap-8">
+        <div>
+            <h2 class="text-lg font-semibold">Aktif kampanyalar</h2>
+            <p class="mt-1 text-sm text-muted">Hizmete özel kampanya varsa o hizmette genel kampanyanın yerine geçer.</p>
+        </div>
+
+        <div>
+            @if (general == null && !perService.Any())
+            {
+                <p class="note-info text-muted">Aktif kampanya yok.</p>
+            }
+
+            @if (general != null)
+            {
+                var gEnd = general.EndAt.HasValue ? general.EndAt.Value.ToString("d MMM yyyy HH:mm", tr) + "'e kadar" : "Süresiz";
+                var gEdit = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    name = "Tüm hizmetler",
+                    serviceId = (int?)null,
+                    percent = general.Percent,
+                    description = general.Description,
+                    endAt = general.EndAt?.ToString("yyyy-MM-ddTHH:mm")
+                });
+
+                <div class="flex flex-wrap items-center gap-4 rounded-2xl bg-night p-5 text-white">
+                    <div class="num grid size-14 shrink-0 place-items-center rounded-xl bg-accent text-2xl text-ink">%@general.Percent</div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs font-semibold text-white/50">TÜM HİZMETLER</p>
+                        <p class="mt-0.5 text-lg font-semibold">@(string.IsNullOrWhiteSpace(general.Description) ? "Genel kampanya" : general.Description)</p>
+                        <p class="mt-0.5 text-sm text-white/60">@gEnd</p>
+                    </div>
+                    <div class="ml-auto flex gap-2">
+                        <button type="button" class="btn btn-light btn-sm" data-cp-edit="@gEdit">Düzenle</button>
+                        <button type="button" class="btn btn-danger btn-sm" data-cp-remove="" data-name="Tüm hizmetler" data-percent="@general.Percent">Kaldır</button>
+                    </div>
+                </div>
+            }
+
+            @if (perService.Any())
+            {
+                <div class="sheet @(general != null ? "mt-4" : "") overflow-hidden">
+                    @foreach (var d in perService)
+                    {
+                        var service = services.ContainsKey(d.ServiceId!.Value) ? services[d.ServiceId.Value] : null;
+                        var name = service?.Name ?? "Hizmet";
+                        var end = d.EndAt.HasValue ? d.EndAt.Value.ToString("d MMM yyyy HH:mm", tr) + "'e kadar" : "Süresiz";
+                        var editData = System.Text.Json.JsonSerializer.Serialize(new
+                        {
+                            name = name,
+                            serviceId = d.ServiceId,
+                            percent = d.Percent,
+                            description = d.Description,
+                            endAt = d.EndAt?.ToString("yyyy-MM-ddTHH:mm")
+                        });
+
+                        <div class="flex flex-wrap items-center gap-4 border-b border-line px-5 py-4 last:border-b-0">
+                            <div class="num grid size-12 shrink-0 place-items-center rounded-xl bg-accent text-lg">%@d.Percent</div>
+
+                            <div class="min-w-0 flex-1">
+                                <p class="font-semibold">@name</p>
+                                <p class="mt-0.5 truncate text-sm text-muted">
+                                    @if (!string.IsNullOrWhiteSpace(d.Description))
+                                    {
+                                        @d.Description<text> · </text>
+                                    }
+                                    @end
+                                </p>
+                                @if (service != null)
+                                {
+                                    var oldPrice = (decimal)service.Price;
+                                    var newPrice = Math.Round(oldPrice * (100 - d.Percent) / 100m, 2);
+                                    <p class="mt-0.5 text-sm">
+                                        <span class="text-muted line-through">@oldPrice.ToString("0.##") ₺</span>
+                                        <span class="ml-1.5 font-semibold">@newPrice.ToString("0.##") ₺</span>
+                                    </p>
+                                }
+                            </div>
+
+                            <div class="ml-auto flex gap-2">
+                                <button type="button" class="btn btn-light btn-sm" data-cp-edit="@editData">Düzenle</button>
+                                <button type="button" class="btn btn-danger btn-sm" data-cp-remove="@d.ServiceId" data-name="@name" data-percent="@d.Percent">Kaldır</button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+</div>
+
+<!-- Kaldırma onayı -->
+<dialog id="cpConfirm" class="modal">
+    <div class="modal-body">
+        <h3 class="text-lg font-semibold">Kampanya kaldırılsın mı?</h3>
+        <p id="cpConfirmText" class="mt-1 text-sm text-muted"></p>
+        <div class="form-alert mt-4" id="cpConfirmError" hidden></div>
+        <div class="mt-5 flex gap-2">
+            <button type="button" class="btn btn-light flex-1" data-close>Vazgeç</button>
+            <button type="button" class="btn btn-danger flex-1" id="cpConfirmOk">Kaldır</button>
+        </div>
+    </div>
+</dialog>
+
+<script>
+(function () {
+    var SAVE_URL = '/panel/kampanyalar/kaydet';
+    var REMOVE_URL = '/panel/kampanyalar/pasif';
+
+    var form = document.getElementById('campaignForm');
+    var errBox = document.getElementById('cpError');
+    var submitBtn = document.getElementById('cpSubmit');
+    var token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+
+    // ---------- Canlı önizleme ----------
+    var sel = form.elements['ServiceId'];
+    var pct = form.elements['Percent'];
+    var prev = document.getElementById('cpPreview');
+    var tl = function (n) { return n.toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' ₺'; };
+
+    function updatePreview() {
+        var p = parseInt(pct.value, 10);
+        if (!(p >= 1 && p <= 100)) { prev.hidden = true; return; }
+
+        var opt = sel.options[sel.selectedIndex];
+        if (!opt.value) {
+            prev.innerHTML = 'Tüm hizmetlerde <b>%' + p + '</b> indirim uygulanacak.';
+        } else {
+            var price = parseFloat(opt.dataset.price);
+            var newPrice = Math.round(price * (100 - p)) / 100;
+            prev.innerHTML = opt.text + ': <s class="text-muted">' + tl(price) + '</s> → <b>' + tl(newPrice) + '</b>';
+        }
+        prev.hidden = false;
+    }
+    sel.addEventListener('change', updatePreview);
+    pct.addEventListener('input', updatePreview);
+
+    // ---------- Kaydet / Güncelle ----------
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        clearFieldErrors(form);
+        errBox.hidden = true;
+        submitBtn.classList.add('is-loading');
+        submitBtn.disabled = true;
+
+        var res = await fetch(SAVE_URL, { method: 'POST', body: new FormData(form) });
+        if (res.ok) { location.reload(); return; }
+
+        var data = await res.json().catch(function () { return {}; });
+        var rest = data.errors ? showFieldErrors(form, data.errors) : [data.message || 'Kampanya kaydedilemedi.'];
+        if (rest.length) {
+            errBox.textContent = rest.join(' ');
+            errBox.hidden = false;
+        }
+        submitBtn.classList.remove('is-loading');
+        submitBtn.disabled = false;
+    });
+
+    // ---------- Düzenle: form dolar ve belli olur ----------
+    var sheet = document.getElementById('cpSheet');
+    var title = document.getElementById('cpFormTitle');
+    var editing = document.getElementById('cpEditing');
+    var editingName = document.getElementById('cpEditingName');
+
+    function setEditMode(on, name) {
+        editing.hidden = !on;
+        editingName.textContent = name || '';
+        title.textContent = on ? 'Kampanyayı düzenle' : 'Yeni kampanya';
+        submitBtn.textContent = on ? 'Güncelle' : 'Kaydet';
+    }
+
+    document.querySelectorAll('[data-cp-edit]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var d = JSON.parse(btn.dataset.cpEdit);
+
+            sel.value = d.serviceId ?? '';
+            pct.value = d.percent;
+            form.elements['Description'].value = d.description ?? '';
+            form.elements['EndAt'].value = d.endAt ?? '';
+            clearFieldErrors(form);
+            errBox.hidden = true;
+            updatePreview();
+            setEditMode(true, d.name);
+
+            // Forma kay ve kısa süre parlat
+            sheet.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            sheet.classList.remove('cp-flash');
+            void sheet.offsetWidth;          // animasyonu baştan başlatmak için
+            sheet.classList.add('cp-flash');
+            setTimeout(function () { pct.focus({ preventScroll: true }); }, 400);
+        });
+    });
+
+    // Vazgeç: formu boşalt, yeni kampanya moduna dön
+    document.getElementById('cpCancel').addEventListener('click', function () {
+        form.reset();
+        clearFieldErrors(form);
+        errBox.hidden = true;
+        prev.hidden = true;
+        setEditMode(false);
+    });
+
+    // ---------- Kaldır: onay penceresi ----------
+    var dlg = document.getElementById('cpConfirm');
+    var dlgText = document.getElementById('cpConfirmText');
+    var dlgErr = document.getElementById('cpConfirmError');
+    var okBtn = document.getElementById('cpConfirmOk');
+    var generalPct = @(general?.Percent ?? 0);
+    var pendingId = '';
+
+    document.querySelectorAll('[data-cp-remove]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            pendingId = btn.dataset.cpRemove;
+
+            var text = btn.dataset.name + ' için %' + btn.dataset.percent + ' indirim kaldırılacak.';
+            if (pendingId && generalPct > 0)
+                text += ' Bu hizmette genel kampanya (%' + generalPct + ') geçerli olacak.';
+            else if (pendingId)
+                text += ' Bu hizmet normal fiyatına döner.';
+
+            dlgText.textContent = text;
+            dlgErr.hidden = true;
+            dlg.showModal();
+        });
+    });
+
+    dlg.querySelectorAll('[data-close]').forEach(function (b) {
+        b.addEventListener('click', function () { dlg.close(); });
+    });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+
+    okBtn.addEventListener('click', async function () {
+        okBtn.classList.add('is-loading');
+        okBtn.disabled = true;
+
+        var fd = new FormData();
+        fd.append('__RequestVerificationToken', token);
+        if (pendingId) fd.append('serviceId', pendingId);
+
+        var res = await fetch(REMOVE_URL, { method: 'POST', body: fd });
+        if (res.ok) { location.reload(); return; }
+
+        dlgErr.textContent = (await res.text()) || 'Kampanya kaldırılamadı.';
+        dlgErr.hidden = false;
+        okBtn.classList.remove('is-loading');
+        okBtn.disabled = false;
+    });
+})();
+</script>

@@ -33,8 +33,9 @@ namespace RandevuPlatformuAPI.Services
         private readonly ICustomerService _customerService;
         private readonly IHubContext<SignalRHub> _hub;
         private readonly IEmailLogsService _emailLogsService;
+        private readonly IDiscountService _discountService;
 
-        public AppointmentService(ApiContext context, TimeService timeService, IAvailabilityChains appointmentChains, ICustomerService customerService, IHubContext<SignalRHub> hub, IEmailLogsService emailLogsService)
+        public AppointmentService(ApiContext context, TimeService timeService, IAvailabilityChains appointmentChains, ICustomerService customerService, IHubContext<SignalRHub> hub, IEmailLogsService emailLogsService, IDiscountService discountService)
         {
             _context = context;
             _timeService = timeService;
@@ -42,8 +43,8 @@ namespace RandevuPlatformuAPI.Services
             _customerService = customerService;
             _hub = hub;
             _emailLogsService = emailLogsService;
+            _discountService = discountService;
         }
-        
 
         public async Task<AppointmentDetailDto> AppointmentDetail(int businessId,int appointId,int? userId)
         {
@@ -484,7 +485,7 @@ namespace RandevuPlatformuAPI.Services
             
         }
 
-        public async Task<AvailabilityResult> CreateAppointment2(int businessId, CreateAppointmentDto createAppointmentDto)
+        public async Task<AvailabilityResult> CreateAppointment3(int businessId, CreateAppointmentDto createAppointmentDto)
         {
             var business= await _context.Businesses.Where(x=>x.Id==businessId&& x.IsActive).AnyAsync();
             if(createAppointmentDto==null || business==false)
@@ -537,7 +538,6 @@ namespace RandevuPlatformuAPI.Services
                 {
                     availability.StaffId=r.StaffId;
                     await _context.Staff.FromSqlInterpolated($"Select * from Staff with (UPDLOCK,HOLDLOCK) Where Id={availability.StaffId}").FirstAsync();
-                    await Task.Delay(8000); 
                     var control=await _appointmentChains.AppointmentAsync(availability);
                     if (control.IsSuccess)
                     {
@@ -550,7 +550,7 @@ namespace RandevuPlatformuAPI.Services
                 {
                     return result;
                 }
-            
+                
                 var appointment= new Appointment
                 {
                     BusinessId=businessId,
@@ -563,9 +563,13 @@ namespace RandevuPlatformuAPI.Services
                     Price= reserve.Price,
                     CustomerNotes=createAppointmentDto.CustomerNote
                 };
+                _context.Add(appointment);
                 if (customerId.HasValue)
                 {
-                    appointment.CustomerId = customerId.Value;
+                    appointment.Customer = await _context.Customers.FindAsync(customerId.Value)?? throw new KeyNotFoundException("Müşteri bulunamadı.");
+                    if (!string.IsNullOrWhiteSpace(createAppointmentDto.Email))
+                        appointment.Customer!.Email = createAppointmentDto.Email;
+                   
                 }
                 else
                 {
@@ -577,30 +581,175 @@ namespace RandevuPlatformuAPI.Services
                         Email=createAppointmentDto.Email
                     };
                 }
-                _context.Add(appointment);
+              
                 //maillog gelcek 
-                var approvedMailLog= new CreateEmailLogsDto
+               if (appointment.Customer.Email != null)
                 {
-                    Appointment=appointment,
-                    Type= EmailLogType.approved,
-                    ToEmail=appointment.Customer.Email,
-                    ScheduleAt=DateTime.UtcNow,
-                };
-                var remindingMailLog= new CreateEmailLogsDto
-                {
-                    Appointment=appointment,
-                    Type= EmailLogType.reminding,
-                    ToEmail=appointment.Customer.Email,
-                    ScheduleAt=appointment.StartAt.AddHours(-24),
-                };
-               
-                await _emailLogsService.CreateEmailLogs(approvedMailLog);
-                await _emailLogsService.CreateEmailLogs(remindingMailLog);  
+                    var approvedMailLog= new CreateEmailLogsDto
+                    {
+                        Appointment=appointment,
+                        Type= EmailLogType.approved,
+                        ToEmail=appointment.Customer.Email,
+                        ScheduleAt=DateTime.UtcNow,
+                    };
+                    var remindingMailLog= new CreateEmailLogsDto
+                    {
+                        Appointment=appointment,
+                        Type= EmailLogType.reminding,
+                        ToEmail=appointment.Customer.Email,
+                        ScheduleAt=appointment.StartAt.AddHours(-24),
+                    };
+                   
+                    await _emailLogsService.CreateEmailLogs(approvedMailLog);
+                    await _emailLogsService.CreateEmailLogs(remindingMailLog); 
+                }
+                
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
                 await _hub.Clients.Group($"business-{businessId}").SendAsync("SummaryChanged");
+                await _hub.Clients.Group($"staff-{appointment.StaffId}").SendAsync("MyAppointmentsChanged");
                 result.CancelToken=appointment.CancelToken;
 
+                return result;
+            }
+            catch (Exception ex) when (ex.GetBaseException() is SqlException { Number: 1205 })
+            {
+                return AvailabilityResult.Fail("APPOINTMENT_CONFLICT", "Bu saat az önce doldu. Lütfen başka bir saat seçin.");
+            }
+        }
+        public async Task<AvailabilityResult> CreateAppointment2(int businessId, CreateAppointmentDto createAppointmentDto)
+        {
+            var business = await _context.Businesses.Where(x => x.Id == businessId && x.IsActive).AnyAsync();
+            if (createAppointmentDto == null || business == false)
+            {
+                throw new KeyNotFoundException("Oluşturulcak randevu bulunamadı.");
+            }
+        
+            var reserveList = await _context.StaffServices
+                    .WhereIf(createAppointmentDto.StaffId > 0, x => x.StaffId == createAppointmentDto.StaffId)
+                    .Where(x => x.ServiceId == createAppointmentDto.ServiceId
+                            && x.Staff.BusinessId == businessId && x.Staff.IsActive
+                            && x.Services.BusinessId == businessId && x.Services.IsActive)
+                    .Select(x => new
+                    {
+                        StaffId = x.StaffId,
+                        ServiceId = x.ServiceId,
+                        DurationMinutes = x.Services.DurationMinutes,
+                        BufferMinutes = x.Services.BufferMinutes,
+                        Price = x.Price ?? x.Services.Price,
+                        TimeZone = x.Staff.Business.TimeZone ?? "Europe/Istanbul"
+                    }).ToListAsync();
+        
+            if (!reserveList.Any())
+            {
+                throw new KeyNotFoundException("Seçilen çalışan bu hizmeti veremiyor ya da aktif değil.");
+            }
+            if (createAppointmentDto.StaffId <= 0 && reserveList.Count > 1)
+                reserveList = reserveList.OrderBy(_ => Random.Shared.Next()).ToList();
+        
+            var reserve = reserveList[0];
+            var startUtc = createAppointmentDto.StartAt.ToUtc(reserve.TimeZone);
+        
+            var availability = new AvailabilityContext
+            {
+                BusinessId = businessId,
+                StaffId = reserve.StaffId,
+                StartAt = startUtc,
+                EndAt = startUtc.AddMinutes(reserve.DurationMinutes + reserve.BufferMinutes),
+                TimeZone = reserve.TimeZone,
+            };
+            createAppointmentDto.Phone = new string(createAppointmentDto.Phone?.Where(char.IsDigit).ToArray());
+            var customerId = await _customerService.IsBusinessCustomer(businessId, createAppointmentDto.Phone);
+        
+            Customer? existingCustomer = null;
+            if (customerId.HasValue)
+                existingCustomer = await _context.Customers.FindAsync(customerId.Value)
+                    ?? throw new KeyNotFoundException("Müşteri bulunamadı.");
+        
+            
+            var activeDiscounts = await _discountService.GetActiveDiscountsAsync(businessId);
+            var percent = _discountService.CalculatePercent(activeDiscounts, createAppointmentDto.ServiceId);
+        
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var result = AvailabilityResult.Fail("TimeSlot", "Bu saat bulunmamakta.");
+        
+                foreach (var r in reserveList)
+                {
+                    availability.StaffId = r.StaffId;
+                    await _context.Staff.FromSqlInterpolated($"Select * from Staff with (UPDLOCK,HOLDLOCK) Where Id={availability.StaffId}").FirstAsync();
+                    var control = await _appointmentChains.AppointmentAsync(availability);
+                    if (control.IsSuccess)
+                    {
+                        reserve = r;
+                        result = control;
+                        break;
+                    }
+                }
+                if (!result.IsSuccess)
+                {
+                    return result;
+                }
+        
+                var appointment = new Appointment
+                {
+                    BusinessId = businessId,
+                    StaffId = reserve.StaffId,
+                    ServiceId = reserve.ServiceId,
+                    StartAt = availability.StartAt,
+                    EndAt = availability.EndAt,
+                    Status = appointmentStatus.approved,
+                    Source = createAppointmentDto.Source,
+                    Price = Math.Round(reserve.Price * (100 - percent) / 100m, 2),
+                    CustomerNotes = createAppointmentDto.CustomerNote
+                };
+                _context.Add(appointment);
+        
+                if (existingCustomer != null)
+                {
+                    appointment.Customer = existingCustomer;
+                    if (!string.IsNullOrWhiteSpace(createAppointmentDto.Email))
+                        appointment.Customer.Email = createAppointmentDto.Email;
+                }
+                else
+                {
+                    appointment.Customer = new Customer
+                    {
+                        BusinessId = businessId,
+                        FullName = new CultureInfo("tr-TR").TextInfo.ToTitleCase(createAppointmentDto.CustomerName.Trim().ToLower()),
+                        Phone = createAppointmentDto.Phone,
+                        Email = createAppointmentDto.Email
+                    };
+                }
+        
+                if (!string.IsNullOrWhiteSpace(appointment.Customer.Email))
+                {
+                    var approvedMailLog = new CreateEmailLogsDto
+                    {
+                        Appointment = appointment,
+                        Type = EmailLogType.approved,
+                        ToEmail = appointment.Customer.Email,
+                        ScheduleAt = DateTime.UtcNow,
+                    };
+                    var remindingMailLog = new CreateEmailLogsDto
+                    {
+                        Appointment = appointment,
+                        Type = EmailLogType.reminding,
+                        ToEmail = appointment.Customer.Email,
+                        ScheduleAt = appointment.StartAt.AddHours(-24),
+                    };
+        
+                    await _emailLogsService.CreateEmailLogs(approvedMailLog);
+                    if (remindingMailLog.ScheduleAt > DateTime.UtcNow)
+                        await _emailLogsService.CreateEmailLogs(remindingMailLog);
+                }
+        
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+                await _hub.Clients.Group($"business-{businessId}").SendAsync("SummaryChanged");
+                await _hub.Clients.Group($"staff-{appointment.StaffId}").SendAsync("CreateAppointment");
+                result.CancelToken = appointment.CancelToken;
                 return result;
             }
             catch (Exception ex) when (ex.GetBaseException() is SqlException { Number: 1205 })

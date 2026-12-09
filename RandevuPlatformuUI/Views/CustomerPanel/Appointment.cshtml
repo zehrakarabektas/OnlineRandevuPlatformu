@@ -1,9 +1,11 @@
 @using RandevuPlatformuUI.Dto.Appointment
+@using RandevuPlatformuUI.Dto.DiscountDto
 
  @model AppointmentPageDto
  @{
     Layout = "_PublicLayout";
     ViewData["Title"] = (Model.BusinessName ?? "Randevu") + " · Randevu al";
+    var discounts = ViewBag.Discounts as List<GetDiscountDto> ?? new List<GetDiscountDto>();
 }
 @*
     Müşteri randevu sayfası: /{url-adi}
@@ -192,6 +194,9 @@
            
                 @foreach(var service in Model.Services)
                 {
+                    var disc = discounts.FirstOrDefault(d => d.ServiceId == service.Id)
+                            ?? discounts.FirstOrDefault(d => d.ServiceId == null);
+
                     <label class="choice">
                         <input type="radio" name="ServiceId" value="@service.Id"
                                data-label="@service.Name, @service.DurationMinutes dk"
@@ -209,8 +214,18 @@
                             }
                         </span>
                         <span class="shrink-0 text-right">
-                            <span class="num block text-xl leading-none">₺@service.Price</span>
-                            <span class="mt-1 block text-sm text-muted">@service.DurationMinutes dk</span>
+                            @if (disc is not null)
+                            {
+                                var newPrice = Math.Round(service.Price * (100 - disc.Percent) / 100m, 2);
+                                <span class="block text-sm text-muted line-through">₺@service.Price.ToString("0.##")</span>
+                                <span class="num block text-xl leading-none">₺@newPrice.ToString("0.##")</span>
+                                <span class="mt-1 inline-block rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-ink">%@disc.Percent indirim</span>
+                            }
+                            else
+                            {
+                                <span class="num block text-xl leading-none">₺@service.Price</span>
+                                <span class="mt-1 block text-sm text-muted">@service.DurationMinutes dk</span>
+                            }
                         </span>
                         <span class="choice-mark" aria-hidden="true"></span>
                     </label> 
@@ -247,9 +262,20 @@
             
             @foreach (var staff in Model.Staff)
             {
+                // Her hizmet için "hizmetId:eskiFiyat:indirimliFiyat"
+                var prices = string.Join(",", staff.Service.Select(x =>
+                {
+                    var p = x.Price ?? Model.Services.FirstOrDefault(s => s.Id == x.ServiceId)?.Price ?? 0;
+                    var d = discounts.FirstOrDefault(k => k.ServiceId == x.ServiceId)
+                         ?? discounts.FirstOrDefault(k => k.ServiceId == null);
+                    var np = d is null ? p : Math.Round(p * (100 - d.Percent) / 100m, 2);
+                    return x.ServiceId + ":" + p.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                                       + ":" + np.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }));
+
                 <label class="choice"
                        data-services=",@string.Join(",", staff.Service.Select(x => x.ServiceId)),"
-                       data-prices=",@string.Join(",", staff.Service.Select(x => x.ServiceId + ":" + (x.Price ?? Model.Services.FirstOrDefault(s => s.Id == x.ServiceId)?.Price ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))),"
+                       data-prices=",@prices,"
                        data-days=",@string.Join(",", staff.WorkingDays),"
                        data-off=",@string.Join(",", staff.TimeOffDays),">
                     <input type="radio" name="StaffId" value="@staff.Id" data-label="@staff.FullName" required />
@@ -258,7 +284,7 @@
                         <span class="block text-[17px] font-semibold">@staff.FullName</span>
                         <span class="mt-0.5 block text-sm text-muted">@staff.Title</span>
                     </span>
-                    <span class="num shrink-0 text-xl leading-none" data-staff-price></span>
+                    <span class="num shrink-0 text-right text-xl leading-none" data-staff-price></span>
                     <span class="choice-mark" aria-hidden="true"></span>
                 </label>
             }
@@ -438,10 +464,18 @@
                     l.style.display = ok ? '' : 'none';
                     if (!ok) l.querySelector('input').checked = false;
 
-                    // Bu çalışanın seçilen hizmet için fiyatını butonun yanına yaz
-                    var m = l.dataset.prices.match(new RegExp(',' + e.target.value + ':([\\d.]+),'));
-                    l.querySelector('[data-staff-price]').textContent =
-                        m ? '₺' + parseFloat(m[1]).toLocaleString('tr-TR', { minimumFractionDigits: 2, useGrouping: false }) : '';
+                    // Bu çalışanın seçilen hizmet için fiyatı (indirim varsa eskisi üstü çizili)
+                    var m = l.dataset.prices.match(new RegExp(',' + e.target.value + ':([\\d.]+):([\\d.]+),'));
+                    var priceEl = l.querySelector('[data-staff-price]');
+                    var fmt = function (v) { return '₺' + parseFloat(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, useGrouping: false }); };
+
+                    if (!m) {
+                        priceEl.innerHTML = '';
+                    } else if (parseFloat(m[1]) === parseFloat(m[2])) {
+                        priceEl.innerHTML = fmt(m[2]);
+                    } else {
+                        priceEl.innerHTML = '<s class="block text-sm text-muted">' + fmt(m[1]) + '</s>' + fmt(m[2]);
+                    }
                 });
             }
             if (n === 'ServiceId' || n === 'StaffId') {

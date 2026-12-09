@@ -13,3 +13,7 @@ RandevuPlatformuUI/Views/Staff/PanelStaffDetail[0-9]*.cshtml
 RandevuPlatformuUI/wwwroot/js/calendar[0-9]*.js
 appsettings.Development.json
 appsettings.Production.json
+
+publish-api/
+publish-ui/
+*.zip

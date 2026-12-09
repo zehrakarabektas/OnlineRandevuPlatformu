@@ -17,6 +17,8 @@ using RandevuPlatformuUI.Dto.StaffDto;
 using RandevuPlatformuUI.Models.Appointment;
 using RandevuPlatformuUI.Dto.PaginationDto;
 using System.Security.Claims;
+using RandevuPlatformuUI.Dto.DiscountDto;
+using RandevuPlatformuUI.Dto.Service;
 
 
 namespace RandevuPlatformuUI.Controllers
@@ -226,5 +228,58 @@ namespace RandevuPlatformuUI.Controllers
                 StatusCode = (int)response.StatusCode
             };
         }
+        [HttpGet("/panel/kampanyalar")]
+        public async Task<IActionResult> PanelDiscount()
+        {
+            var client = _httpClientFactory.CreateClient("RandevuApi");
+        
+            var discountsRes = await client.GetAsync("/panel/indirimler");
+            var servicesRes = await client.GetAsync("/panel/hizmetler");
+        
+            if (!discountsRes.IsSuccessStatusCode || !servicesRes.IsSuccessStatusCode)
+                return View("Error");
+        
+            var model = new BusinessDiscountsViewModel
+            {
+                Discounts = await discountsRes.Content.ReadFromJsonAsync<List<GetDiscountDto>>() ?? new(),
+                Services=await servicesRes.Content.ReadFromJsonAsync<List<ListServicesDto>>()??new()
+            };
+        
+            return View(model);
+        }
+        [HttpPost("/panel/kampanyalar/pasif")]
+        public async Task<IActionResult> DeleteDiscount([FromQuery] int? serviceId)
+        {
+            var client= _httpClientFactory.CreateClient("RandevuApi");
+            var response=await client.PatchAsync($"/panel/indirim/pasif?serviceId={serviceId}", null);
+            if (!response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync();
+                return new ContentResult
+                {
+                    StatusCode = (int)response.StatusCode,
+                    Content = string.IsNullOrWhiteSpace(body) ? "Kampanya durumu güncellenemedi." : body,
+                    ContentType = "text/plain; charset=utf-8"
+                };
+            }
+            return Ok("Kampanya durumu güncellendi.");
+            
+        }
+        [HttpPost("/panel/kampanyalar/kaydet")]
+        public async Task<IActionResult> CreateDiscount(CreateDiscountDto createDiscountDto)
+        {
+            var client =_httpClientFactory.CreateClient("RandevuApi");
+            var response=await client.PostAsJsonAsync("/panel/indirim/kaydet",createDiscountDto);
+            if (response.IsSuccessStatusCode)
+                return Ok();
+
+            return new ContentResult
+            {
+                StatusCode = (int)response.StatusCode,
+                Content = await response.Content.ReadAsStringAsync(),
+                ContentType = "application/json; charset=utf-8"
+            };
+        }
+        
     }
 }

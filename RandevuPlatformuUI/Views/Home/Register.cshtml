@@ -1,7 +1,10 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
 @{
     Layout = "_AuthLayout";
     ViewData["Title"] = "İşletme Kaydı";
     ViewData["Wide"] = true;
+    var baseUrl = Config.GetConnectionString("UiUrl")!.TrimEnd('/');   // https://randevuplanla.com.tr
+    var host = new Uri(baseUrl).Authority;  
 }
 
 @section Brand {
@@ -23,7 +26,7 @@
             </svg>
         </span>
         <span class="truncate text-sm font-semibold text-white/90">
-            randevu.com/<span class="text-accent" id="brandSlug">isletmeniz</span>
+            @host/<span class="text-accent" id="brandSlug">isletmeniz</span>
         </span>
     </div>
 }
