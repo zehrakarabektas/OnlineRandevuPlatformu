@@ -43,15 +43,6 @@ Müşteriler işletmeye özel `randevuplanla.com.tr/isletme-adi` bağlantısı �
 | Gerçek zamanlı bildirim | SignalR |
 | Arka plan işlemleri | BackgroundService (e-posta gönderimi) |
 | Yayın | Windows Hosting (Plesk, IIS), Let's Encrypt SSL |
-## Kullanılan Teknolojiler
-
-![.NET](https://img.shields.io/badge/.NET_10-512BD4?logo=dotnet&logoColor=white)
-![ASP.NET Core](https://img.shields.io/badge/ASP.NET_Core-512BD4?logo=dotnet&logoColor=white)
-![SQL Server](https://img.shields.io/badge/SQL_Server-CC2927?logo=microsoftsqlserver&logoColor=white)
-![Entity Framework](https://img.shields.io/badge/EF_Core-512BD4?logo=dotnet&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
-![SignalR](https://img.shields.io/badge/SignalR-512BD4?logo=dotnet&logoColor=white)
-![JWT](https://img.shields.io/badge/JWT-000000?logo=jsonwebtokens&logoColor=white)
 
 ## Teknik Detaylar
 - **Chain of Responsibility:** Çalışma saati, izin ve çakışma kontrolleri ayrı kural sınıflarında sırayla çalışır.
