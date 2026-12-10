@@ -10,5 +10,8 @@ namespace RandevuPlatformuAPI.Services.Interfaces
     {
         Task<bool> IsUserAsync(string eposta);
         Task<int> CreateUser(int businessId,CreateUsersDto createUser);
+        Task<GetProfileDto> GetProfile(int userId);
+        Task UpdateProfileAsync(int userId, UpdateProfileDto updateProfileDto);
+        Task ChangePasswordAsync(int userId, UpdatePasswordDto updatePasswordDto);
     }
 }

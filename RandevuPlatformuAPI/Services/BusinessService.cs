@@ -19,11 +19,13 @@ namespace RandevuPlatformuAPI.Services
     {
         private readonly ApiContext _context;
         private readonly ITimeOffsService timeOffsService;
+        private readonly IDiscountService discountService;
 
-        public BusinessService(ApiContext context, ITimeOffsService timeOffsService)
+        public BusinessService(ApiContext context, ITimeOffsService timeOffsService, IDiscountService discountService)
         {
             _context = context;
             this.timeOffsService = timeOffsService;
+            this.discountService = discountService;
         }
 
         public async Task<BusinessSettingsDto> GetBusinessAsync(int id)

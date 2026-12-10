@@ -36,4 +36,9 @@ namespace RandevuPlatformuAPI.Entities
                 approved = 2,
                 rejected=3
         };
+        public enum DiscountType : byte
+        {
+                everyone=1,
+                justMember=2
+        }
 }

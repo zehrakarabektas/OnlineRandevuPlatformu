@@ -151,7 +151,7 @@ namespace RandevuPlatformuAPI.Controllers
 
             try
             {
-                var result=await _appointmentService.CreateAppointment(businessId,createAppointmentDto);
+                var result=await _appointmentService.CreateAppointment2(businessId,createAppointmentDto);
                 if (!result.IsSuccess)
                 {
                     return Conflict(new { message = result.Message });

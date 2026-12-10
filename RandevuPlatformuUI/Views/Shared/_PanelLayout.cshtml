@@ -1,3 +1,4 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
 @{
     // Menüde hangi bağlantının seçili görüneceği: her sayfada ViewData["Nav"] = "takvim" gibi verilir
     var nav = ViewData["Nav"] as string ?? "";
@@ -14,13 +15,20 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet" />
+    <meta name="color-scheme" content="light only">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    
 </head>
 <body class="min-h-dvh bg-field font-panel text-ink antialiased lg:bg-night">
 
-    <!-- Telefonda üst çubuk -->
-    <header class="sticky top-0 z-30 flex items-center justify-between bg-night px-5 pb-3 pt-[max(env(safe-area-inset-top),14px)] text-white lg:hidden">
-        @await Component.InvokeAsync("UserInfo", new { part = "Header" })
+    <!-- Telefonda üst çubuk: solda menü düğmesi, sağda işletme ve hesap -->
+    <header class="sticky top-0 z-30 flex items-center gap-3 bg-night px-5 pb-3 pt-[max(env(safe-area-inset-top),14px)] text-white lg:hidden">
+        <button type="button" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl bg-white/10" data-open="navMenu" aria-label="Menü">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+        <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
+            @await Component.InvokeAsync("UserInfo", new { part = "Header" })
+        </div>
     </header>
 
     <div class="lg:flex lg:min-h-dvh">
@@ -37,6 +45,7 @@
                 <a href="/panel/musteriler" class="side-link @Active("musteriler")">Müşteriler</a>
                 <a href="/panel/hizmetler" class="side-link @Active("hizmetler")">Hizmetler</a>
                 <a href="/panel/calisanlar" class="side-link @Active("calisanlar")">Çalışanlar</a>
+                <a href="/panel/kampanyalar" class="side-link @Active("kampanya")">Kampanyalar</a>
                 <a href="/panel/ayarlar" class="side-link @Active("ayarlar")">Ayarlar</a>
             </nav>
 
@@ -45,61 +54,38 @@
         </aside>
 
         <!-- İçerik -->
-        <main class="min-w-0 flex-1 pb-28 lg:my-3 lg:mr-3 lg:rounded-2xl lg:bg-field lg:pb-14">
+        <main class="min-w-0 flex-1 pb-10 lg:my-3 lg:mr-3 lg:rounded-2xl lg:bg-field lg:pb-14">
             @RenderBody()
         </main>
+        <!-- Canlı bildirim: sayfanın üstünde yüzer, birkaç saniye sonra kendiliğinden kapanır -->
+        <div class="lv-toast" id="liveToast" role="status" aria-live="polite" hidden>
+            <span class="lv-toast-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4" /></svg>
+            </span>
+            <div>
+                <p class="lv-toast-title">Yeni randevu oluşturuldu...</p>
+                <p class="lv-toast-sub">Sayfa güncelleniyor…</p>
+            </div>
+        </div>
     </div>
 
-    <!-- Telefonda alt sekme çubuğu -->
-    <nav class="fixed inset-x-0 bottom-0 z-30 flex bg-night px-1 pb-[max(env(safe-area-inset-bottom),6px)] lg:hidden">
-        <a href="/panel" class="tab-link @Active("ozet")">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 10h16M4 15h10M4 20h7" /></svg>
-            Özet
-        </a>
-        <a href="/panel/takvim" class="tab-link @Active("takvim")">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
-            Takvim
-        </a>
-        <a href="/panel/randevular" class="tab-link @Active("randevular")">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3" /></svg>
-            Randevular
-        </a>
-        <a href="/panel/musteriler" class="tab-link @Active("musteriler")">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4" /><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85" /></svg>
-            Müşteriler
-        </a>
-        <button type="button" class="tab-link cursor-pointer @Active("hizmetler") @Active("calisanlar") @Active("ayarlar")" data-open="moreMenu">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></svg>
-            Diğer
-        </button>
-    </nav>
-
-    <!-- Telefonda "Diğer" menüsü -->
-    <!-- Telefonda "Diğer" menüsü -->
-    <dialog id="moreMenu" class="modal">
-        <div class="modal-body pb-[max(env(safe-area-inset-bottom),20px)]">
-            <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-line"></div>
-            <p class="mb-3 px-1 text-[13px] font-semibold text-muted">Diğer</p>
-    
-            <nav class="overflow-hidden rounded-xl ring-1 ring-line">
-                <a href="/panel/hizmetler" class="flex items-center gap-3 px-4 py-3.5 text-[15px] font-semibold hover:bg-field @(nav == "hizmetler" ? "bg-field" : "")">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-muted" aria-hidden="true"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><path d="M7 7h.01" stroke-width="3" /></svg>
-                    Hizmetler
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ml-auto shrink-0 text-muted" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-                </a>
-                <a href="/panel/calisanlar" class="flex items-center gap-3 border-t border-line px-4 py-3.5 text-[15px] font-semibold hover:bg-field @(nav == "calisanlar" ? "bg-field" : "")">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-muted" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="11" r="2.5" /><path d="M5.5 17a3.5 3.5 0 0 1 7 0M15 9h3M15 13h3" /></svg>
-                    Çalışanlar
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ml-auto shrink-0 text-muted" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-                </a>
-                <a href="/panel/ayarlar" class="flex items-center gap-3 border-t border-line px-4 py-3.5 text-[15px] font-semibold hover:bg-field @(nav == "ayarlar" ? "bg-field" : "")">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-muted" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
-                    İşletme ayarları
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ml-auto shrink-0 text-muted" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-                </a>
+    <!-- Telefonda menü: üst çubuktaki ☰ düğmesi açar -->
+    <dialog id="navMenu" class="nm-drawer" aria-label="Menü">
+        <div class="nm-drawer-in" tabindex="-1" autofocus>
+            <div class="nm-drawer-top">
+                @await Component.InvokeAsync("UserInfo", new { part = "Brand" })
+            </div>
+            <nav class="flex flex-col gap-0.5">
+                <a href="/panel" class="side-link @Active("ozet")">Özet</a>
+                <a href="/panel/takvim" class="side-link @Active("takvim")">Takvim</a>
+                <a href="/panel/randevular" class="side-link @Active("randevular")">Randevular</a>
+                <a href="/panel/musteriler" class="side-link @Active("musteriler")">Müşteriler</a>
+                <a href="/panel/hizmetler" class="side-link @Active("hizmetler")">Hizmetler</a>
+                <a href="/panel/calisanlar" class="side-link @Active("calisanlar")">Çalışanlar</a>
+                <a href="/panel/kampanyalar" class="side-link @Active("kampanya")">Kampanyalar</a>
+                <a href="/panel/ayarlar" class="side-link @Active("ayarlar")">Ayarlar</a>
+                <a href="/profilim" class="side-link @Active("profil")">Profilim</a>
             </nav>
-    
-            <button type="button" class="btn btn-light mt-4 w-full" data-close>Kapat</button>
         </div>
     </dialog>
 
@@ -111,14 +97,9 @@
             <div class="mt-auto">@await Component.InvokeAsync("UserInfo")</div>
 
             <div class="mt-5 overflow-hidden rounded-xl ring-1 ring-line">
-                <a href="/panel/ayarlar" class="flex items-center gap-3 px-4 py-3 text-[15px] font-semibold hover:bg-field">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-muted" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
-                    İşletme ayarları
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ml-auto shrink-0 text-muted" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-                </a>
-                <a href="#" class="flex items-center gap-3 border-t border-line px-4 py-3 text-[15px] font-semibold hover:bg-field">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-muted" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
-                    Şifremi değiştir
+                <a href="/profilim" class="flex items-center gap-3 border-t border-line px-4 py-3 text-[15px] font-semibold hover:bg-field">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-muted" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" /></svg>
+                    Profil
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ml-auto shrink-0 text-muted" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
                 </a>
                 <form method="post" action="/cikis" class="border-t border-line">
@@ -137,12 +118,48 @@
     <div id="toastArea" class="pointer-events-none fixed inset-x-0 top-[max(env(safe-area-inset-top),12px)] z-50 flex flex-col items-center gap-2 px-4 lg:inset-x-auto lg:right-8 lg:top-8 lg:items-end" aria-live="polite"></div>
 
     <script src="~/js/panel.js" asp-append-version="true"></script>
+
     <script>
         // Geri/ileri tuşuyla hafızadan açılırsa sunucuya tekrar sor; oturum kapandıysa giriş sayfasına düşer
         window.addEventListener('pageshow', function (e) {
             if (e.persisted) location.reload();
         });
+  
     </script>
+    @if (nav == "ozet" || nav == "takvim")
+    {
+        <script src="~/lib/microsoft-signalr/dist/browser/signalr.js"></script>
+        <script>
+            window.API_URL = '@(Config["ConnectionStrings:ApiUrl"]?.TrimEnd('/'))';
+            (function () {
+                const connection = new signalR.HubConnectionBuilder()
+                    .withUrl(window.API_URL + '/SignalRHub', {
+                        accessTokenFactory: async () => {
+                            const response = await fetch('/hub-token');
+                            if (!response.ok) throw new Error('Token alınamadı');
+                            return await response.text();
+                        }
+                    })
+                    .withAutomaticReconnect()
+                    .build();
+    
+                connection.on('SummaryChanged', () => {
+                    var toast = document.getElementById('liveToast');
+                    if (toast) toast.hidden = false;
+                    setTimeout(() => location.reload(), toast ? 3000 : 0);
+                });
+    
+                connection.start()
+                    .then(() => console.log('SignalR bağlandı'))
+                    .catch(err => console.error('SignalR bağlanamadı', err));
+            })();
+            // Telefon menüsü: dışarıya (karartılmış alana) dokununca kapansın
+            var navMenu = document.getElementById('navMenu');
+            if (navMenu) navMenu.addEventListener('click', function (e) {
+                if (e.target === navMenu) navMenu.close();
+            });
+        </script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

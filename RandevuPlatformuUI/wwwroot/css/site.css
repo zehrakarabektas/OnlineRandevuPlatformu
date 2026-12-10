@@ -2,6 +2,7 @@
 @layer properties;
 @layer theme, base, components, utilities;
 @layer theme {
+  :root { color-scheme: light only; }
   :root, :host {
     --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
@@ -5108,6 +5109,7 @@ dialog.drawer.sv-form { max-width: 32rem; }
     font-size: 14px;
     color: var(--color-muted);
 }
+
 /* Dar ekranda hizmet ve çalışan listesi ekran genişliğini aşmasın */
 @media (max-width: 767px) {
     #servicesList, #staffList { grid-template-columns: minmax(0, 1fr); }
@@ -5186,3 +5188,31 @@ dialog.drawer.sv-form { max-width: 32rem; }
 .color-add:hover{border-color:#a1a1aa;color:#18181b}
 .color-add input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 .color-add:has(input[type=radio]:checked){border:0;box-shadow:0 0 0 2px #fff,0 0 0 4px #18181b}
+/*telefon musteri listesi*/
+@media (max-width:767px){
+  .st-actions{grid-column:2;grid-row:1;gap:10px}
+}
+/* Çalışan filtresi: isimler tek satırda kalsın, sığmayanlar yana kaydırılsın */
+.pick{flex-shrink:0;white-space:nowrap}
+
+@media (max-width:767px){
+  /* Telefonda: oklar ve Gün/Hafta aynı satırda, tarih altında */
+  .cal-toolbar #calLabel{order:3;flex-basis:100%;font-size:18px}
+}
+/* ===== Telefon menüsü (☰) ===== */
+.nm-btn{display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
+.nm-btn:active{background:rgba(255,255,255,.18)}
+.nm-handle{width:40px;height:4px;margin:0 auto 16px;border-radius:9999px;background:#e4e4e0}
+/* ===== Telefon menüsü: soldan açılan koyu panel ===== */
+.nm-drawer{margin:0;inset:0 auto 0 0;width:min(72vw,260px);max-width:none;height:100dvh;max-height:100dvh;padding:0;border:0;background:#0e0e10;color:#fff}
+.nm-drawer[open]{animation:nmIn .22s ease-out}
+.nm-drawer::backdrop{background:rgba(0,0,0,.45)}
+@keyframes nmIn{from{transform:translateX(-100%)}to{transform:none}}
+.nm-drawer-in{display:flex;flex-direction:column;gap:24px;height:100%;padding:max(env(safe-area-inset-top),20px) 16px 24px}
+.nm-drawer-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nm-drawer-in:focus{outline:none}
+/* ===== Kampanyalar ===== */
+.cp-num{-moz-appearance:textfield}
+.cp-num::-webkit-inner-spin-button,.cp-num::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.cp-flash{animation:cp-flash 1.4s ease-out}
+@keyframes cp-flash{0%,40%{box-shadow:0 0 0 3px #0e0e10}100%{box-shadow:0 0 0 3px transparent}}

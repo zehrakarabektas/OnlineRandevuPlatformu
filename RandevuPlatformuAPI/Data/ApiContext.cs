@@ -24,6 +24,7 @@ namespace RandevuPlatformuAPI.Data
         public DbSet<User> Users { get; set; }
         public DbSet<WorkingHour> WorkingHours { get; set; }
         public DbSet<RefreshToken> RefreshTokens{get;set;}
+        public DbSet<Discount> Discounts { get; set; }
    
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -86,7 +87,14 @@ namespace RandevuPlatformuAPI.Data
             modelBuilder.Entity<Customer>()
                 .HasIndex(c=>new {c.BusinessId,c.Phone})
                 .IsUnique();
+
+            modelBuilder.Entity<Discount>()
+                .HasIndex(x => new { x.BusinessId, x.ServiceId }).IsUnique().HasFilter(null);;
             
+            modelBuilder.Entity<Discount>()
+                .HasOne(x => x.Service).WithMany()
+                .HasForeignKey(x => x.ServiceId)
+                .OnDelete(DeleteBehavior.NoAction);
            
         }
     }

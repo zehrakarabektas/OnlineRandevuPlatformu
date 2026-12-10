@@ -13,8 +13,5 @@ namespace RandevuPlatformuAPI.Dto.ServicesDto
        public int BufferMinutes{get;set;}
        public decimal Price{get;set;}
        public  List<StaffServiceDto> StaffServices{get;set;}=new List<StaffServiceDto>();
-
-
-
     }
 }

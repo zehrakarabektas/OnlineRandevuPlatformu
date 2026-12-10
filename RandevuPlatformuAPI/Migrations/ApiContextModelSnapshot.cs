@@ -187,6 +187,49 @@ namespace RandevuPlatformuAPI.Migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("RandevuPlatformuAPI.Entities.Discount", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BusinessId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreateAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("EndAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Percent")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ServiceId")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("Type")
+                        .HasColumnType("tinyint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("BusinessId", "ServiceId")
+                        .IsUnique();
+
+                    b.ToTable("Discounts");
+                });
+
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.EmailLog", b =>
                 {
                     b.Property<int>("Id")
@@ -531,6 +574,24 @@ namespace RandevuPlatformuAPI.Migrations
                         .IsRequired();
 
                     b.Navigation("Business");
+                });
+
+            modelBuilder.Entity("RandevuPlatformuAPI.Entities.Discount", b =>
+                {
+                    b.HasOne("RandevuPlatformuAPI.Entities.Business", "Business")
+                        .WithMany()
+                        .HasForeignKey("BusinessId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RandevuPlatformuAPI.Entities.Service", "Service")
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Business");
+
+                    b.Navigation("Service");
                 });
 
             modelBuilder.Entity("RandevuPlatformuAPI.Entities.EmailLog", b =>

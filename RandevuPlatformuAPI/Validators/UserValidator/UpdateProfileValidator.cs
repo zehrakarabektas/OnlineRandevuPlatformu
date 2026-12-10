@@ -5,11 +5,11 @@ using System.Threading.Tasks;
 using FluentValidation;
 using RandevuPlatformuAPI.Dto.Users;
 
-namespace RandevuPlatformuAPI.Validators
+namespace RandevuPlatformuAPI.Validators.UserValidator
 {
-    public class UserValidator : AbstractValidator<CreateUsersDto>
+    public class UpdateProfileValidator:AbstractValidator<UpdateProfileDto>
     {
-        public UserValidator()
+        public UpdateProfileValidator()
         {
             RuleFor(x=>x.FullName)
                 .NotEmpty().WithMessage("Ad soyad zorunlu!")
@@ -19,12 +19,6 @@ namespace RandevuPlatformuAPI.Validators
                 .NotEmpty().WithMessage("E-posta zorunlu.")
                 .EmailAddress().WithMessage("Geçerli bir e-posta girin.")
                 .MaximumLength(150).WithMessage("E-posta en fazla 150 karakter olabilir.");
-
-            RuleFor(x => x.Password)
-                .NotEmpty().WithMessage("Şifre zorunlu.")
-                .MinimumLength(8).WithMessage("Şifre en az 8 karakter olmalı.")
-                .Matches("[A-Za-z]").WithMessage("Şifre en az bir harf içermeli.")
-                .Matches("[0-9]").WithMessage("Şifre en az bir rakam içermeli.");
             
         }
     }

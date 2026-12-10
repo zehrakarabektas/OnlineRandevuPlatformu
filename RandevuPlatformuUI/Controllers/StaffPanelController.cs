@@ -4,12 +4,14 @@ using System.Diagnostics;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using RandevuPlatformuUI.Dto.Appointment;
 using RandevuPlatformuUI.Dto.Business;
 using RandevuPlatformuUI.Dto.StaffDto;
+using RandevuPlatformuUI.Dto.User;
 using RandevuPlatformuUI.Models.StaffPanel;
 using RandevuPlatformuUI.Models.StaffViewModel;
 using static RandevuPlatformuUI.Dto.Appointment.AppointmentBaseDto;
@@ -120,6 +122,6 @@ namespace RandevuPlatformuUI.Controllers
             }
             return Ok("İzin başarılı bir şekilde silindi.");
         }
-    
+        
     }
 }
