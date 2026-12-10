@@ -36,7 +36,7 @@ namespace RandevuPlatformuAPI.Data
                 new User{BusinessId=business[0].Id,FullName="Elit Kayalar",Email="elitkayalar@gmail.com",PasswordHash="",Role=UserRole.manager},
                 new User{BusinessId=business[1].Id,FullName="Maya Yılmaz",Email="mayayilmaz@gmail.com",PasswordHash="",Role=UserRole.manager},
                 new User{BusinessId=business[1].Id,FullName="Rıfat Çankaya",Email="cankayarifat@gmail.com",PasswordHash="",Role=UserRole.staff},
-                new User{BusinessId=business[1].Id,FullName="Fırat Bayrak",Email="bayrakfirat12@gmail.com",PasswordHash="",Role=UserRole.staff},
+                new User{BusinessId=business[0].Id,FullName="Ceyda Aslan",Email="ceydaa@gmail.com",PasswordHash="",Role=UserRole.staff},
             };
 
             foreach (var user in users)

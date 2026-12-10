@@ -107,16 +107,18 @@ namespace RandevuPlatformuAPI.Services
                     {
                         emailLog.RetryCount += 1;
                         emailLog.Error = expect.Message;
+                        emailLog.ScheduledAt = DateTime.UtcNow.AddMinutes(5 * emailLog.RetryCount);
                         if (emailLog.RetryCount >= 3)
                         {
                             emailLog.Status = EmailLogStatus.failed;
                         }
                        
                     }
+                    await _context.SaveChangesAsync();
                 }
 
             }
-            await _context.SaveChangesAsync();
+            
         }
 
     }

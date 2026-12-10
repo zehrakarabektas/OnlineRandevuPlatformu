@@ -408,7 +408,7 @@ namespace RandevuPlatformuAPI.Services
             var reserve = reserveList[0];
             var startUtc = createAppointmentDto.StartAt.ToUtc(reserve.TimeZone);
         
-            createAppointmentDto.Phone = new string(createAppointmentDto.Phone?.Where(char.IsDigit).ToArray());
+            createAppointmentDto.Phone = new string(Phone.Normalize(createAppointmentDto.Phone)?.Where(char.IsDigit).ToArray());
             var customerId = await _customerService.IsBusinessCustomer(businessId, createAppointmentDto.Phone);
         
             Customer? existingCustomer = null;
@@ -453,6 +453,7 @@ namespace RandevuPlatformuAPI.Services
                         result = control;
                         break;
                     }
+                    result=control;
                 }
                 if (!result.IsSuccess)
                 {
@@ -486,7 +487,7 @@ namespace RandevuPlatformuAPI.Services
                     {
                         BusinessId = businessId,
                         FullName = new CultureInfo("tr-TR").TextInfo.ToTitleCase(createAppointmentDto.CustomerName.Trim().ToLower()),
-                        Phone = Phone.Normalize(createAppointmentDto.Phone),
+                        Phone = createAppointmentDto.Phone,
                         Email = createAppointmentDto.Email
                     };
                 }
@@ -509,8 +510,7 @@ namespace RandevuPlatformuAPI.Services
                     };
         
                     await _emailLogsService.CreateEmailLogs(approvedMailLog);
-                    if (remindingMailLog.ScheduleAt > DateTime.UtcNow)
-                        await _emailLogsService.CreateEmailLogs(remindingMailLog);
+                    await _emailLogsService.CreateEmailLogs(remindingMailLog);
                 }
         
                 await _context.SaveChangesAsync();
