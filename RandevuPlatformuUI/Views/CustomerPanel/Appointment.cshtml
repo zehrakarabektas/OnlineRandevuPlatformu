@@ -426,7 +426,7 @@
 @section Scripts {
     <script src="~/js/addappointment.js" asp-append-version="true"></script>
     <script>
-        // Hizmet açıklaması paneli: "Devamını oku" ile ya da hizmet seçilince açılır
+        // hizmet açıklaması paneli: "Devamını oku" ile ya da hizmet seçilince açılır
         (function () {
             var box = document.getElementById('svcDetail');
             var list = document.getElementById('servicesList');
@@ -442,7 +442,6 @@
                 box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
             }
 
-            // "Devamını oku": hizmeti seçmeden açıklamayı göster
             list.addEventListener('click', function (e) {
                 var btn = e.target.closest('[data-peek]');
                 if (!btn) return;
@@ -450,7 +449,6 @@
                 show(btn.closest('.choice').querySelector('input[name="ServiceId"]'));
             });
 
-            // Hizmet seçilince de o hizmetin açıklaması görünsün
             document.addEventListener('change', function (e) {
                 if (e.target.name === 'ServiceId') show(e.target);
             });
@@ -464,7 +462,6 @@
                     l.style.display = ok ? '' : 'none';
                     if (!ok) l.querySelector('input').checked = false;
 
-                    // Bu çalışanın seçilen hizmet için fiyatı (indirim varsa eskisi üstü çizili)
                     var m = l.dataset.prices.match(new RegExp(',' + e.target.value + ':([\\d.]+):([\\d.]+),'));
                     var priceEl = l.querySelector('[data-staff-price]');
                     var fmt = function (v) { return '₺' + parseFloat(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, useGrouping: false }); };

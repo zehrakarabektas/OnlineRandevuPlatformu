@@ -43,7 +43,10 @@ namespace RandevuPlatformuAPI.Services
                     Slug=business.Slug,
                     TimeZone=business.TimeZone,
                     SlotMinutes=business.SlotMinutes,
-                    CancelLimitHours=business.CancelLimitHours
+                    CancelLimitHours=business.CancelLimitHours,
+                    RewardEnabled = business.RewardEnabled,
+                    RewardEveryNthAppointment = business.RewardEveryNthAppointment,
+                    RewardDiscountRate = business.RewardDiscountRate,
                     
                 };
             }
@@ -81,13 +84,16 @@ namespace RandevuPlatformuAPI.Services
         
                 business.Slug = updatebusiness.Slug;
             }
-            business.Name = updatebusiness.Name ?? business.Name;
-            business.Phone = updatebusiness.Phone ?? business.Phone;
-            business.Email = updatebusiness.Eposta ?? business.Email;
-            business.Address = updatebusiness.Adress ?? business.Address;
-            business.TimeZone = updatebusiness.TimeZone ?? business.TimeZone;
-            business.SlotMinutes = updatebusiness.SlotMinutes;
-            business.CancelLimitHours = updatebusiness.CancelLimitHours ?? business.CancelLimitHours;
+            business.Name= updatebusiness.Name ?? business.Name;
+            business.Phone= Phone.Normalize(updatebusiness.Phone) ?? business.Phone;
+            business.Email= updatebusiness.Eposta ?? business.Email;
+            business.Address= updatebusiness.Adress ?? business.Address;
+            business.TimeZone= updatebusiness.TimeZone ?? business.TimeZone;
+            business.SlotMinutes= updatebusiness.SlotMinutes;
+            business.CancelLimitHours= updatebusiness.CancelLimitHours ?? business.CancelLimitHours;
+            business.RewardEnabled= updatebusiness.RewardEnabled;
+            business.RewardEveryNthAppointment= updatebusiness.RewardEveryNthAppointment;
+            business.RewardDiscountRate= updatebusiness.RewardDiscountRate;
             await _context.SaveChangesAsync();
 
         }

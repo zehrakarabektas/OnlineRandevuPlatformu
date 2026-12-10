@@ -92,10 +92,17 @@ namespace RandevuPlatformuAPI.Templates
     
         return (subject, body);
       }
-      public static (string Subject, string Body) AppointmentApprove(string businessName, string cancelToken, string url)
+      public static (string Subject, string Body) AppointmentApprove(string businessName, string cancelToken, string url, int? rewardRate)
       {
         string subject = $"{businessName} - Randevunuz oluşturuldu";
-    
+        string rewardRow = rewardRate is int rate? $@"
+           <tr>
+             <td style='padding:8px 32px 0 32px; text-align:center;'>
+               <div style='display:inline-block; background:#ecfccb; color:#3f6212; font-size:14px; font-weight:bold; padding:10px 16px; border-radius:10px;'>
+                 🎉 Müşteri indirimi: Bu randevunuzda %{rate} indirim uygulandı!
+               </div>
+             </td>
+           </tr>":"";
         string body = $@"
           <html>
           <body style='margin:0; padding:0; background:#f3efe4; font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;'>
@@ -116,7 +123,7 @@ namespace RandevuPlatformuAPI.Templates
                       Randevunuz başarıyla oluşturuldu. Detayları görmek, iptal etmek ya da güncellemek için aşağıdaki butonu kullanabilirsiniz.
                     </td>
                   </tr>
-    
+                
                   <tr>
                     <td style='padding:16px 32px 0 32px; text-align:center;'>
                       <div style='color:#71717a; font-size:11px; font-weight:bold; letter-spacing:1.5px;'>RANDEVU NO</div>
@@ -131,7 +138,7 @@ namespace RandevuPlatformuAPI.Templates
                          padding:14px 32px; border-radius:10px; font-weight:bold; font-size:15px;'>Randevumu Görüntüle</a>
                     </td>
                   </tr>
-    
+                  {rewardRow}
                   <tr>
                     <td style='padding:0 32px 28px 32px; color:#71717a; font-size:13px; line-height:20px; text-align:center;'>
                       Randevu numaranızı saklayın.
@@ -149,7 +156,7 @@ namespace RandevuPlatformuAPI.Templates
             </table>
           </body>
           </html>";
-    
+        
         return (subject, body);
       }
       public static (string Subject, string Body) AppointmentCanceled(Appointment appointment, string bookingUrl)

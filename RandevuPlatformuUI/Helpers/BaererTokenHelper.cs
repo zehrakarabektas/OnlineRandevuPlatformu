@@ -30,7 +30,7 @@ namespace RandevuPlatformuUI.Helpers
             {
                 var expires = new JwtSecurityTokenHandler().ReadJwtToken(token).ValidTo;
                 Console.WriteLine($">>> Token bitiş: {expires}, şimdi: {DateTime.UtcNow}");
-                if (expires < DateTime.UtcNow.AddMinutes(1))
+                if (expires < DateTime.UtcNow.AddMinutes(5))
                 {
                     token = await RefreshToken();
                 }

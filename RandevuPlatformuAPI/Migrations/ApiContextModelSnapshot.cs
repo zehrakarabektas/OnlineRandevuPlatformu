@@ -55,6 +55,9 @@ namespace RandevuPlatformuAPI.Migrations
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(10, 2)");
 
+                    b.Property<int?>("RewardDiscountRate")
+                        .HasColumnType("int");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -125,6 +128,15 @@ namespace RandevuPlatformuAPI.Migrations
                     b.Property<string>("Phone")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("RewardDiscountRate")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("RewardEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("RewardEveryNthAppointment")
+                        .HasColumnType("int");
 
                     b.Property<int>("SlotMinutes")
                         .HasColumnType("int");

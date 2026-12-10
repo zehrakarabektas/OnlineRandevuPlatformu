@@ -88,7 +88,7 @@ namespace RandevuPlatformuAPI.Services
                         string subject, body;
                         if (emailLog.Type == EmailLogType.approved)
                         {
-                            (subject, body) = MailTemplates.AppointmentApprove(emailLog.Appointment.Business.Name, emailLog.Appointment.CancelToken.ToString(), emailLog.Appointment.Business.Slug);
+                            (subject, body) = MailTemplates.AppointmentApprove(emailLog.Appointment.Business.Name, emailLog.Appointment.CancelToken.ToString(), emailLog.Appointment.Business.Slug,emailLog.Appointment.RewardDiscountRate);
                         }
                         else if (emailLog.Type == EmailLogType.cancelled)
                         {
@@ -107,16 +107,18 @@ namespace RandevuPlatformuAPI.Services
                     {
                         emailLog.RetryCount += 1;
                         emailLog.Error = expect.Message;
+                        emailLog.ScheduledAt = DateTime.UtcNow.AddMinutes(5 * emailLog.RetryCount);
                         if (emailLog.RetryCount >= 3)
                         {
                             emailLog.Status = EmailLogStatus.failed;
                         }
                        
                     }
+                    await _context.SaveChangesAsync();
                 }
 
             }
-            await _context.SaveChangesAsync();
+            
         }
 
     }

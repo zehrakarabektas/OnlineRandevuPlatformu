@@ -14,5 +14,6 @@ namespace RandevuPlatformuAPI.Services.Availability
         public string? TimeZone{get;set;} // business time
         public int? AppointmentId{get;set;}// guncelleme
         public int? TimeOffId{get;set;}// guncelleme
+        public int? CustomerId{get;set;}
     }
 }

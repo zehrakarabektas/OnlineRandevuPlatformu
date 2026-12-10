@@ -112,6 +112,7 @@ builder.Services.AddScoped<AppointmentRules>();
 builder.Services.AddScoped<TimeOffRules>();
 builder.Services.AddScoped<TimeSlotRules>();
 builder.Services.AddScoped<WorkingHoursRules>();
+builder.Services.AddScoped<CustomerRules>(); 
 builder.Services.AddScoped<IAvailabilityChains,AvailabilityChains>();
 
 builder.Services.AddHostedService<EmailBackground>();

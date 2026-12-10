@@ -192,7 +192,7 @@
     var submitBtn = document.getElementById('cpSubmit');
     var token = form.querySelector('input[name="__RequestVerificationToken"]').value;
 
-    // ---------- Canlı önizleme ----------
+    // canlı onizleme
     var sel = form.elements['ServiceId'];
     var pct = form.elements['Percent'];
     var prev = document.getElementById('cpPreview');
@@ -215,7 +215,7 @@
     sel.addEventListener('change', updatePreview);
     pct.addEventListener('input', updatePreview);
 
-    // ---------- Kaydet / Güncelle ----------
+    // kaydetme gunceleme
     form.addEventListener('submit', async function (e) {
         e.preventDefault();
         clearFieldErrors(form);
@@ -236,7 +236,7 @@
         submitBtn.disabled = false;
     });
 
-    // ---------- Düzenle: form dolar ve belli olur ----------
+    //düzenleme islemi
     var sheet = document.getElementById('cpSheet');
     var title = document.getElementById('cpFormTitle');
     var editing = document.getElementById('cpEditing');
@@ -262,16 +262,15 @@
             updatePreview();
             setEditMode(true, d.name);
 
-            // Forma kay ve kısa süre parlat
             sheet.scrollIntoView({ behavior: 'smooth', block: 'center' });
             sheet.classList.remove('cp-flash');
-            void sheet.offsetWidth;          // animasyonu baştan başlatmak için
+            void sheet.offsetWidth;         
             sheet.classList.add('cp-flash');
             setTimeout(function () { pct.focus({ preventScroll: true }); }, 400);
         });
     });
 
-    // Vazgeç: formu boşalt, yeni kampanya moduna dön
+    // vazgectiginde eski forma geri don
     document.getElementById('cpCancel').addEventListener('click', function () {
         form.reset();
         clearFieldErrors(form);
@@ -280,7 +279,7 @@
         setEditMode(false);
     });
 
-    // ---------- Kaldır: onay penceresi ----------
+    // indirim kaldırma işlemi ve onay
     var dlg = document.getElementById('cpConfirm');
     var dlgText = document.getElementById('cpConfirmText');
     var dlgErr = document.getElementById('cpConfirmError');

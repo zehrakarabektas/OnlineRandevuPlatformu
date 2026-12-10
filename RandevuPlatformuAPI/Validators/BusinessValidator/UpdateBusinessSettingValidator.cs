@@ -43,6 +43,14 @@ namespace RandevuPlatformuAPI.Validators.BusinessValidator
             RuleFor(x => x.CancelLimitHours)
                 .GreaterThan(0).WithMessage("İptal süresi 0'dan büyük olmalı.")
                 .When(x => x.CancelLimitHours.HasValue);
+
+            When(x => x.RewardEnabled, () =>
+            {
+                RuleFor(x => x.RewardEveryNthAppointment).InclusiveBetween(2, 50)
+                    .WithMessage("Randevu sayısı 2 ile 50 arasında olmalı.");
+                RuleFor(x => x.RewardDiscountRate).InclusiveBetween(1, 100)
+                    .WithMessage("İndirim oranı 1 ile 100 arasında olmalı.");
+            });
             
         }
     }
