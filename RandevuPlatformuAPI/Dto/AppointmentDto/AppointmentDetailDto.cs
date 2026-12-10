@@ -19,6 +19,7 @@ namespace RandevuPlatformuAPI.Dto.AppointmentDto
         public DateTime StartAt{get;set;}
         public DateTime EndAt{get;set;}
         public decimal Price{get;set;}
+        public int? RewardDiscountRate { get; set; }
         
     }
 }

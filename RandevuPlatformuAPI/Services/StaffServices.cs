@@ -39,7 +39,7 @@ namespace RandevuPlatformuAPI.Services
                 FullName = createStaff.FullName,
                 BusinessId = businessId,
                 Title = createStaff.Title,
-                Phone = createStaff.Phone,
+                Phone = Phone.Normalize(createStaff.Phone),
                 Email = createStaff.Email,
                 Color = createStaff.Color,
 

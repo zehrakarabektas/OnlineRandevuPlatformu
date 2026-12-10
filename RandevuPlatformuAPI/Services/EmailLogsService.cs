@@ -88,7 +88,7 @@ namespace RandevuPlatformuAPI.Services
                         string subject, body;
                         if (emailLog.Type == EmailLogType.approved)
                         {
-                            (subject, body) = MailTemplates.AppointmentApprove(emailLog.Appointment.Business.Name, emailLog.Appointment.CancelToken.ToString(), emailLog.Appointment.Business.Slug);
+                            (subject, body) = MailTemplates.AppointmentApprove(emailLog.Appointment.Business.Name, emailLog.Appointment.CancelToken.ToString(), emailLog.Appointment.Business.Slug,emailLog.Appointment.RewardDiscountRate);
                         }
                         else if (emailLog.Type == EmailLogType.cancelled)
                         {

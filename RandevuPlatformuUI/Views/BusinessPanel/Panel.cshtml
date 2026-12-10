@@ -6,7 +6,6 @@
     Layout = "_PanelLayout";
     ViewData["Title"] = "Özet";
     ViewData["Nav"] = "ozet";
-    var tr = new CultureInfo("tr-TR");
 
     // "Şu an": işletmenin saat dilimine göre (API'den gelen TimeZoneInfo, örn. "Europe/London").
     // Boş ya da hatalı gelirse sunucunun saati kullanılır, sayfa çökmez.
@@ -30,7 +29,7 @@
 <div class="mx-auto max-w-[1080px] px-4 pt-6 lg:px-10 lg:pt-10">
 
     <!-- Tarih: "Perşembe, 12 Kasım" -->
-    <h1 class="num px-1 text-[34px] leading-none lg:text-[48px]" id="todayLabel">@now.ToString("dddd, d MMMM", tr)</h1>
+    <h1 class="num px-1 text-[34px] leading-none lg:text-[48px]" id="todayLabel">@now.ToString("dddd, d MMMM")</h1>
 
     <!-- Özet: 3 açık bölme + öne çıkan ciro -->
     <section class="mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-2xl bg-line lg:mt-7 lg:grid-cols-[1fr_1fr_1fr_1.6fr]" aria-label="Özet">
@@ -49,7 +48,7 @@
         <div class="tally col-span-3 flex items-end justify-between gap-4 bg-night lg:col-span-1 lg:block">
             <p class="tally-label order-last mt-0 text-white/60 lg:mt-2">Tahmini ciro<br class="lg:hidden" /> bu hafta</p>
             <!-- ₺12.450 biçiminde: binlik ayraç nokta, kuruş yok -->
-            <p class="num text-[44px] leading-none text-accent lg:text-[60px]" id="statRevenue">₺@Model.summary.EstimatedRenevue.ToString("N0", tr)</p>
+            <p class="num text-[44px] leading-none text-accent lg:text-[60px]" id="statRevenue">₺@Model.summary.EstimatedRenevue.ToString("N0")</p>
         </div>
     </section>
 

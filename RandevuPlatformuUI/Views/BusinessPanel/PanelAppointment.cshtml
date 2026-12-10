@@ -9,7 +9,6 @@
     Layout = "_PanelLayout";
     ViewData["Title"] = "Randevular";
     ViewData["Nav"] = "randevular";
-    var tr = new CultureInfo("tr-TR");
 
     // Durum seçeneği: numara (API'deki enum sırası), yazı, renk sınıfı
     var durumlar = new (int Value, string Text, string Css)[]
@@ -151,7 +150,7 @@
                 var tel = (item.Phone ?? "").Replace(" ", "");
 
                 <div class="list-row grid grid-cols-[1fr_auto] items-center gap-y-1 md:grid-cols-[120px_1.3fr_130px_1fr_100px_90px_150px]" data-search="@item.Customer @item.Phone">
-                    <p class="num text-lg md:order-1 md:text-base">@item.StartAt.ToString("d MMM", tr) <span class="text-muted md:text-ink">@item.StartAt.ToString("HH:mm")</span></p>
+                    <p class="num text-lg md:order-1 md:text-base">@item.StartAt.ToString("d MMM") <span class="text-muted md:text-ink">@item.StartAt.ToString("HH:mm")</span></p>
                     <div class="md:order-7">
                         <select class="status-select" aria-label="Durum" data-id="@item.Id" data-prev="@((int)item.Status)" disabled="@iptal">
                             @foreach (var d in durumlar)
@@ -161,7 +160,7 @@
                         </select>
                     </div>
                     <p class="truncate font-semibold md:order-2 @(iptal ? "text-muted line-through" : "")">@item.Customer</p>
-                    <p class="num text-right text-lg md:order-6 md:text-base @soluk">₺@item.Price.ToString("N0", tr)</p>
+                    <p class="num text-right text-lg md:order-6 md:text-base @soluk">₺@item.Price.ToString("N0")</p>
                     <p class="col-span-2 text-sm text-muted md:hidden">@item.Service, @item.Staff ile. <a href="tel:@tel" class="underline decoration-line underline-offset-2">@item.Phone</a></p>
                     <a href="tel:@tel" class="hidden tabular-nums text-muted hover:text-ink md:order-3 md:block">@item.Phone</a>
                     <p class="hidden truncate md:order-4 md:block @soluk">@item.Service</p>
@@ -261,7 +260,6 @@
             });
         })();
 
-        // Çalışan seçilince hizmet listesinde sadece onun verdiği hizmetler görünür
         (function () {
             var staffSel = document.getElementById('fStaff');
             var serviceSel = document.getElementById('fService');
@@ -284,8 +282,7 @@
             filterBy(serviceSel, staffSel, 'services');
         })();
 
-        // ---- Durum seçici: onay penceresi ve geri alma (arayüz) ----
-        // confirmCancel(select): pencereyi açar; "iptal et" true, vazgeç / Esc false döner
+        // durum seçici
         function confirmCancel(select) {
             var dlg = document.getElementById('cancelAsk');
             var row = select.closest('.list-row');
@@ -306,7 +303,7 @@
                 dlg.showModal();
             });
         }
-        // Vazgeçilirse ya da istek başarısızsa: eski değere dön
+        // Vazgeçilirse ya da istek başarısızsa eski değere dönme
         function revertStatus(select) { select.value = select.dataset.prev; }
         // İstek başarılıysa: yeni değer kaydedilir; iptalse satır soluklaşır, seçici kilitlenir
         function applyStatus(select) {
@@ -319,7 +316,7 @@
             }
         }
 
-        // ---- Durum değişikliği: iptal onaylıysa iptal isteği, değilse güncelleme ----
+        // durum değişikliği
         document.addEventListener("change", async function (e) {
             if (!e.target.matches('select.status-select')) return;
             var select = e.target;

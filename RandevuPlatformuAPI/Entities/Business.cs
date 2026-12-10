@@ -29,6 +29,10 @@ namespace RandevuPlatformuAPI.Entities
         public int CancelLimitHours { get; set; }=2;
         public bool IsActive { get; set; }=true;
         public DateTime CreatedAt { get; set; }=DateTime.UtcNow;
+        //sonradan eklenen ödül indirim parametreleri
+        public bool RewardEnabled { get; set; } = false;
+        public int RewardEveryNthAppointment { get; set; } = 10;
+        public int RewardDiscountRate { get; set; } = 10;
 
         public IList<Appointment> Appointments { get; set; }=new List<Appointment>();
         public IList<User> Users{ get; set; }=new List<User>();

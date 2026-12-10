@@ -12,7 +12,6 @@ namespace RandevuPlatformuAPI.Services.Availability.AvailabilityRules
     public class AppointmentRules : IAvailabilityRule
     {
         public readonly ApiContext _context;
-        private static readonly CultureInfo Tr = new("tr-TR");
 
         public AppointmentRules(ApiContext context)
         {
@@ -51,7 +50,7 @@ namespace RandevuPlatformuAPI.Services.Availability.AvailabilityRules
                     var parts = new List<string>
                     {
                         string.IsNullOrWhiteSpace(a.Customer) ? "Müşteri" : a.Customer,   // ilk parça: arayüz kalın yazar
-                        start.ToString("ddd d MMM", Tr),
+                        start.ToString("ddd d MMM"),
                         $"{start:HH:mm}–{end:HH:mm}"
                     };
                     if (!string.IsNullOrWhiteSpace(a.Service))

@@ -11,9 +11,9 @@ namespace RandevuPlatformuAPI.Services.Availability
         private readonly IReadOnlyList<IAvailabilityRule> _appointment;
         private readonly IReadOnlyList<IAvailabilityRule> _timeoffs;
 
-        public AvailabilityChains(AppointmentRules appointmentRules,TimeOffRules timeOffRules,TimeSlotRules timeSlotRules,WorkingHoursRules workingHoursRules)
+        public AvailabilityChains(AppointmentRules appointmentRules,CustomerRules customerRules,TimeOffRules timeOffRules,TimeSlotRules timeSlotRules,WorkingHoursRules workingHoursRules)
         {
-            _appointment = new IAvailabilityRule[] {timeSlotRules,workingHoursRules,timeOffRules,appointmentRules};
+            _appointment = new IAvailabilityRule[] {timeSlotRules,customerRules,workingHoursRules,timeOffRules,appointmentRules};
             _timeoffs = new IAvailabilityRule[] {timeSlotRules,timeOffRules,appointmentRules};
         }
         public Task<AvailabilityResult> AppointmentAsync(AvailabilityContext availabilityContext)    => ControlRunAsync(_appointment, availabilityContext);

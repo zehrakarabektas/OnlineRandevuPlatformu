@@ -38,6 +38,8 @@ namespace RandevuPlatformuAPI.Entities
         public Guid CancelToken { get; set; } = Guid.NewGuid();
         public DateTime? CancelledAt { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        //ödül indirim uygulandı mı parametre
+        public int? RewardDiscountRate { get; set; }
         [Timestamp]
         public byte[] RowVersion { get; set; }=null!;
 

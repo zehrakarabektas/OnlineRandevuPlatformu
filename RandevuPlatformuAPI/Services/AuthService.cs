@@ -11,6 +11,7 @@ using RandevuPlatformuAPI.Dto.HomeDto;
 using RandevuPlatformuAPI.Dto.Login;
 using RandevuPlatformuAPI.Entities;
 using RandevuPlatformuAPI.Services.Interfaces;
+using RandevuPlatformuAPI.Templates;
 
 namespace RandevuPlatformuAPI.Services
 {
@@ -40,9 +41,10 @@ namespace RandevuPlatformuAPI.Services
             if (user != null && user.IsActive)
             {
 
-                if (user.LockoutEnd != null && user.LockoutEnd > DateTime.UtcNow)
-                    throw new InvalidOperationException("Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.");   
-
+                if (user.LockoutEnd != null && user.LockoutEnd > DateTime.UtcNow){
+                    var minutes = (int)Math.Ceiling((user.LockoutEnd.Value - DateTime.UtcNow).TotalMinutes);
+                    throw new InvalidOperationException($"Çok fazla hatalı deneme. {minutes} dakika sonra tekrar deneyin.");
+                }
                 if (_hasher.PasswordVerify(user, login.Password, user.PasswordHash) == true )
                 {
                     var accessToken=_tokenService.AccessToken(user);
@@ -94,6 +96,7 @@ namespace RandevuPlatformuAPI.Services
                 {
                     Name = business.Name,
                     Slug = business.Url,
+                    Phone= Phone.Normalize(business.Phone),
                     TimeZone = DateTime.UtcNow.ToString(),
 
                     Users = new List<User>()

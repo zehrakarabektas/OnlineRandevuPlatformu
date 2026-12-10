@@ -20,17 +20,17 @@ namespace RandevuPlatformuAPI.Data
                 return;
             }
 
-            // ---------------- İŞLETMELER ----------------
+            //ISLETMELER
             var business = new List<Business>(){
                 new Business{Name="Elite Güzellik Salonu",Slug="elite-kuafor",Phone="05327882877",Email="elitekuafor@gmail.com",Address="İstanbul/Etiler",TimeZone="Europe/Istanbul",SlotMinutes=30},
 
-                new Business{Name="Maya Clinic",Slug="clinic-maya",Phone="532782977",Email="mayaclinic@gmail.com",Address="London",TimeZone="Europe/London",SlotMinutes=15},
+                new Business{Name="Maya Clinic",Slug="clinic-maya",Phone="0532782977",Email="mayaclinic@gmail.com",Address="London",TimeZone="Europe/London",SlotMinutes=15},
             };
             await context.AddRangeAsync(business);
             Console.WriteLine("business kaydediliyor mu?");
             await context.SaveChangesAsync();
 
-            // ---------------- KULLANICILAR (şifre hepsinde: test.123) ----------------
+            // KULLANICILAR (şifre hepsinde: test.123) 
             var users = new List<User>()
             {
                 new User{BusinessId=business[0].Id,FullName="Elit Kayalar",Email="elitkayalar@gmail.com",PasswordHash="",Role=UserRole.manager},
@@ -46,7 +46,7 @@ namespace RandevuPlatformuAPI.Data
             await context.AddRangeAsync(users);
             await context.SaveChangesAsync();
 
-            // ---------------- ÇALIŞANLAR ----------------
+            //CALISANLAR
             var staff = new List<Staff>()
             {
                 new Staff{BusinessId=business[0].Id,UserId=users[0].Id,FullName="Elit Kayalar",Title="Uzman Kuaför",Color="#50b8de"},
@@ -60,7 +60,7 @@ namespace RandevuPlatformuAPI.Data
             await context.AddRangeAsync(staff);
             await context.SaveChangesAsync();
 
-            // ---------------- HİZMETLER ----------------
+            // HIZMETLER 
             var service = new List<Service>()
             {
                 new Service{BusinessId=business[0].Id,Name="Saç Boyama",DurationMinutes=160,Price=3050},
@@ -79,7 +79,7 @@ namespace RandevuPlatformuAPI.Data
             Console.WriteLine("service kaydediliyor mu?");
             await context.SaveChangesAsync();
 
-            // ---------------- MÜŞTERİLER ----------------
+            //MUŞTERİLER
             var customer = new List<Customer>()
             {
                 // Elite Güzellik müşterileri
@@ -110,7 +110,7 @@ namespace RandevuPlatformuAPI.Data
             Console.WriteLine("customer kaydediliyor mu?");
             await context.SaveChangesAsync();
 
-            // ---------------- RANDEVULAR ----------------
+            // RANDEVULAR 
             // Tarihler seed'in çalıştığı güne göre üretilir:
             // bugünden 7 gün öncesinden 7 gün sonrasına kadar.
             // Bugün: her çalışana 2-3 randevu. Diğer günler: her çalışana 0-1 randevu.

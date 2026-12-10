@@ -6,7 +6,7 @@
     ViewData["Title"] = "İşletme ayarları";
     ViewData["Nav"] = "ayarlar";
     var baseUrl = Config.GetConnectionString("UiUrl")!.TrimEnd('/');   // https://randevuplanla.com.tr
-    var host = new Uri(baseUrl).Authority;  
+    var host = new Uri(baseUrl).Authority;
 }
 
 @model BusinessSettingsDto
@@ -119,6 +119,43 @@
             </div>
         </section>
 
+        <!-- ================= MÜŞTERİ İNDİRİMİ ================= -->
+        <section class="mt-8 grid gap-4 lg:grid-cols-[240px_1fr] lg:gap-8">
+            <div class="px-1">
+                <h2 class="text-xl font-bold tracking-tight">Müşteri indirimi</h2>
+                <p class="mt-1 text-sm text-muted">Düzenli gelen müşterilerinize otomatik indirim.</p>
+            </div>
+            <div class="sheet p-5">
+                <fieldset class="field">
+                    <legend class="field-label">Durum</legend>
+                    <div class="seg">
+                        <label><input type="radio" name="RewardEnabled" value="false" @(Model.RewardEnabled == true ? "" : "checked") />Kapalı</label>
+                        <label><input type="radio" name="RewardEnabled" value="true" @(Model.RewardEnabled == true ? "checked" : "") />Açık</label>
+                    </div>
+                </fieldset>
+
+                <div id="rewardFields" @(Model.RewardEnabled == true ? "" : "hidden")>
+                    <div class="grid gap-x-3 sm:grid-cols-2">
+                        <div class="field">
+                            <label class="field-label" for="rewardEvery">Kaçıncı randevuda</label>
+                            <div class="input-group w-full">
+                                <input id="rewardEvery" asp-for="RewardEveryNthAppointment" type="number" min="2" max="50" inputmode="numeric" class="pl-4" placeholder="10" />
+                                <span>. randevu</span>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label class="field-label" for="rewardRate">İndirim oranı</label>
+                            <div class="input-group w-full">
+                                <span class="pr-0">%</span>
+                                <input id="rewardRate" asp-for="RewardDiscountRate" type="number" min="1" max="100" inputmode="numeric" class="pl-1" placeholder="10" />
+                            </div>
+                        </div>
+                    </div>
+                    <p class="field-hint">Müşteriler telefon numaralarına göre tanınır. Sadece tamamlanan randevular sayılır.</p>
+                </div>
+            </div>
+        </section>
+
         <!-- Kaydetme sonucu: alana bağlanamayan hatalar ve iş kuralı hataları (örn. URL adı alınmış) -->
         <div id="setSaveError" class="mt-8 flex gap-3 rounded-xl bg-red-50 p-4 text-[15px] text-red-900 ring-1 ring-red-200" role="alert" hidden>
             <svg class="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>
@@ -155,6 +192,16 @@
             }
         } catch { }
 
+        // müşteri indirimi acık secilince alanları göster,kapalı secilince gizle
+        var rewardFields = document.getElementById('rewardFields');
+        function syncReward() {
+            var on = form.querySelector('input[name="RewardEnabled"]:checked');
+            rewardFields.hidden = !(on && on.value === 'true');
+        }
+        form.querySelectorAll('input[name="RewardEnabled"]').forEach(function (r) {
+            r.addEventListener('change', syncReward);
+        });
+
         function showSaveError(message) {
             document.getElementById('setSaveErrorText').textContent = message;
             saveError.hidden = false;
@@ -164,6 +211,8 @@
         form.addEventListener('reset', function () {
             saveError.hidden = true;
             clearFieldErrors(form);
+            // reset tamamlandıktan sonra secili duruma göre alanları güncelle
+            setTimeout(syncReward);
         });
 
         form.addEventListener('submit', async function (e) {
@@ -176,7 +225,7 @@
                 var res = await fetch(form.action, { method: 'POST', body: new FormData(form) });
                 if (res.ok) {
                     try { sessionStorage.setItem('settingsSaved', '1'); } catch { }
-                    location.reload(); 
+                    location.reload();
                     return;
                 }
                 var data = await res.json().catch(function () { return {}; });

@@ -923,6 +923,14 @@ function apptSourceHtml(source, mode) {
 
             adState('content');
             adApplyStatus(data.status);
+            // Müşteri indirimi uygulandıysa göster
+
+            var reward = document.getElementById('adReward');
+            if (reward) {
+                var rate = data.rewardDiscountRate;
+                document.getElementById('adRewardText').textContent = rate ? '%' + rate + ' müşteri indirimi uygulandı' : '';
+                reward.style.display = rate ? 'flex' : 'none';
+            }
         }
 
         function showAppointmentDetailError(message) {
