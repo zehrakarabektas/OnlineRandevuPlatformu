@@ -99,7 +99,7 @@ dotnet run
 | Rol | E-posta | Şifre |
 |---|---|---|
 | İşletme sahibi | `elitkayalar@gmail.com` | `test.123` |
-| Çalışan | `ceydaa@gmail.com` | `Test.123` |
+| Çalışan | `ceydaa@gmail.com` | `test.123` |
 | Müşteri | Giriş gerekmez | [Örnek sayfa](https://randevuplanla.com.tr/elite-kuafor) |
 
 ## Planlanan Özellikler
