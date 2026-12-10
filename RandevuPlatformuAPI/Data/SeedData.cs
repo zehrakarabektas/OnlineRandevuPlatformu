@@ -53,8 +53,8 @@ namespace RandevuPlatformuAPI.Data
                 new Staff{BusinessId=business[1].Id,UserId=users[1].Id,FullName="Maya Yılmaz",Title="Uzman Psikolog",Color="#62e89c"},
                 new Staff{BusinessId=business[0].Id,FullName="Melek Kara",Title="Güzellik Uzmanı",Color="#005A9C"},
                 new Staff{BusinessId=business[1].Id,UserId=users[2].Id,FullName="Rıfat Çankaya",Title="Psikolog",Color="#A0E0EF"},
-                new Staff{BusinessId=business[1].Id,UserId=users[3].Id,FullName="Fırat Bayrak",Title="Psikiyatrist",Color="#03406c"},
-                new Staff{BusinessId=business[0].Id,FullName="Ceyda Aslan",Title="Nail Art",Color="#39895c"},
+                new Staff{BusinessId=business[1].Id, FullName="Fırat Bayrak", Title="Psikiyatrist", Color="#03406c"},
+                new Staff{BusinessId=business[0].Id, UserId=users[3].Id, FullName="Ceyda Aslan", Title="Nail Art", Color="#39895c"},
 
             };
             await context.AddRangeAsync(staff);
