@@ -1,0 +1,605 @@
+@using RandevuPlatformuUI.Dto.Appointment
+@using RandevuPlatformuUI.Dto.DiscountDto
+
+ @model AppointmentPageDto
+ @{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = (Model.BusinessName ?? "Randevu") + " · Randevu al";
+    var discounts = ViewBag.Discounts as List<GetDiscountDto> ?? new List<GetDiscountDto>();
+}
+@*
+    Müşteri randevu sayfası: /{url-adi}
+    6 adım tek form içinde; adımlar arası geçiş addappointment.js ile (sadece arayüz).
+    Seçeneklerdeki data-label, alttaki çubukta ve özet adımında gösterilen metindir.
+    Hizmetler, çalışanlar, günler ve saatler örnek veridir.
+    "Bu saat az önce doldu" durumunda showSlotTaken() çağrılır: saat seçimine döner ve uyarıyı gösterir.
+*@
+
+<div class="lg:grid lg:min-h-dvh lg:grid-cols-[400px_1fr]">
+
+    <!-- Sol: işletme bilgisi + (masaüstünde) adım listesi -->
+    <aside class="bg-night text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto">
+        @await Html.PartialAsync("_BusinessTitle", Model)
+        <ol class="hidden flex-col gap-1 px-7 pb-10 lg:flex" aria-label="Adımlar">
+            <li>
+                <button type="button" class="step-item" data-step-item="1" disabled>
+                    <span class="step-dot">1</span>
+                    <span class="min-w-0">
+                        <span class="block font-semibold">Hizmet</span>
+                        <span class="block truncate text-sm text-white/50" data-step-value></span>
+                    </span>
+                </button>
+            </li>
+            <li>
+                <button type="button" class="step-item" data-step-item="2" disabled>
+                    <span class="step-dot">2</span>
+                    <span class="min-w-0">
+                        <span class="block font-semibold">Çalışan</span>
+                        <span class="block truncate text-sm text-white/50" data-step-value></span>
+                    </span>
+                </button>
+            </li>
+            <li>
+                <button type="button" class="step-item" data-step-item="3" disabled>
+                    <span class="step-dot">3</span>
+                    <span class="min-w-0">
+                        <span class="block font-semibold">Tarih</span>
+                        <span class="block truncate text-sm text-white/50" data-step-value></span>
+                    </span>
+                </button>
+            </li>
+            <li>
+                <button type="button" class="step-item" data-step-item="4" disabled>
+                    <span class="step-dot">4</span>
+                    <span class="min-w-0">
+                        <span class="block font-semibold">Saat</span>
+                        <span class="block truncate text-sm text-white/50" data-step-value></span>
+                    </span>
+                </button>
+            </li>
+            <li>
+                <button type="button" class="step-item" data-step-item="5" disabled>
+                    <span class="step-dot">5</span>
+                    <span class="min-w-0">
+                        <span class="block font-semibold">Bilgileriniz</span>
+                        <span class="block truncate text-sm text-white/50" data-step-value></span>
+                    </span>
+                </button>
+            </li>
+            <li>
+                <button type="button" class="step-item" data-step-item="6" disabled>
+                    <span class="step-dot">6</span>
+                    <span class="min-w-0">
+                        <span class="block font-semibold">Onay</span>
+                        <span class="block truncate text-sm text-white/50" data-step-value></span>
+                    </span>
+                </button>
+            </li>
+        </ol>
+    </aside> 
+
+<form id="booking" method="post" class="relative pb-36 lg:min-h-dvh lg:overflow-hidden lg:pb-40" novalidate>
+
+    <!-- Arka plan animasyonu: farklı işletmelerden süzülen randevular (sadece masaüstü, tıklamaları engellemez;
+         içerik üstüne gelirse addappointment.js gizler, "hareketi azalt" ayarında durur) -->
+    <div id="bookingDeco" class="float-stage pointer-events-none absolute bottom-24 right-10 hidden h-[500px] w-[500px] select-none transition-opacity duration-300 lg:block" aria-hidden="true">
+        <div class="float-chip" style="left:30px; --c:#2b8fd6; animation-delay:-0.0s">
+            <span class="float-chip-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3c-2.5 0-4 2-4 4.5 0 3 1.5 4.5 2 7.5.4 2.6 1 6 2.6 6 1.4 0 1.6-3 2.2-5 .3-1 .8-1.5 1.2-1.5s.9.5 1.2 1.5c.6 2 .8 5 2.2 5 1.6 0 2.2-3.4 2.6-6 .5-3 2-4.5 2-7.5C21 5 19.5 3 17 3c-2 0-3 1-5 1S9 3 7 3Z"/></svg></span>
+            <span class="min-w-0 flex-1">
+                <span class="num block text-xl leading-none">09:30</span>
+                <span class="mt-1 block truncate text-sm text-muted">Diş muayenesi, 30 dk</span>
+            </span>
+            <span class="float-chip-check" style="animation-delay:-0.0s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        </div>
+        <div class="float-chip is-back" style="left:230px; --c:#e0457b; animation-delay:-2.6s">
+            <span class="float-chip-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg></span>
+            <span class="min-w-0 flex-1">
+                <span class="num block text-xl leading-none">10:00</span>
+                <span class="mt-1 block truncate text-sm text-muted">Pilates dersi, 50 dk</span>
+            </span>
+            <span class="float-chip-check" style="animation-delay:-2.6s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        </div>
+        <div class="float-chip" style="left:110px; --c:#e8a13a; animation-delay:-5.2s">
+            <span class="float-chip-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="4" cy="8" r="2"/><path d="M8 14a4 4 0 0 1 8 0c0 2 1.5 3 1.5 4.5A2.5 2.5 0 0 1 15 21c-1.2 0-2-.6-3-.6s-1.8.6-3 .6a2.5 2.5 0 0 1-2.5-2.5C6.5 17 8 16 8 14Z"/></svg></span>
+            <span class="min-w-0 flex-1">
+                <span class="num block text-xl leading-none">10:45</span>
+                <span class="mt-1 block truncate text-sm text-muted">Veteriner, 20 dk</span>
+            </span>
+            <span class="float-chip-check" style="animation-delay:-5.2s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        </div>
+        <div class="float-chip" style="left:250px; --c:#3aa776; animation-delay:-7.8s">
+            <span class="float-chip-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/></svg></span>
+            <span class="min-w-0 flex-1">
+                <span class="num block text-xl leading-none">11:30</span>
+                <span class="mt-1 block truncate text-sm text-muted">Klasik masaj, 60 dk</span>
+            </span>
+            <span class="float-chip-check" style="animation-delay:-7.8s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        </div>
+        <div class="float-chip is-back" style="left:10px; --c:#7c6fd6; animation-delay:-10.4s">
+            <span class="float-chip-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5v5Z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/><path d="M5 12h14"/></svg></span>
+            <span class="min-w-0 flex-1">
+                <span class="num block text-xl leading-none">13:00</span>
+                <span class="mt-1 block truncate text-sm text-muted">Oto yıkama, 40 dk</span>
+            </span>
+            <span class="float-chip-check" style="animation-delay:-10.4s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        </div>
+        <div class="float-chip" style="left:190px; --c:#d9573b; animation-delay:-13.0s">
+            <span class="float-chip-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span>
+            <span class="min-w-0 flex-1">
+                <span class="num block text-xl leading-none">14:00</span>
+                <span class="mt-1 block truncate text-sm text-muted">Özel ders, 90 dk</span>
+            </span>
+            <span class="float-chip-check" style="animation-delay:-13.0s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        </div>
+        <div class="float-chip" style="left:80px; --c:#2fa7a3; animation-delay:-15.6s">
+            <span class="float-chip-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+            <span class="min-w-0 flex-1">
+                <span class="num block text-xl leading-none">15:15</span>
+                <span class="mt-1 block truncate text-sm text-muted">Fizyoterapi, 45 dk</span>
+            </span>
+            <span class="float-chip-check" style="animation-delay:-15.6s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        </div>
+        <div class="float-chip is-back" style="left:240px; --c:#e0457b; animation-delay:-18.2s">
+            <span class="float-chip-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg></span>
+            <span class="min-w-0 flex-1">
+                <span class="num block text-xl leading-none">16:00</span>
+                <span class="mt-1 block truncate text-sm text-muted">Saç kesimi, 45 dk</span>
+            </span>
+            <span class="float-chip-check" style="animation-delay:-18.2s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        </div>
+        <div class="float-chip" style="left:40px; --c:#2b8fd6; animation-delay:-20.8s">
+            <span class="float-chip-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></span>
+            <span class="min-w-0 flex-1">
+                <span class="num block text-xl leading-none">17:00</span>
+                <span class="mt-1 block truncate text-sm text-muted">Danışmanlık, 50 dk</span>
+            </span>
+            <span class="float-chip-check" style="animation-delay:-20.8s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        </div>
+        <div class="float-chip" style="left:160px; --c:#e8a13a; animation-delay:-23.4s">
+            <span class="float-chip-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3Z"/><circle cx="12" cy="13" r="3"/></svg></span>
+            <span class="min-w-0 flex-1">
+                <span class="num block text-xl leading-none">18:30</span>
+                <span class="mt-1 block truncate text-sm text-muted">Fotoğraf çekimi, 15 dk</span>
+            </span>
+            <span class="float-chip-check" style="animation-delay:-23.4s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        </div>
+    </div>
+
+
+    <!-- Adım göstergesi -->
+    <div class="sticky top-0 z-20 bg-night px-4 pb-4 pt-2 text-white lg:hidden">
+        <div class="mx-auto max-w-xl">
+            <p class="mb-2.5 flex items-baseline justify-between text-sm">
+                <span class="font-semibold" id="stepTitle">Hizmet seçin</span>
+                <span class="tabular-nums text-white/55"><span id="stepNo">1</span> / 6</span>
+            </p>
+            <div class="steps" aria-hidden="true">
+                <span class="is-done"></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="relative mx-auto max-w-xl px-4 pt-6 lg:max-w-3xl lg:px-12 lg:pt-14">
+
+        <!-- 1. HİZMET -->
+        <section data-step="1" data-title="Hizmet seçin">
+            <h2 class="mb-4 text-2xl font-bold tracking-tight lg:text-3xl">Hangi hizmeti almak istersiniz?</h2>
+            <div id="servicesSkeleton" class="grid gap-2.5 md:grid-cols-2" aria-hidden="true" hidden>
+                <div class="choice pointer-events-none"><span class="flex-1 space-y-2.5"><span class="skeleton block h-4 w-28"></span><span class="skeleton block h-3 w-40"></span></span><span class="space-y-2"><span class="skeleton block h-5 w-14"></span><span class="skeleton ml-auto block h-3 w-9"></span></span><span class="skeleton size-6 rounded-full"></span></div>
+                <div class="choice pointer-events-none"><span class="flex-1 space-y-2.5"><span class="skeleton block h-4 w-28"></span><span class="skeleton block h-3 w-40"></span></span><span class="space-y-2"><span class="skeleton block h-5 w-14"></span><span class="skeleton ml-auto block h-3 w-9"></span></span><span class="skeleton size-6 rounded-full"></span></div>
+                <div class="choice pointer-events-none"><span class="flex-1 space-y-2.5"><span class="skeleton block h-4 w-28"></span><span class="skeleton block h-3 w-40"></span></span><span class="space-y-2"><span class="skeleton block h-5 w-14"></span><span class="skeleton ml-auto block h-3 w-9"></span></span><span class="skeleton size-6 rounded-full"></span></div>
+                <div class="choice pointer-events-none"><span class="flex-1 space-y-2.5"><span class="skeleton block h-4 w-28"></span><span class="skeleton block h-3 w-40"></span></span><span class="space-y-2"><span class="skeleton block h-5 w-14"></span><span class="skeleton ml-auto block h-3 w-9"></span></span><span class="skeleton size-6 rounded-full"></span></div>
+            </div>
+            <div id="servicesList" class="grid gap-2.5 md:grid-cols-2">
+           
+                @foreach(var service in Model.Services)
+                {
+                    var disc = discounts.FirstOrDefault(d => d.ServiceId == service.Id)
+                            ?? discounts.FirstOrDefault(d => d.ServiceId == null);
+
+                    <label class="choice">
+                        <input type="radio" name="ServiceId" value="@service.Id"
+                               data-label="@service.Name, @service.DurationMinutes dk"
+                               data-name="@service.Name"
+                               data-desc="@service.Description" required />
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-[17px] font-semibold">@service.Name</span>
+                            @if (!string.IsNullOrWhiteSpace(service.Description))
+                            {
+                                <span class="svc-short" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:2px;font-size:14px;color:var(--color-muted)">@service.Description</span>
+                                @if (service.Description.Length > 40)
+                                {
+                                    <button type="button" class="svc-peek" data-peek>Devamını oku</button>
+                                }
+                            }
+                        </span>
+                        <span class="shrink-0 text-right">
+                            @if (disc is not null)
+                            {
+                                var newPrice = Math.Round(service.Price * (100 - disc.Percent) / 100m, 2);
+                                <span class="block text-sm text-muted line-through">₺@service.Price.ToString("0.##")</span>
+                                <span class="num block text-xl leading-none">₺@newPrice.ToString("0.##")</span>
+                                <span class="mt-1 inline-block rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-ink">%@disc.Percent indirim</span>
+                            }
+                            else
+                            {
+                                <span class="num block text-xl leading-none">₺@service.Price</span>
+                                <span class="mt-1 block text-sm text-muted">@service.DurationMinutes dk</span>
+                            }
+                        </span>
+                        <span class="choice-mark" aria-hidden="true"></span>
+                    </label> 
+                }
+            </div>
+            <!-- Seçilen hizmetin tam açıklaması -->
+            <div id="svcDetail" class="svc-detail" hidden aria-live="polite">
+                <p class="svc-detail-title" id="svcDetailTitle"></p>
+                <p class="svc-detail-text" id="svcDetailText"></p>
+            </div>
+        </section>
+
+        <!-- 2. ÇALIŞAN -->
+        <section data-step="2" data-title="Çalışan seçin" hidden>
+            <h2 class="mb-4 text-2xl font-bold tracking-tight lg:text-3xl">Hizmeti kimden almak istersiniz?</h2>
+            <div id="staffSkeleton" class="grid gap-2.5 md:grid-cols-2" aria-hidden="true" hidden>
+                <div class="choice pointer-events-none"><span class="skeleton size-10 shrink-0 rounded-full"></span><span class="flex-1 space-y-2.5"><span class="skeleton block h-4 w-32"></span><span class="skeleton block h-3 w-20"></span></span><span class="skeleton size-6 rounded-full"></span></div>
+                <div class="choice pointer-events-none"><span class="skeleton size-10 shrink-0 rounded-full"></span><span class="flex-1 space-y-2.5"><span class="skeleton block h-4 w-32"></span><span class="skeleton block h-3 w-20"></span></span><span class="skeleton size-6 rounded-full"></span></div>
+                <div class="choice pointer-events-none"><span class="skeleton size-10 shrink-0 rounded-full"></span><span class="flex-1 space-y-2.5"><span class="skeleton block h-4 w-32"></span><span class="skeleton block h-3 w-20"></span></span><span class="skeleton size-6 rounded-full"></span></div>
+                <div class="choice pointer-events-none"><span class="skeleton size-10 shrink-0 rounded-full"></span><span class="flex-1 space-y-2.5"><span class="skeleton block h-4 w-32"></span><span class="skeleton block h-3 w-20"></span></span><span class="skeleton size-6 rounded-full"></span></div>
+            </div>
+            <div id="staffList" class="grid gap-2.5 md:grid-cols-2">
+            <label class="choice">
+                <input type="radio" name="StaffId" value="0" data-label="Fark etmez" required />
+                <span class="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-accent">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" /></svg>
+                </span>
+                <span class="min-w-0 flex-1">
+                    <span class="block text-[17px] font-semibold">Fark etmez</span>
+                    <span class="mt-0.5 block text-sm text-muted">İlk müsait çalışana yazılırsınız. En çok saat seçeneği burada.</span>
+                </span>
+                <span class="choice-mark" aria-hidden="true"></span>
+            </label>
+            
+            @foreach (var staff in Model.Staff)
+            {
+                // Her hizmet için "hizmetId:eskiFiyat:indirimliFiyat"
+                var prices = string.Join(",", staff.Service.Select(x =>
+                {
+                    var p = x.Price ?? Model.Services.FirstOrDefault(s => s.Id == x.ServiceId)?.Price ?? 0;
+                    var d = discounts.FirstOrDefault(k => k.ServiceId == x.ServiceId)
+                         ?? discounts.FirstOrDefault(k => k.ServiceId == null);
+                    var np = d is null ? p : Math.Round(p * (100 - d.Percent) / 100m, 2);
+                    return x.ServiceId + ":" + p.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                                       + ":" + np.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }));
+
+                <label class="choice"
+                       data-services=",@string.Join(",", staff.Service.Select(x => x.ServiceId)),"
+                       data-prices=",@prices,"
+                       data-days=",@string.Join(",", staff.WorkingDays),"
+                       data-off=",@string.Join(",", staff.TimeOffDays),">
+                    <input type="radio" name="StaffId" value="@staff.Id" data-label="@staff.FullName" required />
+                    <span class="avatar" style="--c:@(staff.Color ?? "#84cc16")">@staff.FullName?.Substring(0, 1)</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-[17px] font-semibold">@staff.FullName</span>
+                        <span class="mt-0.5 block text-sm text-muted">@staff.Title</span>
+                    </span>
+                    <span class="num shrink-0 text-right text-xl leading-none" data-staff-price></span>
+                    <span class="choice-mark" aria-hidden="true"></span>
+                </label>
+            }
+            </div>
+        </section>
+        
+        <!-- 3. TARİH (önümüzdeki 30 gün; çalışılmayan günler disabled) -->
+        <section data-step="3" data-title="Tarih seçin" hidden>
+            <h2 class="mb-4 text-2xl font-bold tracking-tight lg:text-3xl">Hangi gün?</h2>
+            @{
+                var tr = new System.Globalization.CultureInfo("tr-TR");
+                var today = DateTime.Today;
+                var days = Enumerable.Range(0, 30).Select(i => today.AddDays(i));
+            }
+            <div class="lg:grid lg:grid-cols-2 lg:gap-3">
+                @foreach (var month in days.GroupBy(d => new { d.Year, d.Month }))
+                {
+                    var first = month.First();
+                    var offset = ((int)first.DayOfWeek + 6) % 7;
+                    <div class="sheet mb-3 p-3 sm:p-4">
+                        <p class="num mb-2 px-1 text-xl">@first.ToString("MMMM yyyy", tr)</p>
+                        <div class="grid grid-cols-7 gap-1 pb-1 text-center text-xs font-medium text-muted"><span>Pt</span><span>Sa</span><span>Ça</span><span>Pe</span><span>Cu</span><span>Ct</span><span>Pz</span></div>
+                        <div class="grid grid-cols-7 gap-1">
+                            @for (var i = 0; i < offset; i++) { <span></span> }
+                            @foreach (var d in month)
+                            {
+                                <label class="day@(d == today ? " is-today" : "")">
+                                    <input type="radio" name="Date" value="@d.ToString("yyyy-MM-dd")" data-dow="@((int)d.DayOfWeek)"
+                                           data-label="@d.ToString("dddd, d MMMM", tr)" required />
+                                    <span>@d.Day</span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+            <p class="px-1 text-sm text-muted">Üstü çizili günlerde seçtiğiniz çalışan müsait değil.</p>
+        </section>
+
+        <!-- 4. SAAT (yalnızca boş saatler) -->
+        <section data-step="4" data-title="Saat seçin" hidden>
+            <h2 class="text-2xl font-bold tracking-tight lg:text-3xl">Saat seçin</h2>
+            <p class="mb-4 mt-1 text-muted" data-sum-inline="date">—</p>
+        
+            <div id="slotTaken" class="note-warn mb-4" role="alert" hidden>
+                <p class="font-semibold">Bu saat az önce doldu.</p>
+                <p class="mt-0.5 text-sm text-amber-900/80">Başka biri sizden önce aldı. Lütfen aşağıdan başka bir saat seçin.</p>
+            </div>
+        
+            <div id="slotsList"></div>
+        
+            <div id="noSlots" class="note-info mt-4" hidden>
+                <p class="font-semibold">Bu gün için boş saat kalmadı.</p>
+                <p class="mt-0.5 text-sm text-muted">Başka bir gün seçin ya da çalışan seçiminde "Fark etmez"i deneyin.</p>
+            </div>
+        </section>
+
+        <!-- 5. BİLGİLER -->
+        <section data-step="5" data-title="Bilgileriniz" hidden>
+            <h2 class="mb-4 text-2xl font-bold tracking-tight lg:text-3xl">Bilgileriniz</h2>
+            <div class="sheet p-5">
+                <div class="field">
+                    <label class="field-label" for="cName">Ad soyad</label>
+                    <input id="cName" name="CustomerName" class="input" autocomplete="name" required />
+                </div>
+                <div class="grid gap-x-3 md:grid-cols-2">
+                <div class="field">
+                    <label class="field-label" for="cPhone">Telefon</label>
+                    <input id="cPhone" name="CustomerPhone" type="tel" inputmode="tel" autocomplete="tel" class="input" placeholder="05xx xxx xx xx" required />
+                </div>
+                <div class="field">
+                    <label class="field-label" for="cEmail">E-posta</label>
+                    <input id="cEmail" name="CustomerEmail" type="email" inputmode="email" autocomplete="email" class="input" placeholder="ornek@mail.com" required />
+                    <p class="field-hint">Onay ve hatırlatma e-postası bu adrese gelir.</p>
+                </div>
+                </div>
+                <div class="field">
+                    <label class="field-label" for="cNote">Not <span class="font-normal text-muted">(isteğe bağlı)</span></label>
+                    <textarea id="cNote" name="Note" class="input" rows="3" placeholder="İşletmeye iletmek istediğiniz bir şey varsa"></textarea>
+                </div>
+                <label class="flex cursor-pointer items-start gap-3 rounded-xl bg-field p-4">
+                    <input type="checkbox" name="KvkkAccepted" value="true" class="mt-0.5 size-5 shrink-0 cursor-pointer accent-ink" required />
+                    <span class="text-sm leading-relaxed"><a href="#" class="font-semibold underline underline-offset-2">KVKK aydınlatma metnini</a> okudum, kişisel verilerimin randevu için işlenmesini kabul ediyorum.</span>
+                </label>
+            </div>
+        </section>
+
+        <!-- 6. ÖZET VE ONAY -->
+        <section data-step="6" data-title="Özet ve onay" hidden>
+            <h2 class="mb-4 text-2xl font-bold tracking-tight lg:text-3xl">Her şey doğru mu?</h2>
+            <div class="sheet overflow-hidden">
+                <div class="bg-night px-5 py-4 text-white">
+                    <p class="num text-[28px] leading-tight text-accent" data-sum="when">Çarşamba, 11 Kasım, 13:00</p>
+                </div>
+                <dl class="divide-y divide-line">
+                    <div class="flex items-start gap-4 px-5 py-3.5">
+                        <dt class="w-20 shrink-0 pt-px text-sm text-muted">Hizmet</dt>
+                        <dd class="min-w-0 flex-1 font-semibold" data-sum="service">—</dd>
+                        <button type="button" class="shrink-0 text-sm font-semibold text-muted underline underline-offset-2 hover:text-ink" data-goto="1">Değiştir</button>
+                    </div>
+                    <div class="flex items-start gap-4 px-5 py-3.5">
+                        <dt class="w-20 shrink-0 pt-px text-sm text-muted">Çalışan</dt>
+                        <dd class="min-w-0 flex-1 font-semibold" data-sum="staff">—</dd>
+                        <button type="button" class="shrink-0 text-sm font-semibold text-muted underline underline-offset-2 hover:text-ink" data-goto="2">Değiştir</button>
+                    </div>
+                    <div class="flex items-start gap-4 px-5 py-3.5">
+                        <dt class="w-20 shrink-0 pt-px text-sm text-muted">Zaman</dt>
+                        <dd class="min-w-0 flex-1 font-semibold" data-sum="when">—</dd>
+                        <button type="button" class="shrink-0 text-sm font-semibold text-muted underline underline-offset-2 hover:text-ink" data-goto="3">Değiştir</button>
+                    </div>
+                    <div class="flex items-start gap-4 px-5 py-3.5">
+                        <dt class="w-20 shrink-0 pt-px text-sm text-muted">Siz</dt>
+                        <dd class="min-w-0 flex-1" data-sum="customer">—</dd>
+                        <button type="button" class="shrink-0 text-sm font-semibold text-muted underline underline-offset-2 hover:text-ink" data-goto="5">Değiştir</button>
+                    </div>
+                </dl>
+            </div>
+            <p class="mt-3 px-1 text-sm text-muted">Onayladığınızda randevunuz oluşturulur ve e-posta adresinize onay gönderilir.</p>
+            <p id="bookingError" class="field-error mt-3 px-1" role="alert" hidden></p>
+        </section>
+    </div>
+
+    <!-- Alt çubuk: seçimlerin özeti + Geri / Devam -->
+    <div class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur lg:left-[400px]">
+        <div class="mx-auto max-w-xl px-4 pb-[max(env(safe-area-inset-bottom),14px)] pt-3 lg:max-w-3xl lg:px-12 lg:py-4">
+            <p class="mb-2.5 truncate text-sm text-muted lg:hidden" id="liveSummary">Bir hizmet seçerek başlayın.</p>
+            <div class="flex gap-2">
+                <button type="button" class="btn btn-light" id="backBtn" hidden>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+                    Geri
+                </button>
+                <button type="button" class="btn btn-dark h-12 flex-1 text-base" id="nextBtn" disabled>Devam</button>
+            </div>
+        </div>
+    </div>
+</form>
+</div>
+
+@section Scripts {
+    <script src="~/js/addappointment.js" asp-append-version="true"></script>
+    <script>
+        // hizmet açıklaması paneli: "Devamını oku" ile ya da hizmet seçilince açılır
+        (function () {
+            var box = document.getElementById('svcDetail');
+            var list = document.getElementById('servicesList');
+            if (!box || !list) return;
+
+            function show(radio) {
+                var desc = radio ? (radio.dataset.desc || '').trim() : '';
+                box.hidden = !desc;
+                if (!desc) return;
+                document.getElementById('svcDetailTitle').textContent = radio.dataset.name + ' hakkında';
+                document.getElementById('svcDetailText').textContent = desc;
+                box.style.animation = 'none'; box.offsetHeight; box.style.animation = '';
+                box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+
+            list.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-peek]');
+                if (!btn) return;
+                e.preventDefault();   // label tıklanmış sayılıp hizmet seçilmesin
+                show(btn.closest('.choice').querySelector('input[name="ServiceId"]'));
+            });
+
+            document.addEventListener('change', function (e) {
+                if (e.target.name === 'ServiceId') show(e.target);
+            });
+        })();
+
+        document.addEventListener('change', function (e) {
+            var n = e.target.name;
+            if (n === 'ServiceId') {
+                document.querySelectorAll('#staffList [data-services]').forEach(function (l) {
+                    var ok = l.dataset.services.indexOf(',' + e.target.value + ',') !== -1;
+                    l.style.display = ok ? '' : 'none';
+                    if (!ok) l.querySelector('input').checked = false;
+
+                    var m = l.dataset.prices.match(new RegExp(',' + e.target.value + ':([\\d.]+):([\\d.]+),'));
+                    var priceEl = l.querySelector('[data-staff-price]');
+                    var fmt = function (v) { return '₺' + parseFloat(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, useGrouping: false }); };
+
+                    if (!m) {
+                        priceEl.innerHTML = '';
+                    } else if (parseFloat(m[1]) === parseFloat(m[2])) {
+                        priceEl.innerHTML = fmt(m[2]);
+                    } else {
+                        priceEl.innerHTML = '<s class="block text-sm text-muted">' + fmt(m[1]) + '</s>' + fmt(m[2]);
+                    }
+                });
+            }
+            if (n === 'ServiceId' || n === 'StaffId') {
+                var picked = document.querySelector('input[name="StaffId"]:checked');
+                var labels = picked && picked.value !== '0'
+                    ? [picked.closest('label')]
+                    : [].filter.call(document.querySelectorAll('#staffList [data-days]'), function (l) { return l.style.display !== 'none'; });
+                document.querySelectorAll('input[name="Date"]').forEach(function (d) {
+                    var open = labels.some(function (l) { return l.dataset.days.indexOf(',' + d.dataset.dow + ',') !== -1 && l.dataset.off.indexOf(',' + d.value + ',') === -1; });
+                    d.disabled = !open;
+                    if (!open) d.checked = false;
+                });
+            }
+            if (n === 'Date' || ((n === 'ServiceId' || n === 'StaffId') && document.querySelector('[name=Date]:checked'))) {
+                getSlots();
+            }
+        });
+
+        async function getSlots() {
+            const serviceId = document.querySelector('[name=ServiceId]:checked').value;
+            const date = document.querySelector('[name=Date]:checked').value;
+            const staff = document.querySelector('[name=StaffId]:checked');
+        
+            let url = `${location.pathname}/randevusaati?serviceId=${serviceId}&date=${date}`;
+            if (staff && staff.value !== '0') url += `&staffId=${staff.value}`;
+        
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(response.status);
+                const slots = await response.json();
+                console.log(slots);
+                let html = '';
+                slots.forEach(t => {
+                    html += `<label class="slot-pick"><input type="radio" name="Time" value="${t}" data-label="${t}" required /><span>${t}</span></label>`;
+                });
+                document.getElementById('slotsList').innerHTML =
+                    `<div class="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">${html}</div>`;
+                document.getElementById('noSlots').hidden = slots.length > 0;
+            } catch (err) {
+                console.log('Saatler alınamadı', err);
+            }
+        }
+        (function(){
+            var form=document.getElementById("booking");
+            var btn=document.getElementById("nextBtn");
+            var lastStep = form && form.querySelector('section[data-step="6"]');
+            var errorBox = document.getElementById('bookingError');
+            if (!form || !btn || !lastStep || !errorBox) return;
+
+            form.addEventListener('submit',function(e){
+                e.preventDefault();
+            });
+
+            btn.addEventListener('click', function(e){
+                if(lastStep.hidden)
+                    return;
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                sendAppointment();
+            },true);
+
+            async function sendAppointment(){
+                errorBox.hidden=true;
+                clearFieldErrors(form);
+                var data= new FormData(form);
+                data.set('StartAt',data.get('Date')+ 'T' + data.get('Time'));
+                data.set('Phone',data.get('CustomerPhone')|| '');
+                data.set('CustomerNote',data.get('Note')|| '');
+                data.set('Email',data.get('CustomerEmail')||'');
+
+                var label = btn.textContent;
+                btn.disabled = true;                      
+                btn.textContent = 'Gönderiliyor…';
+                try{
+                    const response=await fetch(location.pathname.replace(/\/$/, '') + '/randevu/olustur', {
+                        method: 'POST',
+                        body: data
+                    });
+                    
+                    const result= await response.json().catch(function(){
+                        return{};
+                    });
+
+                    if(response.ok && result.redirect){
+                        location.href=result.redirect;
+                        return;
+                    }
+                    if(response.status===429 && result.redirect){   
+                        location.href=result.redirect;
+                        return;
+                    }
+                    if(response.status===409){
+                        showSlotTaken();
+                        getSlots();
+                        return;
+                    }
+                    // API alan adlarını bu formdaki input adlarına çevir
+                    var map = { Phone: 'CustomerPhone', Email: 'CustomerEmail', CustomerNote: 'Note' };
+                    var errs = {};
+                    Object.keys(result.errors || {}).forEach(function (k) { errs[map[k] || k] = result.errors[k]; });
+                    
+                    // Hata 5. adımdaki bir alanla ilgiliyse oraya dön ve alanın altına yaz
+                    var step5 = form.querySelector('section[data-step="5"]');
+                    var inStep5 = Object.keys(errs).some(function (k) { return step5.querySelector('[name="' + k + '"]'); });
+                    if (inStep5) {
+                        btn.disabled = false;
+                        btn.textContent = label;
+                        lastStep.querySelector('[data-goto="5"]').click();
+                        clearFieldErrors(form);
+                        showFieldErrors(form, errs);
+                        var first = form.querySelector('.is-invalid');
+                        if (first) first.focus();
+                        return;
+                    }
+                    errorBox.textContent = result.message || 'Randevu oluşturulamadı. Tekrar deneyin.';
+                    errorBox.hidden = false;
+                } catch {
+                    errorBox.textContent = 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.';
+                    errorBox.hidden = false;
+                } finally {
+                    if (!lastStep.hidden) {
+                        btn.disabled = false;
+                        btn.textContent = label;
+                    }
+                }
+            }
+        })();
+                
+    </script>
+}

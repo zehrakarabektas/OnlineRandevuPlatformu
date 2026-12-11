@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="tr" style="background:#0e0e10">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0e0e10" />
+    <title>@ViewData["Title"] · Randevu</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <meta name="color-scheme" content="light only">
+</head>
+<body class="min-h-dvh bg-night font-sans text-ink antialiased">
+    <div id="pageLoader" class="page-loader" aria-hidden="true"></div>
+    <main class="flex min-h-dvh flex-col lg:grid lg:grid-cols-[1fr_minmax(0,600px)] lg:gap-6 lg:p-6">
+
+        <!-- Üst / sol koyu alan -->
+        <aside class="relative overflow-hidden px-6 pb-9 pt-[max(env(safe-area-inset-top),28px)] text-white
+                      lg:flex lg:flex-col lg:justify-between lg:rounded-[28px] lg:border lg:border-white/[0.06] lg:bg-white/[0.02] lg:p-12">
+            <!-- Lime ışıltı -->
+            <div class="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-accent/25 blur-3xl lg:-left-32 lg:right-auto lg:top-auto lg:-bottom-32 lg:size-[28rem]"></div>
+
+            <a href="/" class="relative z-10 inline-flex items-center gap-2.5 text-lg font-extrabold tracking-tight">
+                <span class="grid size-9 place-items-center rounded-xl bg-accent text-ink">R</span>
+                Randevu
+            </a>
+
+            <div class="relative z-10 mt-8 lg:mt-0">
+                @RenderSection("Brand", required: false)
+            </div>
+        </aside>
+
+        <!-- Form kartı: telefonda alttan açılan sayfa, masaüstünde yüzen kart -->
+        <section class="flex-1 rounded-t-[28px] bg-surface px-6 pb-[max(env(safe-area-inset-bottom),40px)] pt-3
+                        lg:flex lg:items-center lg:rounded-[28px] lg:px-14 lg:py-6">
+            <!-- Tutma çubuğu (sadece telefonda, dekoratif) -->
+            <div class="mx-auto mb-7 h-1 w-10 rounded-full bg-line lg:hidden" aria-hidden="true"></div>
+
+            <div class="mx-auto w-full @(ViewData["Wide"] is true ? "max-w-[600px]" : "max-w-[440px]")">
+                @RenderBody()
+            </div>
+        </section>
+    </main>
+
+    <script src="~/js/ui-loading.js" asp-append-version="true"></script>
+
+    <script src="~/js/auth.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

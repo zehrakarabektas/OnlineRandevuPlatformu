@@ -1,0 +1,409 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "İşletme Kaydı";
+    ViewData["Wide"] = true;
+    var baseUrl = Config.GetConnectionString("UiUrl")!.TrimEnd('/');   // https://randevuplanla.com.tr
+    var host = new Uri(baseUrl).Authority;  
+}
+
+@section Brand {
+    <h2 class="text-[28px] font-extrabold leading-[1.1] tracking-tight lg:text-5xl">
+        İşletmenize özel<br />
+        <span class="text-accent">randevu sayfası</span>, dakikalar içinde.
+    </h2>
+    <p class="mt-4 hidden max-w-sm leading-relaxed text-white/60 lg:block">
+        Kaydolun, kendi bağlantınızı alın ve müşterileriniz 7/24 randevu oluştursun.
+    </p>
+
+    <div class="mt-6 inline-flex max-w-full items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] py-1.5 pl-1.5 pr-4 lg:mt-10"
+         aria-hidden="true">
+        <span class="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-ink">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+        </span>
+        <span class="truncate text-sm font-semibold text-white/90">
+            @host/<span class="text-accent" id="brandSlug">isletmeniz</span>
+        </span>
+    </div>
+}
+
+<div class="mb-8 lg:mb-5">
+    <h1 class="text-[26px] font-extrabold tracking-tight lg:text-[30px]">İşletmenizi kaydedin</h1>
+    <p class="mt-1 text-muted">Ücretsiz hesap oluşturun, hemen randevu almaya başlayın.</p>
+</div>
+
+<form method="post" id="registerForm">
+    <div class="section-label lg:hidden">İşletme bilgileri</div>
+
+    <div class="grid gap-x-4 lg:grid-cols-2">
+        <div class="mb-5 lg:mb-4" data-field>
+            <label for="businessName" class="form-label">İşletme adı</label>
+            <input type="text" id="businessName" name="Name" class="form-input" placeholder="Örn. Kuaför Ayşe"
+                   required />
+        </div>
+        <div class="mb-5 lg:mb-4" data-field>
+            <label for="phone" class="form-label">Telefon</label>
+            <input type="tel" id="phone" name="User.Phone" class="form-input" placeholder="05xx xxx xx xx"
+                   autocomplete="tel" inputmode="tel"/>
+        </div>
+        
+    </div>
+    <div class="mb-5 lg:mb-4" data-field>
+            <label for="slug" class="form-label">URL adı</label>
+            <div
+                class="flex h-[52px] lg:h-11 overflow-hidden rounded-xl border-[1.5px] border-transparent bg-field transition
+                hover:border-line focus-within:border-ink focus-within:bg-surface focus-within:ring-4 focus-within:ring-ink/5">
+                <span class="flex items-center whitespace-nowrap pl-4 text-base text-muted">randevu.com/</span>
+                <input type="text" id="slug" name="Url"
+                       class="w-full min-w-0 bg-transparent pr-4 text-base font-semibold text-ink placeholder:font-normal placeholder:text-[#a1a1aa] focus:outline-none"
+                       placeholder="kuafor-ayse" autocomplete="off" autocapitalize="off" spellcheck="false" required />
+            </div>
+            <p class="form-hint" id="slugHint">Öneridir, değiştirebilirsiniz.</p>
+            <!-- Öneriler: showSlugSuggestions([...]) doldurur, tıklanınca URL alanına yazılır -->
+            <div id="slugSuggestions" class="mt-2 flex flex-wrap items-center gap-2" hidden>
+                <span class="text-[13px] text-muted">Öneriler:</span>
+            </div>
+        </div>
+
+    <div class="section-label lg:hidden">Yetkili bilgileri</div>
+
+    <div class="mb-5 lg:mb-4" data-field>
+        <label for="fullName" class="form-label">Ad soyad</label>
+        <input type="text" id="fullName" name="User.FullName" class="form-input" placeholder="Ayşe Yılmaz"
+               autocomplete="name" required />
+    </div>
+
+    
+    <div class="mb-5 lg:mb-4" data-field>
+        <label for="email" class="form-label">E-posta</label>
+        <input type="email" id="email" name="User.Email" class="form-input" placeholder="ornek@isletme.com"
+               autocomplete="email" inputmode="email" required />
+        <p class="form-hint" id="emailHint"></p>
+    </div>
+       
+    <div class="grid gap-x-4 sm:grid-cols-2">
+        <div class="mb-5 lg:mb-4" data-field>
+            <label for="password" class="form-label">Şifre</label>
+            <div class="relative">
+                <input type="password" id="password" name="User.Password" class="form-input pr-14"
+                       placeholder="En az 8 karakter" autocomplete="new-password" required />
+                <button type="button" class="toggle-pass" data-target="password" aria-label="Şifreyi göster">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                    </svg>
+                </button>
+            </div>
+            <div class="mt-2.5 flex gap-1" id="strength" aria-hidden="true">
+                <span class="h-1 flex-1 rounded-full bg-line"></span>
+                <span class="h-1 flex-1 rounded-full bg-line"></span>
+                <span class="h-1 flex-1 rounded-full bg-line"></span>
+                <span class="h-1 flex-1 rounded-full bg-line"></span>
+            </div>
+        </div>
+        <div class="mb-5 lg:mb-4" data-field>
+            <label for="password2" class="form-label">Şifre tekrarı</label>
+            <div class="relative">
+                <input type="password" id="password2" name="ConfirmPassword" class="form-input pr-14"
+                       placeholder="Şifreyi tekrar girin" autocomplete="new-password" required />
+                <button type="button" class="toggle-pass" data-target="password2" aria-label="Şifreyi göster">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                    </svg>
+                </button>
+            </div>
+            <p class="form-hint" id="matchHint"></p>
+        </div>
+    </div>
+
+    <p class="mb-6 mt-1 text-[13px] leading-relaxed text-muted lg:mb-3">
+        Kaydolarak <a href="#" class="link">Kullanım Koşulları</a> ve
+        <a href="#" class="link">Gizlilik Politikası</a>'nı kabul etmiş olursunuz.
+    </p>
+
+    <!-- Kayıt hatası: alana bağlanamayan hatalar ve iş kuralı hataları (örn. e-posta kayıtlı) -->
+    <div id="regError" class="mb-4 flex gap-3 rounded-xl bg-red-50 p-4 text-[15px] text-red-900 ring-1 ring-red-200" role="alert" hidden>
+        <svg class="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>
+        <p id="regErrorText"></p>
+    </div>
+
+    <button type="submit" class="btn-primary">
+        Hesap Oluştur
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+    </button>
+</form>
+
+<p class="mt-8 text-center text-sm text-muted lg:mt-4">
+    Zaten hesabınız var mı? <a href="/giris" class="link">Giriş yapın</a>
+</p>
+
+@section Scripts {
+    <script>
+        (function () {
+            function $(id) { return document.getElementById(id); }
+            var slug = $('slug'), brand = $('brandSlug'), box = $('slugSuggestions');
+
+            var F = {
+                slug: { input: slug, border: slug ? slug.parentElement : null, hint: $('slugHint'), idle: 'Öneridir, değiştirebilirsiniz.' },
+                email: { input: $('email'), border: $('email'), hint: $('emailHint'), idle: '' }
+            };
+            var COLORS = { ok: '#16a34a', taken: '#dc2626' };
+
+            function set(field, state, text) {
+                var f = F[field]; if (!f) return;
+                if (f.input) f.input.dataset.check = state;
+                if (f.border) f.border.style.borderColor = COLORS[state] || '';
+                if (f.hint) {
+                    f.hint.textContent = text != null ? text : f.idle;
+                    f.hint.className = 'form-hint' + (state === 'ok' ? ' text-success' : state === 'taken' ? ' text-danger' : '');
+                }
+            }
+
+            window.setCheckLoading = function (field) { set(field, 'loading', 'Kontrol ediliyor…'); };
+            window.showCheckResult = function (field, json) {
+                json = json || {};
+                var taken = json.result === true || json.Result === true;
+                var msg = json.message || json.Message || (taken ? 'Bu ad zaten kullanılıyor.' : 'Kullanılabilir.');
+                set(field, taken ? 'taken' : 'ok', (taken ? '' : '✓ ') + msg);
+            };
+            window.showCheckError = function (field) { set(field, 'error', 'Kontrol edilemedi. Yine de devam edebilirsiniz.'); };
+            window.resetCheck = function (field) { set(field, '', null); };
+
+            window.debounce = function (fn, ms) {
+                var t;
+                return function () {
+                    var args = arguments, self = this;
+                    clearTimeout(t);
+                    t = setTimeout(function () { fn.apply(self, args); }, ms || 400);
+                };
+            };
+
+            // URL alanı + üstteki randevu.com/... yazısı
+            function showBrand() { if (brand) brand.textContent = (slug && slug.value) || 'isletmeniz'; }
+
+            // Son gelen öneriler burada saklanır; slug değişse de kaybolmaz.
+            var suggestions = [];
+
+            // Kutuyu saklanan önerilerden yeniden çizer.
+            // Alanda zaten yazan değer düğme olarak gösterilmez; kullanıcı değiştirince geri gelir.
+            function renderSuggestions() {
+                if (!box) return;
+                box.querySelectorAll('button').forEach(function (b) { b.remove(); });
+                var current = slug ? slug.value : '';
+                suggestions.forEach(function (s) {
+                    if (s === current) return;
+                    var b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'rounded-full bg-field px-3 py-1 text-sm font-semibold text-ink ring-1 ring-line hover:bg-line';
+                    b.textContent = s;
+                    b.addEventListener('click', function () {
+                        slug.value = s;
+                        slug.dataset.touched = '1';
+                        showBrand();
+                        set('slug', 'ok', '✓ Bu url kullanılabilir');
+                        renderSuggestions();
+                    });
+                    box.appendChild(b);
+                });
+                box.hidden = !box.querySelector('button');
+            }
+
+            // Öneri listesini alır: ilkini alana yazar, diğerlerini altta düğme olarak gösterir.
+            // Kullanıcı URL'yi elle yazdıysa alana dokunmaz, hepsini düğme olarak gösterir.
+            // Alana yazdıysa true, yazmadıysa false döner.
+            window.setSlugSuggestion = function (list) {
+                if (!slug) return false;
+                if (typeof list === 'string') list = [list];
+                suggestions = (list || []).filter(Boolean);
+                if (slug.dataset.touched === '1' || !suggestions.length) {
+                    renderSuggestions();
+                    return false;
+                }
+                slug.value = suggestions[0];
+                showBrand();
+                renderSuggestions();
+                return true;
+            };
+
+            window.showSlugSuggestions = function (list) {
+                if (typeof list === 'string') list = [list];
+                suggestions = (list || []).filter(Boolean);
+                renderSuggestions();
+            };
+            window.hideSlugSuggestions = function () { if (box) box.hidden = true; };
+
+            if (slug) {
+                slug.addEventListener('input', function (e) {
+                    if (e.isTrusted) slug.dataset.touched = slug.value ? '1' : ''; // boşaltırsa öneri tekrar gelir
+                    showBrand();
+                    window.resetCheck('slug');
+                    renderSuggestions(); 
+                });
+            }
+            if (F.email.input) F.email.input.addEventListener('input', function () { window.resetCheck('email'); });
+
+            // ---- Kaydol: fetch ile gönder, API'nin validator mesajlarını alanların altına yaz ----
+            var form = $('registerForm');
+            if (form) {
+                var regBox = $('regError');
+                var regBtn = form.querySelector('[type="submit"]');
+
+                function showRegError(message) {
+                    $('regErrorText').textContent = message;
+                    regBox.hidden = false;
+                    regBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+
+                form.addEventListener('submit', async function (e) {
+                    e.preventDefault();
+                    regBox.hidden = true;
+                    clearFieldErrors(form);
+
+                    // URL ya da e-posta "kullanılıyor" diye işaretliyse göndermeden o alana git
+                    var bad = form.querySelector('[data-check="taken"]');
+                    if (bad) { bad.focus(); return; }
+
+                    // Şifre tekrarı API'ye gitmiyor; eşleşmeyi burada kontrol et
+                    if ($('password').value !== $('password2').value) {
+                        showFieldErrors(form, { ConfirmPassword: ['Şifreler eşleşmiyor.'] });
+                        $('password2').focus();
+                        return;
+                    }
+
+                    regBtn.disabled = true;
+                    try {
+                        var res = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+                        var data = await res.json().catch(function () { return {}; });
+                        if (res.ok) { location.href = data.redirect || '/'; return; }
+
+                        // Alan hataları ilgili input'un altına, eşleşmeyenler butonun üstündeki kutuya
+                        var rest = showFieldErrors(form, data.errors);
+                        var firstInvalid = form.querySelector('.is-invalid');
+                        if (firstInvalid && rest.length === 0) {
+                            firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        } else {
+                            showRegError(rest[0] || data.message || 'Kayıt tamamlanamadı, lütfen tekrar deneyin.');
+                        }
+                    } catch {
+                        showRegError('Sunucuya ulaşılamadı.');
+                    } finally {
+                        regBtn.disabled = false;
+                    }
+                });
+            }
+        })();
+
+        const businessName = document.getElementById("businessName");
+        async function getSlug(slug) {
+            if (!slug.trim()) return;
+
+            setCheckLoading("slug");
+            try {
+                const response = await fetch("/slug?businessName=" + encodeURIComponent(slug));
+                if (!response.ok)
+                {
+                    showCheckError('slug');
+                    return;
+                }
+
+                const suggest = await response.json();
+                if (!suggest || !suggest.length) {
+                    resetCheck('slug');
+                    hideSlugSuggestions();
+                    return;
+                }
+
+                // İlk öneri alana yazıldıysa yeşil göster; kullanıcı elle yazdıysa onun yazdığına dokunma
+                if (setSlugSuggestion(suggest)) {
+                    showCheckResult('slug', { result: false, message: 'Bu url kullanılabilir' });
+                } else {
+                    resetCheck('slug');
+                }
+            }
+            catch {
+                showCheckError('slug');
+            }
+        }
+
+        businessName.addEventListener("input", debounce(function () {
+            getSlug(businessName.value);
+        }, 400));
+
+        const slug=document.getElementById("slug");
+        // İşletme adı tamamen silinirse URL'yi de sıfırla; yeni ad yazılınca öneri tekrar alana yazılsın
+        businessName.addEventListener("input", function () {
+            if (businessName.value.trim()) return;
+            slug.dataset.touched = '';
+            slug.value = '';
+            document.getElementById('brandSlug').textContent = 'isletmeniz';
+            resetCheck('slug');
+            hideSlugSuggestions();
+        });
+        async function checkSlug(slug) {
+            if (!slug.trim()) return;
+
+            setCheckLoading("slug");
+            try {
+                const response = await fetch("/url-check?slug=" + encodeURIComponent(slug));
+                if (!response.ok)
+                {
+                    showCheckError('slug');
+                    return;
+                }
+                const data = await response.json();
+                showCheckResult('slug', data);
+                // Müsaitse önerilere dokunma; alınmışsa yeni alternatifler iste
+                if (data.result === true || data.Result === true) {
+                    const r = await fetch("/slug?businessName=" + encodeURIComponent(slug));
+                    if (r.ok) {
+                        const alternatif = await r.json();
+                        if (alternatif) showSlugSuggestions(alternatif);
+                    }
+                }
+            }
+            catch {
+                showCheckError('slug');
+            }
+        }
+
+        slug.addEventListener("input", debounce(function () {
+            checkSlug(slug.value);
+        }, 400));
+
+        const email=document.getElementById("email");
+        async function checkEmail(email) {
+            if (!email.trim()) return;
+
+            setCheckLoading("email");
+            try {
+                const response = await fetch("/eposta-check?email=" + encodeURIComponent(email));
+                if (!response.ok)
+                {
+                    showCheckError('email');
+                    return;
+                }
+                const data = await response.json();
+                showCheckResult('email',data)
+            }
+            catch {
+                showCheckError('email');
+            }
+        }
+
+        email.addEventListener("input", debounce(function () {
+            checkEmail(email.value);
+        }, 400));
+    </script>
+
+
+}

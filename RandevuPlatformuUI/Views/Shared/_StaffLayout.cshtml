@@ -1,0 +1,107 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0e0e10" />
+    <title>@ViewData["Title"] · Randevu</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap"
+          rel="stylesheet" />
+    <meta name="color-scheme" content="light only">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/takvimim.css" asp-append-version="true" />
+</head>
+
+<body class="min-h-dvh bg-field font-panel text-ink antialiased">
+
+    <!-- Çalışan üst çubuğu: menü yok, sadece işletme adı ve hesap -->
+    <header class="sticky top-0 z-30 bg-night text-white">
+        <div class="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-4 pb-3 pt-[max(env(safe-area-inset-top),14px)] lg:px-10 lg:py-4">
+            @await Component.InvokeAsync("UserInfo", new { part = "StaffHeader" })
+        </div>
+    </header>
+
+    <main class="pb-[max(env(safe-area-inset-bottom),32px)]">
+        @RenderBody()
+    </main>
+
+    <!-- Yeni randevu bildirimi (SignalR) -->
+    <div class="lv-toast" id="liveToast" role="status" aria-live="polite" hidden>
+        <span class="lv-toast-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4" /></svg>
+        </span>
+        <div>
+            <p class="lv-toast-title">Yeni randevun var</p>
+            <p class="lv-toast-sub">Takvimin güncelleniyor…</p>
+        </div>
+    </div>
+
+    <!-- Hesap menüsü -->
+    <dialog id="staffMenu" class="modal">
+        <div class="modal-body pb-[max(env(safe-area-inset-bottom),20px)]">
+            <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-line sm:hidden"></div>
+
+            @await Component.InvokeAsync("UserInfo", new { part = "StaffMenu" })
+
+            <div class="mt-5 overflow-hidden rounded-xl ring-1 ring-line">
+                <a href="/takvimim" class="flex items-center gap-3 px-4 py-3 text-[15px] font-semibold hover:bg-field">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-muted" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
+                        Takvimim
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ml-auto shrink-0 text-muted" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                </a>
+                <a href="/profilim" class="flex items-center gap-3 border-t border-line px-4 py-3 text-[15px] font-semibold hover:bg-field">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-muted" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" /></svg>
+                        Profilim
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ml-auto shrink-0 text-muted" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                </a>
+                <form method="post" action="/cikis" class="border-t border-line">
+                    <button type="submit" class="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-[15px] font-semibold text-red-600 hover:bg-red-50">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+                        Çıkış yap
+                    </button>
+                </form>
+            </div>
+
+            <button type="button" class="btn btn-light mt-4 w-full" data-close>Kapat</button>
+        </div>
+    </dialog>
+
+    <script src="~/js/panel.js" asp-append-version="true"></script>
+
+    <script src="~/lib/microsoft-signalr/dist/browser/signalr.min.js"></script>
+    <script>
+        window.API_URL = '@(Config["ConnectionStrings:ApiUrl"]?.TrimEnd('/'))';
+        (function () {
+            const connection = new signalR.HubConnectionBuilder()
+                .withUrl(window.API_URL + '/SignalRHub', {
+                    accessTokenFactory: async () => {
+                        const response = await fetch('/hub-token');
+                        if (!response.ok) throw new Error('Token alınamadı');
+                        return await response.text();
+                    }
+                })
+                .withAutomaticReconnect()
+                .build();
+
+            // API sadece bu çalışanın grubuna (staff-{id}) gönderir
+            connection.on('CreateAppointment', () => {
+                var toast = document.getElementById('liveToast');
+                if (toast) toast.hidden = false;
+                setTimeout(() => location.reload(), toast ? 3000 : 0);
+            });
+
+            connection.start()
+                .then(() => console.log('SignalR bağlandı'))
+                .catch(err => console.error('SignalR bağlanamadı', err));
+        })();
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+
+</html>

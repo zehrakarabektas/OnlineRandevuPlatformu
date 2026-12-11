@@ -1,0 +1,39 @@
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Sayfa bulunamadı";
+}
+@* Panelde URL'deki kayıt bulunamadığında ya da başka işletmeye ait olduğunda gösterilir.
+   Controller'da: Response.StatusCode = 404; return View("NotFound404"); *@
+
+<div class="mx-auto flex min-h-[78dvh] max-w-md flex-col items-center justify-center px-6 pt-12 text-center">
+
+    <!-- Koparılmış takvim yaprağı -->
+    <div class="relative w-56 -rotate-3 drop-shadow-[0_18px_30px_rgb(14_14_16/0.18)]" aria-hidden="true">
+        <div class="absolute -top-3 left-0 right-0 z-10 flex justify-center gap-16">
+            <span class="h-7 w-3 rounded-full bg-zinc-300 ring-4 ring-field"></span>
+            <span class="h-7 w-3 rounded-full bg-zinc-300 ring-4 ring-field"></span>
+        </div>
+        <div class="rounded-t-2xl bg-ink px-4 pb-3 pt-6">
+            <p class="num text-xl text-accent">Bu sayfa yok</p>
+        </div>
+        <div class="bg-surface px-4 pb-9 pt-4 [mask:conic-gradient(from_-45deg_at_bottom,#0000,#000_1deg_89deg,#0000_90deg)_50%/16px_100%]">
+            <p class="num text-[104px] leading-none tracking-tight">404</p>
+            <p class="mt-1 text-sm font-medium text-muted">boş gün</p>
+        </div>
+    </div>
+
+    <h1 class="page-title mt-12">Sayfa bulunamadı</h1>
+
+    <p class="mt-4 inline-flex max-w-full items-center rounded-full bg-surface px-4 py-2 ring-1 ring-line">
+        <span class="truncate font-semibold text-ink line-through decoration-red-500 decoration-2">@Context.Request.Path</span>
+    </p>
+
+    <p class="mt-5 text-lg leading-relaxed text-muted">
+        Aradığınız kayıt yok. Silinmiş olabilir ya da adres yanlış yazılmış olabilir.
+    </p>
+
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <a href="/panel" class="btn btn-dark">Panele dön</a>
+        <button type="button" class="btn btn-light" onclick="history.back()">Geri git</button>
+    </div>
+</div>

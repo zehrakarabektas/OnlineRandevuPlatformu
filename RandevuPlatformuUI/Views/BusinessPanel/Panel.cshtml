@@ -1,0 +1,191 @@
+@using RandevuPlatformuUI.Models
+@using System.Globalization
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@model BusinessPanelViewModel
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Özet";
+    ViewData["Nav"] = "ozet";
+
+    // "Şu an": işletmenin saat dilimine göre (API'den gelen TimeZoneInfo, örn. "Europe/London").
+    // Boş ya da hatalı gelirse sunucunun saati kullanılır, sayfa çökmez.
+    var now = DateTime.Now;
+    try
+    {
+        var tz = TimeZoneInfo.FindSystemTimeZoneById(Model.summary.TimeZoneInfo);
+        now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz);
+    }
+    catch { }
+    var line = false;
+    (string Text, string Css) Durum(int s) => s switch
+    {
+        1 => ("Onaylandı", "status-confirmed"),
+        2 => ("İptal", "status-cancelled"),
+        3 => ("Tamamlandı", "status-completed"),
+        4 => ("Gelmedi", "status-noshow"),
+        _ => ("—", "")
+    };
+}
+<div class="mx-auto max-w-[1080px] px-4 pt-6 lg:px-10 lg:pt-10">
+
+    <!-- Tarih: "Perşembe, 12 Kasım" -->
+    <h1 class="num px-1 text-[34px] leading-none lg:text-[48px]" id="todayLabel">@now.ToString("dddd, d MMMM")</h1>
+
+    <!-- Özet: 3 açık bölme + öne çıkan ciro -->
+    <section class="mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-2xl bg-line lg:mt-7 lg:grid-cols-[1fr_1fr_1fr_1.6fr]" aria-label="Özet">
+        <div class="tally bg-surface">
+            <p class="num tally-num" id="statToday">@Model.summary.TodayAppointmentTotal</p>
+            <p class="tally-label"><span class="lg:hidden">bugün</span><span class="hidden lg:inline">randevu bugün</span></p>
+        </div>
+        <div class="tally bg-surface">
+            <p class="num tally-num" id="statWeek">@Model.summary.WeekAppointmentTotal</p>
+            <p class="tally-label"><span class="lg:hidden">bu hafta</span><span class="hidden lg:inline">randevu bu hafta</span></p>
+        </div>
+        <div class="tally bg-surface">
+            <p class="num tally-num" id="statCancelled">@Model.summary.WeekCanceledAppointmentTotal</p>
+            <p class="tally-label"><span class="lg:hidden">iptal</span><span class="hidden lg:inline">iptal bu hafta</span></p>
+        </div>
+        <div class="tally col-span-3 flex items-end justify-between gap-4 bg-night lg:col-span-1 lg:block">
+            <p class="tally-label order-last mt-0 text-white/60 lg:mt-2">Tahmini ciro<br class="lg:hidden" /> bu hafta</p>
+            <!-- ₺12.450 biçiminde: binlik ayraç nokta, kuruş yok -->
+            <p class="num text-[44px] leading-none text-accent lg:text-[60px]" id="statRevenue">₺@Model.summary.EstimatedRenevue.ToString("N0")</p>
+        </div>
+    </section>
+
+    <!-- Bugünün randevuları -->
+    <section class="mt-9 lg:mt-12">
+        <div class="mb-3 flex items-baseline justify-between px-1">
+            <h2 class="text-xl font-bold tracking-tight">Bugünün randevuları</h2>
+            <a href="/panel/randevular" class="text-sm font-medium text-muted underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">Tüm randevular</a>
+        </div>
+
+        <div class="overflow-hidden rounded-2xl bg-surface">
+
+            <!-- Sütun başlıkları (masaüstü) -->
+            <div class="hidden grid-cols-[84px_1.3fr_1.2fr_1fr_120px] gap-x-6 border-b border-line px-6 pb-3 pt-4 text-[13px] font-medium text-muted md:grid">
+                <span>Saat</span><span>Müşteri</span><span>Hizmet</span><span>Çalışan</span><span>Durum</span>
+            </div>
+
+            <ul id="appointmentList" data-now="@now.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture)">
+                @foreach (var item in Model.todayAppointment)
+                {
+                    @* Saati gelmemiş ilk randevudan hemen önce "şu an" çizgisi *@
+                    if (!line && item.StartAt >= now)
+                    {
+                        line = true;
+                        <li class="now-line" id="nowLine" aria-label="Şu an @now.ToString("HH:mm")">
+                            <span class="num ml-3 rounded-md bg-ink px-2 py-0.5 text-[15px] text-accent md:ml-5">@now.ToString("HH:mm")</span>
+                        </li>
+                    }
+
+                    var d = Durum((int)item.Status);
+                    var iptal = (int)item.Status == 2;
+
+                    <li class="appt-row @(iptal ? "is-past is-cancelled" : "")">
+                        <span class="num appt-time">@item.StartAt.ToString("HH:mm")</span>
+                        <span class="appt-customer truncate font-semibold">@item.Customer</span>
+                        <span class="row-span-2 justify-self-end md:order-last md:row-span-1 md:justify-self-start"><span class="status @d.Css">@d.Text</span></span>
+                        <span class="truncate text-sm text-muted md:text-[15px] @(iptal ? "" : "md:text-ink")">@item.Service<span class="md:hidden">, @item.Staff ile</span></span>
+                        <span class="hidden truncate text-[15px] @(iptal ? "text-muted" : "") md:block">@item.Staff</span>
+                    </li>
+                }
+
+                @* Bütün randevular geçmişse "şu an" çizgisi listenin sonuna *@
+                @if (!line && Model.todayAppointment.Count > 0)
+                {
+                    <li class="now-line" id="nowLine" aria-label="Şu an @now.ToString("HH:mm")">
+                        <span class="num ml-3 rounded-md bg-ink px-2 py-0.5 text-[15px] text-accent md:ml-5">@now.ToString("HH:mm")</span>
+                    </li>
+                }
+            </ul>
+
+            <!-- Boş durum: liste boşken görünür -->
+            <div id="appointmentEmpty" class="@(Model.todayAppointment.Count == 0 ? "" : "hidden") px-6 py-12">
+                <p class="text-lg font-semibold">Bugün randevu yok.</p>
+                <p class="mt-1 max-w-md text-muted">Müşterileriniz randevu aldığında burada saat sırasıyla görünecek. Sayfanızın bağlantısını paylaşarak başlayabilirsiniz.</p>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Satır şablonu: yeni randevu eklerken kopyalanır (ileride canlı güncelleme için).
+     Doldurulacak yerler data-field ile işaretli.
+     Durum class'ı: status-pending | status-confirmed | status-completed | status-cancelled
+     Satır class'ları: geçmiş "is-past", iptal "is-cancelled", sıradaki "is-next", yeni gelen "is-new" -->
+<template id="appointmentRowTemplate">
+    <li class="appt-row">
+        <span class="num appt-time" data-field="time"></span>
+        <span class="appt-customer truncate font-semibold" data-field="customer"></span>
+        <span class="row-span-2 justify-self-end md:order-last md:row-span-1 md:justify-self-start"><span class="status" data-field="status"></span></span>
+        <span class="truncate text-sm text-muted md:text-[15px] md:text-ink"><span data-field="service"></span><span class="md:hidden">, <span data-field="employee"></span> ile</span></span>
+        <span class="hidden truncate text-[15px] md:block" data-field="employee"></span>
+    </li>
+</template>
+
+
+@section Scripts {
+    <script>
+        (function () {
+            var list = document.getElementById('appointmentList');
+            var line = document.getElementById('nowLine');
+            if (!list || !line || !list.dataset.now) return;
+
+            var label = line.querySelector('span');
+            var start = new Date(list.dataset.now);        // isletmenin saati (sunucudan)
+            var offset = start.getTime() - Date.now();      // bilgisayar saatiyle farki
+            var day = start.getDate();
+
+            function pad(n) { return (n < 10 ? '0' : '') + n; }
+            function current() { return new Date(Date.now() + offset); }
+
+            function tick() {
+                var now = current();
+                if (now.getDate() !== day) { location.reload(); return; } // gun degisti
+
+                var hm = pad(now.getHours()) + ':' + pad(now.getMinutes());
+                label.textContent = hm;
+                line.setAttribute('aria-label', '\u015eu an ' + hm);
+
+                // Saati gelmemis ilk randevu
+                var next = null;
+                var rows = list.querySelectorAll('.appt-row');
+                for (var i = 0; i < rows.length; i++) {
+                    var t = rows[i].querySelector('.appt-time');
+                    if (t && t.textContent.trim() > hm) { next = rows[i]; break; }
+                }
+                if (next) {
+                    if (line.nextElementSibling !== next) list.insertBefore(line, next);
+                } else if (list.lastElementChild !== line) {
+                    list.appendChild(line);
+                }
+            }
+
+            tick();
+            setTimeout(function () {
+                tick();
+                setInterval(tick, 60000);
+            }, (60 - current().getSeconds()) * 1000);
+        })();
+        window.API_URL = '@(Config["ConnectionStrings:ApiUrl"]?.TrimEnd('/'))';
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl(window.API_URL + '/SignalRHub', {
+                accessTokenFactory: async () => {
+                    const response = await fetch('/hub-token');
+                    if (!response.ok) throw new Error('Token alınamadı');
+                    return await response.text();
+                }
+            })
+            .withAutomaticReconnect()
+            .build();
+
+            connection.on('SummaryChanged', () => {
+                document.getElementById('liveToast').hidden = false;   
+                setTimeout(() => location.reload(), 3000);           
+            });
+            connection.start()
+            .then(() => console.log('SignalR bağlandı'))
+            .catch(err => console.error('SignalR bağlanamadı', err));
+  
+
+    </script>
+}

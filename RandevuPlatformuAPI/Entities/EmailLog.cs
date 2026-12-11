@@ -1,0 +1,24 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace RandevuPlatformuAPI.Entities
+{
+    public class EmailLog
+    {
+        public int Id { get; set; }
+
+        public int AppointmentId { get; set; }
+        public Appointment Appointment { get; set; }=null!;
+
+        public EmailLogType Type { get; set; }
+        
+        public  required string ToEmail { get; set; }
+        public DateTime ScheduledAt { get; set; }
+        public EmailLogStatus Status { get; set; }
+        public DateTime? SentAt { get; set; }
+        public int RetryCount { get; set; }
+        public string? Error { get; set; }
+    }
+}

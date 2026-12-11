@@ -1,0 +1,669 @@
+@using RandevuPlatformuUI.Models.StaffViewModel
+@using System.Globalization
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model GetStaffByIdDetailViweModel
+@{
+    Layout = "_PanelLayout";
+    ViewData["Nav"] = "calisanlar";
+    var tr = new CultureInfo("tr-TR");
+
+    // Çalışan bilgisi: modelde "Staff" alanı (GetStaffByIdViewModel) olarak beklenir
+    var staff = Model.Staff;
+    var adSoyad = string.IsNullOrWhiteSpace(staff?.FullName) ? "Çalışan" : staff!.FullName;
+    ViewData["Title"] = adSoyad;
+    var harfler = string.Concat((staff?.FullName ?? "?").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpper(x[0], tr)));
+    var renk = string.IsNullOrWhiteSpace(staff?.Color) ? "#8a8f98" : staff!.Color;
+    var tel = (staff?.Phone ?? "").Replace(" ", "");
+    var staffId = staff?.Id ?? Model.Staff.Id; // çalışan bilgisi gelmese de sayfa çökmesin
+    var minDate = BusinessToday().ToString("yyyy-MM-dd");   // tarih seçicilerde en erken gün: işletmenin bugünü
+
+    // Günler sayfada Pazartesi'den başlar. Numara: API'deki gün (0 = Pazar)
+    var gunler = new (int No, string Name)[]
+    {
+        (1, "Pazartesi"), (2, "Salı"), (3, "Çarşamba"), (4, "Perşembe"), (5, "Cuma"), (6, "Cumartesi"), (0, "Pazar")
+    };
+}
+@functions {
+    // Saat hangi tipte gelirse gelsin (TimeSpan, TimeOnly, DateTime, metin) "09:00" biçimine çevrilir
+    static string Hm(object? v) => v switch
+    {
+        null => "",
+        TimeSpan t => t.ToString(@"hh\:mm"),
+        TimeOnly t => t.ToString("HH:mm"),
+        DateTime d => d.ToString("HH:mm"),
+        string s => s.Length >= 5 ? s.Substring(0, 5) : s,
+        _ => v.ToString() ?? ""
+    };
+
+    // ===== İzin görüntüleme =====
+    // API izin tarihlerini işletmenin yerel saatiyle gönderir; burada çevrilmez, olduğu gibi gösterilir.
+    // Tam gün izin "başlangıç 00:00 → bitişten sonraki gün 00:00" olarak saklanır.
+    const string LeaveTimeZone = "Europe/Istanbul";   // sadece "bugün"ü bulmak için (işletmenin saat dilimi modele gelirse onu kullan)
+    static readonly CultureInfo TrCulture = new("tr-TR");
+
+    // İşletmenin saat dilimine göre bugün (sunucunun saati değil)
+    static DateTime BusinessToday()
+    {
+        var tz = TimeZoneInfo.FindSystemTimeZoneById(LeaveTimeZone);
+        return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz).Date;
+    }
+
+    // Listede tek satır için gereken her şey
+    record LeaveView(string Day, string Month, string Title, string Pill, bool Hourly, string Sub, string StartKey);
+
+    // İzin durumu (TimeOffStatus): 1 Bekliyor, 2 Onaylandı, 3 Reddedildi
+    const int LeavePending = 1, LeaveApproved = 2, LeaveRejected = 3;
+
+    static LeaveView ToLeaveView(DateTime startAt, DateTime endAt, string? reason)
+    {
+        var s = startAt;   // API'den yerel saat olarak gelir
+        var e = endAt;
+        var thisYear = BusinessToday().Year;
+        string Y(DateTime d) => d.Year != thisYear ? " " + d.Year : "";
+        var allDay = s.TimeOfDay == TimeSpan.Zero && e.TimeOfDay == TimeSpan.Zero && e > s;
+        var month = s.ToString("MMM", TrCulture).ToUpper(TrCulture);
+        var key = s.ToString("yyyy-MM-ddTHH:mm");
+        var note = string.IsNullOrWhiteSpace(reason) ? "" : reason!.Trim();
+
+        if (allDay)
+        {
+            var days = (int)Math.Round((e - s).TotalDays);
+            var last = e.AddDays(-1);                                   // gösterilen son gün
+            if (days <= 1)
+                return new(s.Day.ToString(), month, s.ToString("dddd", TrCulture) + Y(s), "Tam gün", false, note, key);
+
+            var title = s.Month == last.Month && s.Year == last.Year
+                ? $"{s.Day}–{last.ToString("d MMMM", TrCulture)}{Y(last)}"
+                : $"{s.ToString("d MMMM", TrCulture)}{Y(s)} – {last.ToString("d MMMM", TrCulture)}{Y(last)}";
+            return new(s.Day.ToString(), month, title, days + " gün", false, note, key);
+        }
+
+        // Saatlik
+        var weekday = s.ToString("dddd", TrCulture);
+        var hourTitle = s.Date == e.Date
+            ? $"{s:HH:mm}–{e:HH:mm}"
+            : $"{s.ToString("d MMM", TrCulture)} {s:HH:mm} – {e.ToString("d MMM", TrCulture)} {e:HH:mm}";
+        var sub = note.Length > 0 ? weekday + " · " + note : weekday;
+        return new(s.Day.ToString(), month, hourTitle, "Saatlik", true, sub, key);
+    }
+}
+
+<div class="mx-auto max-w-[1180px] px-4 pt-6 lg:px-10 lg:pt-10">
+
+    <a href="/panel/calisanlar" class="inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+        Çalışanlar
+    </a>
+
+    <div class="mt-4 flex flex-wrap items-center gap-4">
+        <span class="avatar text-lg" style="--c:@renk; width:52px; height:52px">@harfler</span>
+        <div class="min-w-0">
+           <h1 class="page-title" style="font-size:26px">@adSoyad</h1>
+            @if (!string.IsNullOrWhiteSpace(staff?.Title) || !string.IsNullOrWhiteSpace(staff?.Phone))
+            {
+                <p class="mt-1.5 text-muted">
+                    @staff?.Title@(string.IsNullOrWhiteSpace(staff?.Title) || string.IsNullOrWhiteSpace(staff?.Phone) ? "" : ". ")
+                    @if (!string.IsNullOrWhiteSpace(staff?.Phone))
+                    {
+                        <a href="tel:@tel" class="underline decoration-line underline-offset-4 hover:text-ink">@staff!.Phone</a>
+                    }
+                </p>
+            }
+        </div>
+    </div>
+
+    <div class="mt-8 grid gap-6 lg:grid-cols-[1.35fr_1fr] lg:items-start">
+
+        <!-- ================= ÇALIŞMA SAATLERİ =================
+             Kaydederken her açık aralık şu adlarla gider (sayfa altındaki script numaralar):
+             WorkingHoursDtos[0].DayOfWeek, WorkingHoursDtos[0].StartTime, WorkingHoursDtos[0].EndTime, WorkingHoursDtos[0].StaffId ...
+             Adlar değişirse sayfa altındaki script'te LIST ve FIELDS'i değiştir.
+             Kapalı günler hiç gönderilmez. action'ı kendi POST adresinle değiştir. -->
+        <section>
+            <div class="mb-3 flex items-baseline justify-between px-1">
+                <h2 class="text-xl font-bold tracking-tight">Haftalık çalışma saatleri</h2>
+            </div>
+            <form method="post" action="/panel/calisanlar/calisan/detay/calismasaatleri/düzenle" class="sheet overflow-hidden" data-hours-form novalidate>
+                <input type="hidden" name="StaffId" value="@staffId" />
+                @foreach (var day in gunler)
+                {
+                    var saatler = Model.WorkingHours
+                        .Where(x => Convert.ToInt32((object)x.DayOfWeek) == day.No)
+                        .OrderBy(x => Hm(x.StartTime))
+                        .ToList();
+                    var acik = saatler.Count > 0;
+
+                    <div data-row data-day="@day.No" class="grid gap-3 border-b border-line px-4 py-4 last:border-b-0 md:grid-cols-[170px_1fr] md:px-5">
+                        <div class="flex items-center justify-between gap-3 md:justify-start md:self-start md:pt-1.5">
+                            <p class="w-24 font-semibold">@day.Name</p>
+                            <label class="switch"><input type="checkbox" checked="@acik" data-disables="#day@(day.No)" /><span class="switch-track"></span><span class="sr-only">@day.Name açık</span></label>
+                        </div>
+                        <div>
+                            <p data-closed-label class="pt-1.5 text-muted" hidden="@acik">Kapalı</p>
+                            <div id="day@(day.No)" hidden="@(!acik)">
+                                <div id="day@(day.No)list" class="flex flex-col gap-2">
+                                    @if (acik)
+                                    {
+                                        foreach (var h in saatler)
+                                        {
+                                            <div data-range class="flex items-center gap-2">
+                                    <input type="time" step="900" class="input input-sm w-[8.5rem]" value="@Hm(h.StartTime)" aria-label="@day.Name başlangıç" data-start />
+                                    <span class="text-muted">–</span>
+                                    <input type="time" step="900" class="input input-sm w-[8.5rem]" value="@Hm(h.EndTime)" aria-label="@day.Name bitiş" data-end />
+                                    <button type="button" class="btn btn-sm btn-icon text-muted hover:bg-field hover:text-ink" data-remove-row aria-label="Aralığı sil"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
+                                </div>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        @* Kapalı gün: açılırsa hazır gelecek örnek aralık (kapalıyken gönderilmez) *@
+                                        <div data-range class="flex items-center gap-2">
+                                    <input type="time" step="900" class="input input-sm w-[8.5rem]" value="09:00" aria-label="@day.Name başlangıç" data-start />
+                                    <span class="text-muted">–</span>
+                                    <input type="time" step="900" class="input input-sm w-[8.5rem]" value="18:00" aria-label="@day.Name bitiş" data-end />
+                                    <button type="button" class="btn btn-sm btn-icon text-muted hover:bg-field hover:text-ink" data-remove-row aria-label="Aralığı sil"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
+                                </div>
+                                    }
+                                </div>
+                                <p class="field-error" data-day-error hidden></p>
+                                <button type="button" class="mt-2 text-sm font-semibold text-muted underline decoration-line underline-offset-4 hover:text-ink" data-add-row="rangeTpl" data-into="#day@(day.No)list">Aralık ekle</button>
+                            </div>
+                        </div>
+                    </div>
+                }
+                <div class="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-field/50 px-4 py-3 md:px-5">
+                    <p class="field-error" style="margin:0 auto 0 0" data-form-error hidden></p>
+                    <button type="button" class="btn btn-light btn-sm" onclick="location.reload()">Geri al</button>
+                    <button type="submit" class="btn btn-dark btn-sm">Saatleri kaydet</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- ================= İZİNLER ================= -->
+        <section>
+            <h2 class="mb-3 px-1 text-xl font-bold tracking-tight">İzinler</h2>
+
+            <div class="sheet overflow-hidden" data-leave-sheet>
+                @if (Model.TimeOffs.Count == 0)
+                {
+                    <p class="border-b border-line px-5 py-4 text-muted" data-leave-empty>Planlanmış izin yok.</p>
+                }
+                @* Onay bekleyenler en üstte, sonra tarih sırasıyla *@
+                @foreach (var off in Model.TimeOffs.OrderBy(x => (int)x.Status == LeavePending ? 0 : 1).ThenBy(x => x.StartAt))
+                {
+                    var v = ToLeaveView(off.StartAt, off.EndAt, off.Reason);
+                    var st = (int)off.Status;
+                    <div class="leave-item@(st == LeavePending ? " is-pending" : st == LeaveRejected ? " is-rejected" : "")" data-leave-row data-leave-id="@off.Id" data-start="@v.StartKey">
+                        <div class="leave-date"><b>@v.Day</b><span>@v.Month</span></div>
+                        <div class="leave-text">
+                            <p class="leave-title">@v.Title<span class="leave-pill @(v.Hourly ? "is-hourly" : "")">@v.Pill</span></p>
+                            @if (!string.IsNullOrWhiteSpace(v.Sub))
+                            {
+                                <p class="leave-sub">@v.Sub</p>
+                            }
+                            @if (st == LeavePending)
+                            {
+                                <p class="leave-state is-pending">Onay bekliyor</p>
+                            }
+                            else if (st == LeaveRejected)
+                            {
+                                <p class="leave-state is-rejected">Reddedildi</p>
+                            }
+                        </div>
+                        @if (st == LeavePending)
+                        {
+                            @* Onayla / Reddet: 'leave:status' olayı yayınlar, isteği sayfadaki kod atar *@
+                            <div class="leave-actions">
+                                <button type="button" class="btn btn-light btn-sm" data-leave-status="@LeaveRejected" data-leave-id="@off.Id">Reddet</button>
+                                <button type="button" class="btn btn-dark btn-sm" data-leave-status="@LeaveApproved" data-leave-id="@off.Id">Onayla</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <form method="post" action="/panel/calisanlar/calisan/izin/sil" onsubmit="return confirm('Bu izin kaldırılsın mı?')">
+                                <input type="hidden" name="Id" value="@off.Id" />
+                                <input type="hidden" name="StaffId" value="@staffId" />
+                                @*<button type="submit" class="leave-del" aria-label="İzni kaldır" title="Kaldır">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+                                </button>*@
+                            </form>
+                        }
+                    </div>
+                }
+
+                <!-- İzin ekle formu. Gönderimi sen bağlarsın (sayfa altındaki LeaveUI).
+                     Gönderilen alanlar: StaffId, StartAt, EndAt, Reason
+                     StartAt / EndAt gizli alanlardır; işletmenin yerel saatiyle "yyyy-MM-ddTHH:mm" olarak JS doldurur:
+                       Tam gün 23–24 Kasım -> StartAt 2026-11-23T00:00, EndAt 2026-11-25T00:00 (bitişten sonraki gün)
+                       Saatlik 28 Kasım 14–17 -> StartAt 2026-11-28T14:00, EndAt 2026-11-28T17:00
+                     API'de sadece yerel -> UTC çevirisi yapılır. -->
+                <form method="post" action="/panel/calisanlar/calisan/izin" class="leave-form" data-leave-form novalidate>
+                    <input type="hidden" name="StaffId" value="@staffId" />
+                    <input type="hidden" name="StartAt" data-leave-start />
+                    <input type="hidden" name="EndAt" data-leave-end />
+
+                    <p class="mb-3 font-semibold">İzin ekle</p>
+
+                    <div class="leave-seg" role="radiogroup" aria-label="İzin türü">
+                        <label><input type="radio" name="leaveMode" value="day" checked data-leave-mode /><span>Tam gün</span></label>
+                        <label><input type="radio" name="leaveMode" value="hour" data-leave-mode /><span>Saatlik</span></label>
+                    </div>
+
+                    <!-- Tam gün -->
+                    <div class="leave-grid-2" data-leave-panel="day">
+                        <div class="field">
+                            <label class="field-label text-[13px]" for="leaveFrom">Başlangıç</label>
+                            <input id="leaveFrom" type="date" class="input input-sm" min="@minDate" />
+                        </div>
+                        <div class="field">
+                            <label class="field-label text-[13px]" for="leaveTo">Bitiş</label>
+                            <input id="leaveTo" type="date" class="input input-sm" min="@minDate" />
+                        </div>
+                    </div>
+
+                    <!-- Saatlik -->
+                    <div class="leave-grid-3" data-leave-panel="hour" hidden>
+                        <div class="field">
+                            <label class="field-label text-[13px]" for="leaveDate">Tarih</label>
+                            <input id="leaveDate" type="date" class="input input-sm" min="@minDate" />
+                        </div>
+                        <div class="field">
+                            <label class="field-label text-[13px]" for="leaveStartTime">Başlangıç</label>
+                            <input id="leaveStartTime" type="time" step="900" class="input input-sm" />
+                        </div>
+                        <div class="field">
+                            <label class="field-label text-[13px]" for="leaveEndTime">Bitiş</label>
+                            <input id="leaveEndTime" type="time" step="900" class="input input-sm" />
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label class="field-label text-[13px]" for="leaveNote">Açıklama <span class="font-normal text-muted">(isteğe bağlı)</span></label>
+                        <input id="leaveNote" name="Reason" class="input input-sm" placeholder="Örn. Rapor" maxlength="200" />
+                    </div>
+
+                    <!-- Hata / çakışma uyarısı buraya çizilir -->
+                    <div data-leave-feedback></div>
+                    <button type="submit" class="btn btn-dark btn-sm w-full" data-leave-submit>İzni ekle</button>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+
+<!-- Yeni saat aralığı satırı -->
+<template id="rangeTpl">
+    <div data-range class="flex items-center gap-2">
+        <input type="time" step="900" class="input input-sm w-[8.5rem]" aria-label="Başlangıç" data-start />
+        <span class="text-muted">–</span>
+        <input type="time" step="900" class="input input-sm w-[8.5rem]" aria-label="Bitiş" data-end />
+        <button type="button" class="btn btn-sm btn-icon text-muted hover:bg-field hover:text-ink" data-remove-row aria-label="Aralığı sil"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
+    </div>
+</template>
+
+@section Scripts {
+    <script>
+        // Calisma saatleri: kaydetmeden once kontrol et ve alanlara sira numarali ad ver
+        (function () {
+            var form = document.querySelector('[data-hours-form]');
+            if (!form) return;
+
+            // Gonderilen adlar: UpdateWorkingHoursViewModel'deki adlarla ayni olmali
+            var LIST = 'WorkingHoursDtos';                                                          // liste alaninin adi
+            var FIELDS = { day: 'DayOfWeek', start: 'StartTime', end: 'EndTime', staff: 'StaffId' }; // listedeki her elemanin alanlari
+            var formError = form.querySelector('[data-form-error]');
+            var staffIdValue = form.querySelector('input[name="StaffId"]').value;
+
+            function mins(v) { var p = (v || '').split(':'); return p.length < 2 ? NaN : (+p[0]) * 60 + (+p[1]); }
+
+            form.addEventListener('submit', function (e) {
+                var i = 0, ok = true, firstBad = null;
+                formError.hidden = true;
+                form.querySelectorAll('[data-day-name]').forEach(function (x) { x.remove(); });
+
+                form.querySelectorAll('[data-day]').forEach(function (day) {
+                    var open = day.querySelector('input[data-disables]').checked;
+                    var err = day.querySelector('[data-day-error]');
+                    var ranges = Array.prototype.slice.call(day.querySelectorAll('[data-range]'));
+                    err.hidden = true;
+                    ranges.forEach(function (r) {
+                        r.querySelectorAll('input').forEach(function (inp) { inp.classList.remove('is-error'); inp.removeAttribute('name'); });
+                    });
+                    if (!open) return; // kapali gun gonderilmez
+
+                    var msg = '';
+                    if (ranges.length === 0) msg = 'En az bir saat aralığı ekleyin ya da günü kapatın.';
+                    var list = ranges.map(function (r) {
+                        return { r: r, s: mins(r.querySelector('[data-start]').value), e: mins(r.querySelector('[data-end]').value) };
+                    });
+                    list.forEach(function (x) {
+                        if (!msg && (isNaN(x.s) || isNaN(x.e))) { msg = 'Başlangıç ve bitiş saatini girin.'; x.r.querySelectorAll('input').forEach(function (n) { n.classList.add('is-error'); }); }
+                        else if (!msg && x.e <= x.s) { msg = 'Bitiş saati başlangıçtan sonra olmalı.'; x.r.querySelectorAll('input').forEach(function (n) { n.classList.add('is-error'); }); }
+                    });
+                    if (!msg) {
+                        var sorted = list.slice().sort(function (a, b) { return a.s - b.s; });
+                        for (var k = 1; k < sorted.length; k++) {
+                            if (sorted[k].s < sorted[k - 1].e) {
+                                msg = 'Aralıklar çakışıyor. Birini düzeltin.';
+                                [sorted[k], sorted[k - 1]].forEach(function (x) { x.r.querySelectorAll('input').forEach(function (n) { n.classList.add('is-error'); }); });
+                                break;
+                            }
+                        }
+                    }
+                    if (msg) { ok = false; err.textContent = msg; err.hidden = false; firstBad = firstBad || day; return; }
+
+                    // Gecerli: LIST[i].gun / baslangic / bitis / calisan
+                    list.forEach(function (x) {
+                        var p = LIST + '[' + i + '].';
+                        x.r.querySelector('[data-start]').name = p + FIELDS.start;
+                        x.r.querySelector('[data-end]').name = p + FIELDS.end;
+                        var d = document.createElement('input');
+                        d.type = 'hidden'; d.name = p + FIELDS.day; d.value = day.dataset.day; d.setAttribute('data-day-name', '');
+                        x.r.appendChild(d);
+                        var sid = document.createElement('input');
+                        sid.type = 'hidden'; sid.name = p + FIELDS.staff; sid.value = staffIdValue; sid.setAttribute('data-day-name', '');
+                        x.r.appendChild(sid);
+                        i++;
+                    });
+                });
+
+                // Hepsi kapaliysa liste bos gider ve API hicbir seyi degistirmez: kaydetmeyi engelle
+                if (ok && i === 0) {
+                    ok = false;
+                    formError.textContent = 'En az bir gün açık olmalı. Çalışanı tamamen kapatmak için Çalışanlar sayfasından pasife alın.';
+                    formError.hidden = false;
+                }
+
+                if (!ok) {
+                    e.preventDefault();
+                    if (firstBad) firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            });
+        })();
+
+        const timeOffsForm= document.querySelector("[data-leave-form]");
+        timeOffsForm.addEventListener("submit", async function(e){
+            e.preventDefault();
+            if (!LeaveUI.validate()) 
+                return;
+            const v = LeaveUI.values();
+            LeaveUI.setLoading(true);
+            try{
+                const response=await fetch(timeOffsForm.action,{
+                    method:"POST",
+                    body: new FormData(timeOffsForm)
+                });
+                const timeOffData= await response.json().catch(() => ({}))
+                if (response.ok) {
+                    LeaveUI.addRow(timeOffData.id, v.startAt, v.endAt, v.reason);
+                }
+                else if (timeOffData.code === "APPOINTMENT_CONFLICT")
+                    LeaveUI.showConflict(timeOffData.message, timeOffData.details);
+                else
+                    LeaveUI.showError(timeOffData.message);
+                
+            }
+            catch{
+                LeaveUI.showError("Sunucuya bağlanılamıyor.");
+            }
+           
+        });
+
+        (function () {
+            var form = document.querySelector('[data-leave-form]');
+            if (!form) return;
+            var sheet = document.querySelector('[data-leave-sheet]');
+            var feedback = form.querySelector('[data-leave-feedback]');
+            var submit = form.querySelector('[data-leave-submit]');
+            var hidStart = form.querySelector('[data-leave-start]'), hidEnd = form.querySelector('[data-leave-end]');
+            var from = document.getElementById('leaveFrom'), to = document.getElementById('leaveTo');
+            var date = document.getElementById('leaveDate'), tStart = document.getElementById('leaveStartTime'), tEnd = document.getElementById('leaveEndTime');
+            var note = document.getElementById('leaveNote');
+            var label = submit.textContent;
+            var MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+            var MON = ['OCA', 'ŞUB', 'MAR', 'NİS', 'MAY', 'HAZ', 'TEM', 'AĞU', 'EYL', 'EKİ', 'KAS', 'ARA'];
+            var DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+            function esc(v) {
+                return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+            function pad(n) { return (n < 10 ? '0' : '') + n; }
+            function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+            function parse(v) {                                   // "2026-11-23" ya da "2026-11-23T14:00" -> yerel Date
+                var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+                return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : null;
+            }
+            function mode() { var r = form.querySelector('[data-leave-mode]:checked'); return r ? r.value : 'day'; }
+
+            // ---- Tam gun / Saatlik gecisi ----
+            function applyMode() {
+                var m = mode();
+                form.querySelectorAll('[data-leave-panel]').forEach(function (p) { p.hidden = p.dataset.leavePanel !== m; });
+                clear();
+                sync();
+            }
+            form.querySelectorAll('[data-leave-mode]').forEach(function (r) { r.addEventListener('change', applyMode); });
+
+            // Bitis tarihi baslangictan once secilemesin
+            from.addEventListener('change', function () {
+                to.min = from.value || from.min;
+                if (from.value && (!to.value || to.value < from.value)) to.value = from.value;
+            });
+
+            // ---- Gizli StartAt / EndAt alanlarini her degisiklikte guncelle ----
+            function compute() {
+                if (mode() === 'day') {
+                    if (!from.value) return { start: '', end: '' };
+                    var last = parse(to.value || from.value);
+                    var next = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1);
+                    return { start: from.value + 'T00:00', end: ymd(next) + 'T00:00' };
+                }
+                if (!date.value || !tStart.value || !tEnd.value) return { start: '', end: '' };
+                return { start: date.value + 'T' + tStart.value, end: date.value + 'T' + tEnd.value };
+            }
+            function sync() { var c = compute(); hidStart.value = c.start; hidEnd.value = c.end; return c; }
+            [from, to, date, tStart, tEnd].forEach(function (el) {
+                el.addEventListener('change', function () { clear(); sync(); });
+                el.addEventListener('input', sync);
+            });
+
+            function values() {
+                var c = sync();
+                return {
+                    staffId: form.querySelector('input[name="StaffId"]').value,
+                    startAt: c.start, endAt: c.end,
+                    reason: note.value.trim(),
+                    mode: mode()
+                };
+            }
+
+            // ---- Kontrol ----
+            function validate() {
+                clear();
+                var c = sync(), msg = '';
+                if (mode() === 'day') {
+                    if (!from.value) msg = 'Başlangıç tarihini seç.';
+                    else if (to.value && to.value < from.value) msg = 'Bitiş tarihi başlangıçtan önce olamaz.';
+                } else {
+                    if (!date.value || !tStart.value || !tEnd.value) msg = 'Tarih, başlangıç ve bitiş saatini seç.';
+                    else if (tEnd.value <= tStart.value) msg = 'Bitiş saati başlangıçtan sonra olmalı.';
+                    else if (parse(c.start) <= new Date()) msg = 'Geçmiş bir saat için izin eklenemez.';
+                }
+                if (msg) { showError(msg); return false; }
+                return true;
+            }
+
+            // ---- Uyari / hata ----
+            function clear() { feedback.innerHTML = ''; submit.disabled = false; submit.textContent = label; }
+            function setLoading(on) { submit.disabled = !!on; submit.textContent = on ? 'Ekleniyor…' : label; }
+            function showError(message) {
+                feedback.innerHTML = '<p class="field-error" role="alert">' + esc(message || 'İzin eklenemedi. Bilgileri kontrol edip tekrar dene.') + '</p>';
+                submit.textContent = label;
+                submit.disabled = false;
+            }
+            function showConflict(message, details) {
+                details = Array.isArray(details) ? details : [];
+                var html = '<div class="leave-warn" role="alert">' +
+                    '<p class="leave-warn-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>' +
+                    (details.length ? 'Bu aralıkta ' + details.length + ' randevu var' : 'Bu aralıkta randevu var') + '</p>' +
+                    '<p class="leave-warn-sub">' + esc(message || 'İzni eklemek için önce bu randevuları taşı veya iptal et.') + '</p>';
+                details.forEach(function (line) {
+                    var i = String(line).indexOf(' · ');
+                    var name = i < 0 ? line : line.slice(0, i), meta = i < 0 ? '' : line.slice(i + 3);
+                    html += '<div class="leave-warn-item"><span class="leave-warn-name">' + esc(name) + '</span>' +
+                        (meta ? '<span class="leave-warn-meta">' + esc(meta) + '</span>' : '') + '</div>';
+                });
+                feedback.innerHTML = html + '</div>';
+                submit.textContent = label;
+                submit.disabled = true;   // tarih/saat degisene kadar tekrar gonderilmesin
+            }
+
+            // ---- Liste satiri (sunucudaki ToLeaveView ile ayni kurallar) ----
+            function view(startAt, endAt, reason) {
+                var s = parse(startAt), e = parse(endAt) || s;
+                var thisYear = new Date().getFullYear();
+                function y(d) { return d.getFullYear() !== thisYear ? ' ' + d.getFullYear() : ''; }
+                function dm(d) { return d.getDate() + ' ' + MONTHS[d.getMonth()]; }
+                function hm(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+                var allDay = s.getHours() === 0 && s.getMinutes() === 0 && e.getHours() === 0 && e.getMinutes() === 0 && e > s;
+                var note = (reason || '').trim();
+                var r = { day: s.getDate(), mon: MON[s.getMonth()], key: ymd(s) + 'T' + hm(s), hourly: !allDay };
+                if (allDay) {
+                    var days = Math.round((e - s) / 86400000);
+                    var last = new Date(e.getFullYear(), e.getMonth(), e.getDate() - 1);
+                    if (days <= 1) { r.title = DAYS[s.getDay()] + y(s); r.pill = 'Tam gün'; }
+                    else {
+                        r.title = (s.getMonth() === last.getMonth() && s.getFullYear() === last.getFullYear())
+                            ? s.getDate() + '–' + dm(last) + y(last)
+                            : dm(s) + y(s) + ' – ' + dm(last) + y(last);
+                        r.pill = days + ' gün';
+                    }
+                    r.sub = note;
+                } else {
+                    r.title = ymd(s) === ymd(e) ? hm(s) + '–' + hm(e)
+                        : s.getDate() + ' ' + MONTHS[s.getMonth()].slice(0, 3) + ' ' + hm(s) + ' – ' + e.getDate() + ' ' + MONTHS[e.getMonth()].slice(0, 3) + ' ' + hm(e);
+                    r.pill = 'Saatlik';
+                    r.sub = note ? DAYS[s.getDay()] + ' · ' + note : DAYS[s.getDay()];
+                }
+                return r;
+            }
+
+            function addRow(id, startAt, endAt, reason) {
+                if (!startAt) return;
+                var v = view(startAt, endAt, reason);
+                var empty = sheet.querySelector('[data-leave-empty]');
+                if (empty) empty.remove();
+
+                var token = form.querySelector('input[name="__RequestVerificationToken"]');
+                var staffId = form.querySelector('input[name="StaffId"]').value;
+                var row = document.createElement('div');
+                row.className = 'leave-item';
+                row.setAttribute('data-leave-row', '');
+                row.dataset.start = v.key;
+                if (id != null) row.dataset.leaveId = id;
+                row.innerHTML =
+                    '<div class="leave-date"><b>' + v.day + '</b><span>' + v.mon + '</span></div>' +
+                    '<div class="leave-text"><p class="leave-title">' + esc(v.title) +
+                    '<span class="leave-pill' + (v.hourly ? ' is-hourly' : '') + '">' + esc(v.pill) + '</span></p>' +
+                    (v.sub ? '<p class="leave-sub">' + esc(v.sub) + '</p>' : '') + '</div>' +
+                    '<form method="post" action="/panel/calisanlar/calisan/izin/sil" onsubmit="return confirm(\'Bu izin kaldırılsın mı?\')">' +
+                    (token ? '<input type="hidden" name="__RequestVerificationToken" value="' + esc(token.value) + '">' : '') +
+                    '<input type="hidden" name="Id" value="' + esc(id == null ? '' : id) + '">' +
+                    '<input type="hidden" name="StaffId" value="' + esc(staffId) + '">' +
+                    '<button type="submit" class="leave-del" aria-label="İzni kaldır" title="Kaldır">' +
+                    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>' +
+                    '</button></form>';
+
+                var next = null;
+                sheet.querySelectorAll('[data-leave-row]:not(.is-pending)').forEach(function (r) {
+                    if (!next && r.dataset.start > v.key) next = r;
+                });
+                sheet.insertBefore(row, next || form);
+
+                // Formu temizle
+                [from, to, date, tStart, tEnd, note].forEach(function (el) { el.value = ''; });
+                to.min = from.min;
+                sync();
+                clear();
+            }
+
+            // ---- Onayla / Reddet (sadece arayüz) ----
+            // Düğme 'leave:status' olayı yayınlar: e.detail = { id, status: 2 (Onayla) | 3 (Reddet) }
+            // İstek bitince: LeaveUI.setStatus(id, status)  ya da  LeaveUI.statusError(id, "mesaj")
+            function rowOf(id) { return sheet.querySelector('[data-leave-row][data-leave-id="' + id + '"]'); }
+            sheet.addEventListener('click', function (e) {
+                var b = e.target.closest('[data-leave-status]');
+                if (!b) return;
+                var row = rowOf(b.dataset.leaveId);
+                if (row) {
+                    row.querySelectorAll('[data-leave-status]').forEach(function (x) { x.disabled = true; });
+                    var old = row.querySelector('[data-leave-error]');
+                    if (old) old.remove();
+                }
+                document.dispatchEvent(new CustomEvent('leave:status', { detail: { id: b.dataset.leaveId, status: Number(b.dataset.leaveStatus) } }));
+            });
+            function setStatus(id, status) {
+                var row = rowOf(id);
+                if (!row) return;
+                status = Number(status);
+                row.classList.remove('is-pending', 'is-rejected');
+                if (status === 3) row.classList.add('is-rejected');
+                var state = row.querySelector('.leave-state');
+                if (state) state.remove();
+                if (status === 3) row.querySelector('.leave-text').insertAdjacentHTML('beforeend', '<p class="leave-state is-rejected">Reddedildi</p>');
+                var actions = row.querySelector('.leave-actions');
+                if (actions) actions.remove();
+                // Onaylanan izin tarih sırasındaki yerine geçer
+                if (status === 2) {
+                    var next = null;
+                    sheet.querySelectorAll('[data-leave-row]:not(.is-pending)').forEach(function (r) {
+                        if (!next && r !== row && r.dataset.start > row.dataset.start) next = r;
+                    });
+                    sheet.insertBefore(row, next || form);
+                }
+            }
+            function statusError(id, message) {
+                var row = rowOf(id);
+                if (!row) return;
+                row.querySelectorAll('[data-leave-status]').forEach(function (x) { x.disabled = false; });
+                row.querySelector('.leave-text').insertAdjacentHTML('beforeend',
+                    '<p class="field-error" data-leave-error role="alert">' + esc(message || 'İşlem yapılamadı.') + '</p>');
+            }
+
+            sync();
+            window.LeaveUI = {
+                validate: validate, values: values, setLoading: setLoading, addRow: addRow,
+                showConflict: showConflict, showError: showError, clear: clear,
+                setStatus: setStatus, statusError: statusError
+            };
+        })();
+        document.addEventListener('leave:status', function (e) {
+            updateTimeOff(e.detail.id, e.detail.status);
+        });
+        async function updateTimeOff(timeOffId,timeOffStatus){
+            const data=new FormData();
+            data.append("Id",timeOffId);
+            data.append("Status",timeOffStatus);
+            try{
+                const response= await fetch('/calisan/izin/durumguncelle',{
+                    method:'PATCH',
+                    body: data
+                });
+                if(!response.ok){
+                    const text=await response.text();
+                    console.log('Güncellenemedi:',response.status,text);
+                    let message='İzin durumu güncellenemedi.';
+                    try { message = JSON.parse(text).message || message; }
+                    catch { if (text && text.length < 200) message = text; }
+                    LeaveUI.statusError(timeOffId, message);         // ← mesajı ekranda göster
+                    return;
+                }
+                LeaveUI.setStatus(timeOffId, status);      
+            }catch{
+                LeaveUI.statusError(timeOffId, 'Sunucuya ulaşılamadı.');
+            }
+        }
+    </script>
+}
